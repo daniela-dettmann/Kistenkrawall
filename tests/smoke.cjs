@@ -335,6 +335,26 @@ async function main() {
   await page.goto(base);
   await page.waitForSelector('#playBtn', { state: 'visible' });
   check(await page.evaluate(() => { const a = document.querySelector('.pane[data-s="ton"] a[href="musiktest.html"]'); return !!a; }), 'Einstellungen › Ton verlinkt den Musiktest');
+  // background music (Teil 4): the game keeps its live music in front; a sound file plays muted alongside and takes
+  // over when the app goes to the background
+  await page.mouse.click(5, 5);
+  { const r = await page.evaluate(async () => {
+      const w = BGM.wanted(); await BGM.prepare(w[0], 2); BGM.sync(); await new Promise(f => setTimeout(f, 400));
+      const a = { want: w[0], on: BGM.on, unlocked: BGM.unlocked, muted: BGM.el.muted, playing: !BGM.el.paused, src: BGM.el.src === BGM.files[w[0]].url, title: navigator.mediaSession.metadata && navigator.mediaSession.metadata.title,
+        level: Math.abs(BGM.files[w[0]].level - musicVol * mainVol) < 1e-9 };
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(f => setTimeout(f, 400)); const h = { muted: BGM.el.muted, playing: !BGM.el.paused };
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(f => setTimeout(f, 400)); const v = { muted: BGM.el.muted, playing: !BGM.el.paused };
+      const stale = (musicVol = musicVol * 2, !BGM.fresh(w[0])); musicVol = musicVol / 2;
+      return { a, h, v, stale }; });
+    check(r.a.on && r.a.unlocked && r.a.muted && r.a.playing && r.a.src && /^Kistenkrawall – /.test(r.a.title) && r.a.level && !r.h.muted && r.h.playing && r.v.muted && r.v.playing && r.stale,
+      'Musik im Hintergrund: Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke (' + JSON.stringify(r) + ')'); }
+  await page.click('[data-s="ton"].tile', { force: true }).catch(() => {});
+  await page.evaluate(() => document.querySelector('#bgmToggle').click());
+  check(await page.evaluate(() => !BGM.on && BGM.el.paused && localStorage.getItem('kk-bgm') === '0' && document.querySelector('#bgmToggle').getAttribute('aria-checked') === 'false'),
+    'Schalter „Musik im Hintergrund“ aus: Tondatei hält an, Einstellung wird gemerkt');
+  await page.evaluate(() => { document.querySelector('#bgmToggle').click(); });
   }
 
   if (part(2)) {   // Weihnachtsedition
