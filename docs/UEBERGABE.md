@@ -1,14 +1,14 @@
 # Kistenkrawall – Übergabe
 
-Stand: 28. November 2026. Diese Datei sagt, wo das Projekt gerade steht und was als Nächstes zu tun ist. Den vollständigen Überblick gibt `docs/PROJEKTSTAND.md`.
+Stand: 2. Dezember 2026. Diese Datei sagt, wo das Projekt gerade steht und was als Nächstes zu tun ist. Den vollständigen Überblick gibt `docs/PROJEKTSTAND.md`.
 
 ## Wo wir stehen
 
 | | Stand |
 | --- | --- |
-| Live auf GitHub Pages | `d1b13b0` (PR #49, Musiktest-Seite) |
-| `main` | `d1b13b0` |
-| Offener Pull Request | keiner. Laufender Auftrag „Mehrspieler zuverlässig machen und Musik im Hintergrund“ (Drive: `Kistenkrawall-Auftrag-Mehrspieler-Hintergrundmusik.md`), mit Daniela abgestimmt: Teil 2 erledigt (#47: Wiederverbinden nach dem Hintergrund, Einladung mit Link). Teil 3 erledigt (#48: Verbindungsdetails, robusteres Wiederverbinden). Musik-Testseite (Teil 4, erster Schritt) live seit #49 (`musiktest.html`, Einstellungen › Ton); erster Test (installierte App): läuft im Hintergrund, Pause/Fortsetzen gehen, Stückwechsel nicht. Zweite Runde der Testseite in #50 (alle Stücke vorab, Wechsel ohne Tippen, Ablaufprotokoll); Daniela testet erneut, dann der Umbau im Spiel (Schalter „Musik im Hintergrund weiterspielen“, Musik über vorab gerechnete Tondateien, Überblendung statt Wechsel am Taktanfang). Teil 1 (TURN): Anbieter Cloudflare, Daniela richtet Konto und Worker nach `Kistenkrawall-Anleitung-Cloudflare-TURN.md` (Drive) ein und schickt nur die Worker-Adresse. Teil 4 (Musik im Hintergrund): erst eine kleine Testseite, Daniela prüft auf dem iPhone, dann der Umbau. Am Ende: Checkliste für den Test mit zwei echten Geräten. Offen bei Daniela außerdem: „Require status checks“ für `main`; FPS auf dem iPhone |
+| Live auf GitHub Pages | `932a7d3` (PR #50, Musiktest, zweite Runde) |
+| `main` | `932a7d3` |
+| Offener Pull Request | keiner. Laufender Auftrag „Mehrspieler zuverlässig machen und Musik im Hintergrund“ (Drive: `Kistenkrawall-Auftrag-Mehrspieler-Hintergrundmusik.md`), mit Daniela abgestimmt: Teil 2 erledigt (#47: Wiederverbinden nach dem Hintergrund, Einladung mit Link). Teil 3 erledigt (#48: Verbindungsdetails, robusteres Wiederverbinden). Musik-Testseite (Teil 4, erster Schritt) live seit #49 (`musiktest.html`, Einstellungen › Ton); erster Test (installierte App): läuft im Hintergrund, Pause/Fortsetzen gehen, Stückwechsel nicht. Zweite Runde (#50) getestet: Rechenzeit 6 bis 12 s pro Stück, Wechsel ohne Tippen klappt auch im Hintergrund. Runde 3 in #51: Übergabe zwischen Spielmusik (vorne, mit Lautstärke) und stumm mitlaufender Tondatei (Hintergrund), weil iOS die Lautstärke eines `<audio>`-Elements nicht ändern lässt. Klappt die Übergabe, Umbau im Spiel mit Schalter „Musik im Hintergrund weiterspielen“; vorne bleibt alles wie heute. Bekannt: Tippen auf die Musik im Sperrbildschirm öffnet die Borstenbrigade (gleiche Adresse `daniela-dettmann.github.io`). Teil 1 (TURN): Anbieter Cloudflare, Daniela richtet Konto und Worker nach `Kistenkrawall-Anleitung-Cloudflare-TURN.md` (Drive) ein und schickt nur die Worker-Adresse. Teil 4 (Musik im Hintergrund): erst eine kleine Testseite, Daniela prüft auf dem iPhone, dann der Umbau. Am Ende: Checkliste für den Test mit zwei echten Geräten. Offen bei Daniela außerdem: „Require status checks“ für `main`; FPS auf dem iPhone |
 
 Der Mehrspieler-Test läuft nur noch lokal. Auf GitHub läuft nur der schnelle Test (`CI=true`; `KK_MP_TEST=1` erzwingt den Mehrspieler-Teil).
 

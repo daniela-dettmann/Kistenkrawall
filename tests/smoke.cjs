@@ -323,6 +323,14 @@ async function main() {
         log: MUSIKTEST.events.some(e => /Wechsel zu Angriffswelle \(ohne Tippen\): geklappt/.test(e)), pressed: document.querySelector('#tAngriff').getAttribute('aria-pressed') }; });
     check(r.want === 'angriff' && r.playing && r.src && r.title === 'Kistenkrawall – Angriffswelle' && r.log && r.pressed === 'true',
       'Musiktest: Wechsel ohne Tippen auf ein vorbereitetes Stück, Titel wechselt mit, Ablauf wird mitgeschrieben (' + JSON.stringify(r) + ')'); }
+  { const r = await page.evaluate(async () => { MUSIKTEST.audio.pause(); MUSIKTEST.cache.ruhe = await MUSIKTEST.render('ruhe', 2); document.querySelector('#tRuhe').click();
+      await MUSIKTEST.handStart();
+      const a = { muted: MUSIKTEST.audio.muted, playing: !MUSIKTEST.audio.paused, live: MUSIKTEST.live.playing };
+      MUSIKTEST.handOver(true); await new Promise(f => setTimeout(f, 400)); const h = { muted: MUSIKTEST.audio.muted, playing: !MUSIKTEST.audio.paused, vol: MUSIKTEST.live.volume };
+      MUSIKTEST.handOver(false); await new Promise(f => setTimeout(f, 400)); const v = { muted: MUSIKTEST.audio.muted, vol: MUSIKTEST.live.volume };
+      MUSIKTEST.live.stop(0); return { a, h, v }; });
+    check(r.a.muted && r.a.playing && r.a.live === 'ruhe' && !r.h.muted && r.h.playing && r.h.vol < 0.05 && r.v.muted && r.v.vol > 0.5,
+      'Musiktest Runde 3: im Vordergrund Spielmusik laut und Tondatei stumm, im Hintergrund umgekehrt (' + JSON.stringify(r) + ')'); }
   await page.evaluate(() => MUSIKTEST.audio.pause());
   await page.goto(base);
   await page.waitForSelector('#playBtn', { state: 'visible' });
