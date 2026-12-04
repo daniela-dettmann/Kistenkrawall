@@ -13,8 +13,9 @@
 //    muted again and the live music takes over (audio.js resumes the AudioContext).
 const BGM=(()=>{
   const RATE=22050,NAMES={menu:'Titelmusik',ruhe:'Bauruhe',angriff:'Angriffswelle',ruhe_x:'Bauruhe (Weihnachten)',angriff_x:'Angriffswelle (Weihnachten)',menu_x:'Titelmusik (Weihnachten)'};
-  let on=true;
-  try{if(localStorage.getItem('kk-bgm')==='0')on=false;}catch(e){}
+  // off unless switched on: rendering the pieces made the menu hang on Daniela's iPhone (4 Dec 2026)
+  let on=false;
+  try{if(localStorage.getItem('kk-bgm')==='1')on=true;}catch(e){}
   const files={};       // name -> {url, level}
   let el=null,busy=false,cur=null,unlocked=false,front=!document.hidden;
   const level=()=>musicVol*mainVol;
