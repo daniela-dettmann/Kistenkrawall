@@ -35,6 +35,7 @@ const PRECACHE = [
   './js/game.js',
   './js/save.js',
   './js/xmas.js',
+  './js/bgmusic.js',
   './js/gfx.js',
   './js/daynight.js',
   './js/look.js',
