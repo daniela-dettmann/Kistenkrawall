@@ -353,6 +353,15 @@ async function main() {
       return { a, h, v, stale }; });
     check(r.a.on && r.a.unlocked && r.a.muted && r.a.playing && r.a.src && /^Kistenkrawall – /.test(r.a.title) && r.a.level && !r.h.muted && r.h.playing && r.v.muted && r.v.playing && r.stale,
       'Musik im Hintergrund: Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke (' + JSON.stringify(r) + ')'); }
+  // a map change reloads the page: the rendered pieces come back from the Cache Storage instead of being rendered again
+  await page.reload(); await page.waitForSelector('#playBtn', { state: 'visible' }); await page.mouse.click(5, 5);
+  { const r = await page.evaluate(async () => {
+      for (let i = 0; i < 50 && !BGM.loaded; i++) await new Promise(f => setTimeout(f, 100));
+      const w = BGM.wanted(); BGM.info();
+      return { on: BGM.on, loaded: BGM.loaded, has: !!BGM.files[w[0]], fresh: BGM.fresh(w[0]), info: document.querySelector('#bgmInfo').textContent, keys: await caches.keys() }; });
+    check(r.on && r.loaded && r.has && r.fresh && /^Bereit: /.test(r.info) && r.keys.includes('kk-bgm'),
+      'Musik im Hintergrund: fertige Stücke bleiben nach dem Neuladen (Kartenwechsel) erhalten, Anzeige „Bereit“ (' + JSON.stringify(r) + ')'); }
+  check(/key !== VERSION && key !== 'kk-bgm'/.test(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8')), 'Service Worker behält die vorbereiteten Stücke bei einem Update');
   await page.click('[data-s="ton"].tile', { force: true }).catch(() => {});
   await page.evaluate(() => document.querySelector('#bgmToggle').click());
   check(await page.evaluate(() => !BGM.on && BGM.el.paused && localStorage.getItem('kk-bgm') === '0' && document.querySelector('#bgmToggle').getAttribute('aria-checked') === 'false'),
