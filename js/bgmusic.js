@@ -11,15 +11,23 @@
 //    playing may be started again in the background);
 //  - on going to the background the element is unmuted (and restarted if iOS paused it); back in front it is
 //    muted again and the live music takes over (audio.js resumes the AudioContext).
+// Rendering a piece took 6 to 12 seconds on the iPhone and made the menu hang (4 Dec 2026), and a map change
+// reloads the page, so everything was rendered again. Therefore (#54):
+//  - finished pieces are kept in the Cache Storage ('kk-bgm', kept by sw.js across updates) and only rendered again
+//    when the music volume or the piece itself changed;
+//  - a piece is rendered in small steps with breaks in between, so the page stays responsive;
+//  - rendering only starts a few seconds after the last tap, never during a fight.
 const BGM=(()=>{
   const RATE=22050,NAMES={menu:'Titelmusik',ruhe:'Bauruhe',angriff:'Angriffswelle',ruhe_x:'Bauruhe (Weihnachten)',angriff_x:'Angriffswelle (Weihnachten)',menu_x:'Titelmusik (Weihnachten)'};
+  const STORE='kk-bgm',STEP=3,BREAK=40,IDLE=4000;   // render STEP seconds of music, then a BREAK (ms); start IDLE ms after the last tap
   // off unless switched on: rendering the pieces made the menu hang on Daniela's iPhone (4 Dec 2026)
   let on=false;
   try{if(localStorage.getItem('kk-bgm')==='1')on=true;}catch(e){}
   const files={};       // name -> {url, level}
-  let el=null,busy=false,cur=null,unlocked=false,front=!document.hidden;
+  let el=null,busy=null,cur=null,unlocked=false,front=!document.hidden,loaded=false,loading=false,lastTap=0;
   const level=()=>musicVol*mainVol;
   const title=n=>'Kistenkrawall – '+(NAMES[n]||n);
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
   // the pieces the game can want right now: the one playing first, then the other one of the round, then the title
   function wanted(){
     const w=soundOn?wantedMusic():null;
@@ -27,6 +35,13 @@ const BGM=(()=>{
     const x=/_x$/.test(w)?'_x':'',list=[w,'ruhe'+x,'angriff'+x,'menu'+x];
     return [...new Set(list)].filter(n=>MUSIC.tracks[n]&&!MUSIC.tracks[n].once);
   }
+  // a stored piece is only used while the piece itself is unchanged
+  function stamp(name){
+    const t=JSON.stringify(MUSIC.tracks[name])+'|'+RATE;let h=0;
+    for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
+    return (h>>>0).toString(36);
+  }
+  const key=name=>new Request('bgm/'+name+'.wav');
   function silentUrl(){
     const n=Math.round(RATE/10),b=new DataView(new ArrayBuffer(44+n*4));
     header(b,n);return URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}));
@@ -36,36 +51,70 @@ const BGM=(()=>{
     w(0,'RIFF');b.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,2,true);
     b.setUint32(24,RATE,true);b.setUint32(28,RATE*4,true);b.setUint16(32,4,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*4,true);
   }
-  // render one loop of a piece (intro, then the loop twice; the second loop already holds the echo of the first)
+  // render one loop of a piece (intro, then the loop twice; the second loop already holds the echo of the first),
+  // in steps: the offline context stops every STEP seconds, the next notes are scheduled, and after a break it goes on
   async function render(name,lv,limit){
     const tr=MUSIC.tracks[name],sd=60/tr.bpm/4,st=tr.steps||16,dur=secs=>secs.reduce((a,s)=>a+tr.sections[s].bars.length*st*sd,0);
-    const intro=dur(tr.intro||[]),loop=limit?Math.min(limit,dur(tr.loop)):dur(tr.loop);
-    const ctx=new OfflineAudioContext(2,Math.ceil((0.05+intro+2*loop+0.5)*RATE),RATE);
-    const m=MUSIC.create(ctx,ctx.destination);m.volume=lv;m.renderUntil(name,0.05+intro+2*loop);
+    const intro=dur(tr.intro||[]),loop=limit?Math.min(limit,dur(tr.loop)):dur(tr.loop),end=0.05+intro+2*loop;
+    const ctx=new OfflineAudioContext(2,Math.ceil((end+0.5)*RATE),RATE);
+    const m=MUSIC.create(ctx,ctx.destination);m.volume=lv;m.renderStart(name);m.renderTo(Math.min(end,STEP+1));
+    const all=()=>m.renderTo(end);   // fallback: a browser without suspend gets the whole piece at once
+    if(typeof ctx.suspend!=='function')all();
+    else for(let t=STEP;t<end;t+=STEP){
+      const at=t;
+      try{ctx.suspend(at).then(()=>{m.renderTo(Math.min(end,at+STEP+1));setTimeout(()=>ctx.resume(),BREAK);},all);}catch(e){all();}
+    }
     const buf=await ctx.startRendering(),from=Math.round((0.05+intro+loop)*RATE),n=Math.round(loop*RATE);
     const b=new DataView(new ArrayBuffer(44+n*4));header(b,n);
     const L=buf.getChannelData(0),R=buf.getChannelData(1);
-    for(let i=0;i<n;i++){b.setInt16(44+i*4,Math.max(-1,Math.min(1,L[from+i]))*32767,true);b.setInt16(46+i*4,Math.max(-1,Math.min(1,R[from+i]))*32767,true);}
-    return URL.createObjectURL(new Blob([b.buffer],{type:'audio/wav'}));
+    for(let i0=0;i0<n;i0+=RATE*4){   // also the conversion in steps
+      for(let i=i0,e=Math.min(n,i0+RATE*4);i<e;i++){b.setInt16(44+i*4,Math.max(-1,Math.min(1,L[from+i]))*32767,true);b.setInt16(46+i*4,Math.max(-1,Math.min(1,R[from+i]))*32767,true);}
+      await wait(0);
+    }
+    return new Blob([b.buffer],{type:'audio/wav'});
+  }
+  function use(name,blob,lv){
+    if(files[name])URL.revokeObjectURL(files[name].url);
+    files[name]={url:URL.createObjectURL(blob),level:lv};
+    if(cur===name)cur=null;   // let sync() load the new file
   }
   // a file is stale when the music volume changed noticeably since it was rendered
   const fresh=n=>files[n]&&Math.abs(files[n].level-level())<=Math.max(0.01,0.2*level());
   async function prepare(name,limit){
-    const lv=level(),url=await render(name,lv,limit);
-    if(files[name])URL.revokeObjectURL(files[name].url);
-    files[name]={url,level:lv};
-    if(cur===name)cur=null;   // let sync() load the new file
+    busy=name;info();
+    try{
+      const lv=level(),blob=await render(name,lv,limit);
+      use(name,blob,lv);
+      try{const c=await caches.open(STORE);await c.put(key(name),new Response(blob,{headers:{'content-type':'audio/wav','x-level':String(lv),'x-stamp':stamp(name)}}));}catch(e){}
+    }finally{busy=null;info();}
   }
-  // one piece at a time, never during a fight (scheduling a piece takes the main thread for a moment)
+  // the pieces rendered earlier on this device (after a map change, a restart or an update)
+  async function load(){
+    if(loaded||loading)return;
+    if(!('caches' in window)){loaded=true;return;}
+    loading=true;
+    try{
+      const c=await caches.open(STORE);
+      for(const name of Object.keys(NAMES)){
+        if(files[name]||!MUSIC.tracks[name])continue;
+        const r=await c.match(key(name));if(!r)continue;
+        if(r.headers.get('x-stamp')!==stamp(name)){await c.delete(key(name));continue;}
+        use(name,await r.blob(),+r.headers.get('x-level')||0);
+      }
+    }catch(e){console.error(e);}
+    loading=false;loaded=true;info();sync();
+  }
+  // one piece at a time, only while the player is not tapping, never during a fight
   async function work(){
     if(busy||!on||!unlocked||document.hidden)return;
+    if(!loaded){load();return;}
     if(navigator.webdriver&&!BGM.allowInTests)return;   // the browser test renders short pieces itself
     if(state==='play'&&!(peaceT>0))return;
+    if(performance.now()-lastTap<IDLE)return;
     const next=wanted().find(n=>!fresh(n));
     if(!next||level()<=0)return;
-    busy=true;
     try{await prepare(next);}catch(e){console.error(e);}
-    busy=false;sync();
+    sync();
   }
   function session(name){
     if(!('mediaSession' in navigator))return;
@@ -83,12 +132,13 @@ const BGM=(()=>{
   }
   // inside a tap: start the element once (silently), so that iOS lets it play later without a tap
   function unlock(){
+    lastTap=performance.now();
     if(unlocked||!on)return;
     if(!el)make();
     unlocked=true;el.src=silentUrl();
     // only a refusal counts; an abort because the real music was loaded right after is fine
     el.play().catch(e=>{if(e&&e.name==='NotAllowedError')unlocked=false;});
-    setTimeout(work,3000);
+    load();
   }
   for(const ev of ['pointerdown','touchend','keydown'])window.addEventListener(ev,unlock,{capture:true,passive:true});
   // keep the element on the piece the game wants, muted in front and audible in the background
@@ -107,16 +157,31 @@ const BGM=(()=>{
     if(!front&&on&&soundOn){sync();el.muted=false;if(el.paused)el.play().catch(()=>{});}
     else{el.muted=true;sync();}
   });
-  setInterval(()=>{sync();work();},1000);
-  // settings: the switch in Einstellungen › Ton
-  function syncUI(){const b=document.querySelector('#bgmToggle');if(b){b.setAttribute('aria-checked',on?'true':'false');b.disabled=!soundOn;}}
+  // leaving the page (map change, update): let go of the sound file first
+  window.addEventListener('pagehide',()=>{if(el){try{el.pause();el.removeAttribute('src');el.load();}catch(e){}cur=null;}});
+  setInterval(()=>{sync();work();info();},1000);
+  // settings: the switch in Einstellungen › Ton, with a line that says how far the pieces are
+  function info(){
+    const i=document.querySelector('#bgmInfo');if(!i)return;
+    let t='';
+    if(on&&soundOn){
+      const ready=wanted().filter(fresh).map(n=>NAMES[n]);
+      if(busy)t='Wird vorbereitet: '+NAMES[busy]+' …';
+      else if(!loaded)t=unlocked?'Wird geladen …':'Startet nach dem ersten Tippen';
+      else if(level()<=0)t='Musik steht auf 0';
+      else if(ready.length&&ready.length===wanted().length)t='Bereit: '+ready.join(', ');
+      else t=(ready.length?'Bereit: '+ready.join(', ')+'. ':'')+'Der Rest wird vorbereitet, sobald du kurz nichts tippst (nicht im Kampf).';
+    }
+    i.hidden=!t;if(i.textContent!==t)i.textContent=t;
+  }
+  function syncUI(){const b=document.querySelector('#bgmToggle');if(b){b.setAttribute('aria-checked',on?'true':'false');b.disabled=!soundOn;}info();}
   const btn=document.querySelector('#bgmToggle');
   if(btn)btn.addEventListener('click',()=>{
     on=!on;try{localStorage.setItem('kk-bgm',on?'1':'0');}catch(e){}
-    if(on){unlock();work();}else if(el){el.pause();cur=null;}
+    if(on){unlock();}else if(el){el.pause();cur=null;}
     syncUI();
   });
   for(const b of document.querySelectorAll('.sndBtn'))b.addEventListener('click',()=>{syncUI();sync();});
   syncUI();
-  return {prepare,sync,files,get el(){return el;},get on(){return on;},get unlocked(){return unlocked;},get front(){return front;},wanted,fresh,allowInTests:false};
+  return {prepare,sync,load,files,get el(){return el;},get on(){return on;},get unlocked(){return unlocked;},get front(){return front;},get loaded(){return loaded;},get busy(){return busy;},wanted,fresh,info,allowInTests:false};
 })();

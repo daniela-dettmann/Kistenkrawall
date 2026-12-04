@@ -405,7 +405,10 @@ const MUSIC=(function(){
       get volume(){return master.gain.value;},
       onBar(fn){listener=fn;},
       /** For offline rendering and tests: schedule everything up to time `until` right now. */
-      renderUntil(name,until){startTrack(name,0.05);pump(until);}
+      renderUntil(name,until){startTrack(name,0.05);pump(until);},
+      // in steps, for js/bgmusic.js: start the piece, then schedule it bit by bit while the offline context renders
+      renderStart(name){startTrack(name,0.05);},
+      renderTo(until){pump(until);}
     };
   }
   return {create,tracks:TRACKS};

@@ -76,7 +76,8 @@ self.addEventListener('message', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== VERSION) await caches.delete(key);
+    // 'kk-bgm' holds the pieces js/bgmusic.js rendered on this device; they outlive app updates
+    for (const key of await caches.keys()) if (key !== VERSION && key !== 'kk-bgm') await caches.delete(key);
     await self.clients.claim();
   })());
 });
