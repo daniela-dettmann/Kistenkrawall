@@ -337,6 +337,9 @@ async function main() {
   check(await page.evaluate(() => { const a = document.querySelector('.pane[data-s="ton"] a[href="musiktest.html"]'); return !!a; }), 'Einstellungen › Ton verlinkt den Musiktest');
   // background music (Teil 4): the game keeps its live music in front; a sound file plays muted alongside and takes
   // over when the app goes to the background
+  check(await page.evaluate(() => !BGM.on && !BGM.el && document.querySelector('#bgmToggle').getAttribute('aria-checked') === 'false'),
+    'Musik im Hintergrund ist ab Werk aus und rechnet nichts');
+  await page.evaluate(() => document.querySelector('#bgmToggle').click());
   await page.mouse.click(5, 5);
   { const r = await page.evaluate(async () => {
       const w = BGM.wanted(); await BGM.prepare(w[0], 2); BGM.sync(); await new Promise(f => setTimeout(f, 400));
