@@ -130,17 +130,22 @@ const BGM=(()=>{
     el.addEventListener('play',()=>{if('mediaSession' in navigator)navigator.mediaSession.playbackState='playing';});
     el.addEventListener('pause',()=>{if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused';});
   }
-  // inside a tap: start the element once (silently), so that iOS lets it play later without a tap
+  // inside a tap: start the element once (silently), so that iOS lets it play later without a tap.
+  // Only touchend, click and keydown count as a tap for iOS; pointerdown on a touch screen does not. Before #55 the
+  // refused attempt on pointerdown blocked the one on touchend, so it only worked after using the switch (5 Dec 2026).
+  let unlocking=false;
   function unlock(){
     lastTap=performance.now();
-    if(unlocked||!on)return;
+    if(unlocked||unlocking||!on)return;
     if(!el)make();
-    unlocked=true;el.src=silentUrl();
+    unlocking=true;el.src=silentUrl();
     // only a refusal counts; an abort because the real music was loaded right after is fine
-    el.play().catch(e=>{if(e&&e.name==='NotAllowedError')unlocked=false;});
+    el.play().then(()=>{unlocked=true;},e=>{if(!(e&&e.name==='NotAllowedError'))unlocked=true;})
+      .finally(()=>{unlocking=false;info();sync();});
     load();
   }
-  for(const ev of ['pointerdown','touchend','keydown'])window.addEventListener(ev,unlock,{capture:true,passive:true});
+  window.addEventListener('pointerdown',()=>{lastTap=performance.now();},{capture:true,passive:true});
+  for(const ev of ['touchend','click','keydown'])window.addEventListener(ev,unlock,{capture:true,passive:true});
   // keep the element on the piece the game wants, muted in front and audible in the background
   function sync(){
     if(!el||!unlocked)return;

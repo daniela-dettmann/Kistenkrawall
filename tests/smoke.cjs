@@ -354,7 +354,22 @@ async function main() {
     check(r.a.on && r.a.unlocked && r.a.muted && r.a.playing && r.a.src && /^Kistenkrawall – /.test(r.a.title) && r.a.level && !r.h.muted && r.h.playing && r.v.muted && r.v.playing && r.stale,
       'Musik im Hintergrund: Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke (' + JSON.stringify(r) + ')'); }
   // a map change reloads the page: the rendered pieces come back from the Cache Storage instead of being rendered again
-  await page.reload(); await page.waitForSelector('#playBtn', { state: 'visible' }); await page.mouse.click(5, 5);
+  await page.reload(); await page.waitForSelector('#playBtn', { state: 'visible' });
+  // like iOS: a touch counts as a tap only on touchend (or click), not on pointerdown; a refused start must not
+  // block the next attempt (before #55 the switch had to be turned off and on again)
+  { const r = await page.evaluate(async () => {
+      const orig = HTMLMediaElement.prototype.play; let calls = 0;
+      HTMLMediaElement.prototype.play = function () { calls++; return Promise.reject(new DOMException('no tap', 'NotAllowedError')); };
+      const tick = () => new Promise(f => setTimeout(f, 100));
+      window.dispatchEvent(new Event('pointerdown')); await tick(); const afterDown = { calls, unlocked: BGM.unlocked };
+      window.dispatchEvent(new Event('touchend')); await tick(); const afterRefused = { calls, unlocked: BGM.unlocked };
+      HTMLMediaElement.prototype.play = function () { calls++; return orig.call(this); };
+      window.dispatchEvent(new Event('touchend')); for (let i = 0; i < 30 && !BGM.unlocked; i++) await tick(); const afterTap = { calls, unlocked: BGM.unlocked };
+      HTMLMediaElement.prototype.play = orig;
+      return { afterDown, afterRefused, afterTap }; });
+    check(r.afterDown.calls === 0 && !r.afterDown.unlocked && r.afterRefused.calls === 1 && !r.afterRefused.unlocked && r.afterTap.calls >= 2 && r.afterTap.unlocked,
+      'Musik im Hintergrund: startet beim Tippen ohne Aus- und Einschalten, ein abgelehnter Versuch blockiert den nächsten nicht (' + JSON.stringify(r) + ')'); }
+  await page.mouse.click(5, 5);
   { const r = await page.evaluate(async () => {
       for (let i = 0; i < 50 && !BGM.loaded; i++) await new Promise(f => setTimeout(f, 100));
       const w = BGM.wanted(); BGM.info();
