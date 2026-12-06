@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 4. Dezember 2026 · Live-Version auf `main`: `e545604` (PR #53: Musik im Hintergrund ab Werk aus)
+Stand: 4. Dezember 2026 · Live-Version auf `main`: `0b8c4a2` (PR #54: Musik im Hintergrund, Stücke gespeichert)
 
 ## Links
 
@@ -69,6 +69,7 @@ Stand: 4. Dezember 2026 · Live-Version auf `main`: `e545604` (PR #53: Musik im 
 | #52 | Auftrag „Mehrspieler zuverlässig machen und Musik im Hintergrund“, Teil 4: Musik im Hintergrund im Spiel. Ergebnis von Runde 3 (3. Dezember, installierte App): Übergabe klappt, die Lücke beim Wegwischen ist kaum hörbar, der Regler wirkt vorne, bei gesperrtem iPhone läuft die Musik weiter. Neuer Schalter Einstellungen › Ton › „Musik im Hintergrund“ (an). Das Spiel rechnet die Stücke, die es gerade braucht (Bauruhe, Angriffswelle, Titelmusik, in der Weihnachtszeit die Weihnachtsfassungen), einmal als Tondatei in der aktuellen Musiklautstärke, nie mitten im Kampf. Vorne bleibt alles wie bisher (Regler, leiser in der Pause, Wechsel am Takt), die Tondatei läuft stumm mit; geht die App weg, übernimmt sie mit Titel „Kistenkrawall – …“ in Dynamic Island und Sperrbildschirm, mit Pause und Abspielen | gemergt |
 | #53 | Notlösung nach Danielas Test im echten Spiel (4. Dezember): Die Musik lief beim Wegwischen nicht weiter, und beim Kartenwechsel im Menü ließ sich nichts mehr antippen. Vermutete Ursache: das Vorrechnen der Stücke im Menü (auf dem iPhone 6 bis 12 Sekunden je Stück, bis zu vier Stücke) bremst das Spiel aus. „Musik im Hintergrund“ ist jetzt ab Werk aus („Noch im Test“) und rechnet erst, wenn man den Schalter einschaltet | gemergt |
 | #54 | Musik im Hintergrund: Danielas Test mit Version `e545604` zeigte, dass das Menü nur mit eingeschalteter Hintergrundmusik beim Kartenwechsel hängt. Ursache: Ein Kartenwechsel lädt die Seite neu, die vorgerechneten Stücke gingen verloren und wurden nach dem nächsten Tippen alle neu gerechnet. Jetzt werden fertige Stücke dauerhaft im Cache-Speicher des iPhones gehalten (`kk-bgm`, bleibt auch bei Updates) und nur neu gerechnet, wenn sich Musiklautstärke oder Stück ändern. Gerechnet wird in Häppchen von 3 Sekunden Musik mit kurzen Pausen dazwischen und erst 4 Sekunden nach dem letzten Tippen. Unter dem Schalter steht, wie weit es ist („Bereit: …“, „Wird vorbereitet: …“). Beim Verlassen der Seite gibt das Spiel die Tondatei frei. Weiter ab Werk aus | gemergt |
+| #55 | Musik im Hintergrund: Danielas Test von #54 (5. Dezember): Die Musik lief im Hintergrund erst, nachdem sie den Schalter einmal aus- und wieder eingeschaltet hatte. Ursache: Das Spiel versuchte die Tondatei schon beim Aufsetzen des Fingers (`pointerdown`) zu starten; iOS zählt aber erst das Loslassen (`touchend`) oder den Klick als Tippen. Der abgelehnte Versuch blockierte den gültigen beim Loslassen, nur das Tippen auf den Schalter (ein Klick) startete sie. Jetzt startet sie bei `touchend`, Klick oder Taste, und ein abgelehnter Versuch blockiert den nächsten nicht mehr | gemergt |
 
 ## Was umgesetzt ist
 
@@ -326,7 +327,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Wetter: Wetterwahl Regen (Streifen, nass, Pfützen), Gewitter mit Blitzeinschlag (Baum angekohlt), Schneesturm (waagerecht, Nebel, Wind), Klar; Zufall: Wetter kommt und geht zufällig, in der Bauruhe wie in der Welle; Wind versetzt Fallschirmkisten etwas, nie ins Wasser
 - Tonstudio und Update-Hinweis
 - Musiktest (#49, #50): kurzes Stück als Tondatei gerechnet (Kopf, 22 kHz, hörbar), spielt in Schleife, Titel und Zustand in der Media Session; Wechsel ohne Tippen auf ein vorbereitetes Stück mit neuem Titel und Eintrag im Ablauf; Übergabe (#51): vorne Spielmusik laut und Tondatei stumm, im Hintergrund umgekehrt; Link unter Einstellungen › Ton
-- Musik im Hintergrund im Spiel (#52): Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke; Schalter aus hält sie an und wird gemerkt; ab Werk aus, ohne Einschalten wird nichts gerechnet (#53); fertige Stücke bleiben nach dem Neuladen erhalten, Anzeige „Bereit“, Service Worker behält sie bei Updates (#54)
+- Musik im Hintergrund im Spiel (#52): Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke; Schalter aus hält sie an und wird gemerkt; ab Werk aus, ohne Einschalten wird nichts gerechnet (#53); fertige Stücke bleiben nach dem Neuladen erhalten, Anzeige „Bereit“, Service Worker behält sie bei Updates (#54); startet wie auf dem iPhone erst beim Loslassen des Fingers, ein abgelehnter Versuch blockiert den nächsten nicht (#55)
 
 Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikkarte, drei Browserseiten gleichzeitig). Er läuft deshalb nur lokal vor dem Push; mit `KK_MP_TEST=1` lässt er sich auch auf GitHub erzwingen.
 
