@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 4. Dezember 2026 · Live-Version auf `main`: `0b8c4a2` (PR #54: Musik im Hintergrund, Stücke gespeichert)
+Stand: 6. Dezember 2026 · Live-Version auf `main`: `0e0f5b0` (PR #55: Musik im Hintergrund startet beim ersten Tippen)
 
 ## Links
 
