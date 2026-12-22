@@ -942,7 +942,7 @@ async function main() {
   await page.goto('about:blank');   // free the CPU: software rendering of several pages at once is slow
     // local signalling server instead of the public PeerJS cloud
     const { PeerServer } = require('peer');
-    const pport = 9124, ps = PeerServer({ port: pport, host: '127.0.0.1', path: '/' });
+    const pport = 9124 + PART, ps = PeerServer({ port: pport, host: '127.0.0.1', path: '/' });
     await new Promise(r => setTimeout(r, 500));
     // three game pages render at once without a GPU: plain graphics keep that fast enough to load in time
     const q = '?normal&grafik=schnell&peerserver=127.0.0.1:' + pport;

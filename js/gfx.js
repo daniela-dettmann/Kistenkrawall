@@ -82,7 +82,7 @@ scene.traverse(o=>{
       `#include <map_fragment>
       float kg=texture2D(map,vKkG.xz*0.021).g;float kg2=texture2D(map,vKkG.xz*0.006+0.37).r;
       ${lawn?`// sand and trodden earth: fine grit instead of blades of grass
-      {float kkS=smoothstep(0.012,0.055,vColor.r-vColor.g);float kkR=texture2D(uRockT,vKkG.xz*0.55).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86+0.20*kkR),kkS);}`:''}
+      {float kkS=smoothstep(0.012,0.055,vColor.r-vColor.g);float kkR=texture2D(uRockT,vKkG.xz*0.55).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72+0.18*kkR),kkS);}`:''}
       {float kkN=inverseTransformDirection(normalize(vNormal),viewMatrix).y,kkK=uSlope.w*smoothstep(0.86,0.66,kkN);   // steep ground: bare rock or earth
        if(kkK>0.01){vec3 kkR=(texture2D(uRockT,vec2(vKkG.x+vKkG.z,vKkG.y*1.3)*0.23).rgb+texture2D(uRockT,vec2(vKkG.x-vKkG.z,vKkG.y)*0.071).rgb)*0.72;diffuseColor.rgb=mix(diffuseColor.rgb,kkR*uSlope.rgb/max(vColor,vec3(0.2)),kkK);}}
       diffuseColor.rgb*=0.8+0.13*kg+0.07*kg2;   // only ever darkens: bright ground (snow, sand) must not burn out
