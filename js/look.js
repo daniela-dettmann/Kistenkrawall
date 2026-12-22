@@ -56,7 +56,7 @@ const LOOK={coat:{value:0.4},shiny:[],rim:{value:0.36},rimC:{value:new THREE.Col
 
   /* ---------- Wind: trees, bushes and palms sway; the trunk stays put, the crown moves ---------- */
   const swayMats=new Set([...leafPal,...pineMat,trunkMat,charMat]);
-  scene.traverse(o=>{if(o.isInstancedMesh&&o.material&&o.material.userData&&o.material.userData.sway)swayMats.add(o.material);});
+  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.userData&&o.material.userData.sway)swayMats.add(o.material);});
   for(const m of swayMats)gfxChain(m,sh=>{
     sh.uniforms.uHgt={value:hgtTex};sh.uniforms.uWind=LOOK.wind;sh.uniforms.uTime=timeU;
     sh.vertexShader='uniform sampler2D uHgt;uniform float uWind;\n'+(/uniform float uTime/.test(sh.vertexShader)?'':'uniform float uTime;\n')+HGT_GLSL+

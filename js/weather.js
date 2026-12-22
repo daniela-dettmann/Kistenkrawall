@@ -158,6 +158,11 @@ const WX={wet:0,wind:0,dir:Math.random()*TAU,strikes:0,charred:0,puddles:0,rings
   }
   WX.strike=strike;
   function charTree(t){
+    if(t.g.userData.kkLeaves){   // the leaves burn away, the bare black trunk and boughs stay
+      for(const l of t.g.userData.kkLeaves){l.g.attributes.position.array.fill(0,l.a,l.a+l.c);l.g.attributes.position.needsUpdate=true;}
+      const c=t.g.clone();for(const o of c.children.slice())if(o.material.userData.kkLeaf)c.remove(o);
+      c.traverse(o=>{if(o.isMesh)o.material=charMat;});c.scale.set(1.04,1.0,1.04);scene.add(c);t.charred=c;WX.charred++;return;
+    }
     const c=t.g.clone();c.scale.multiplyScalar(1.035);
     c.traverse(o=>{if(o.isMesh){o.material=charMat;o.castShadow=false;o.receiveShadow=true;}});
     scene.add(c);t.charred=c;WX.charred++;

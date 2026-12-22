@@ -146,8 +146,7 @@ if(MARKET)(function(){
 
   /* ---------- the big tree ---------- */
   {const tr=new THREE.Group();tr.position.set(0,0.32,0);
-   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.6,1.6,10),trunkMat);trunk.position.y=0.8;tr.add(trunk);
-   for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(3.3-i*0.58,2.6,12),pineMat[i%2]);c.position.y=2.4+i*1.75;tr.add(c);}
+   tr.add(NAT.firGroup(11.3,3.5));
    const star=new THREE.Mesh(new THREE.OctahedronGeometry(0.7,0),new THREE.MeshBasicMaterial({color:0xffe27a}));star.position.y=11.6;tr.add(star);URB.star=star;
    const base=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.8,0.5,20),woodDark);base.position.y=0.25;tr.add(base);
    add(tr);

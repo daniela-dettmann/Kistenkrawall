@@ -518,6 +518,29 @@ async function main() {
     const n = parts.length; gfxSplash(-30, 0, true);
     return W && W.uniforms.uDeep && W.mat.userData.kkTags.includes('water') && shore < 1.5 && river > 1 && sea > 10 && parts.length >= n + 8 && WATER.q.value === 1;
   }), 'Wasser: Küstenabstand berechnet, Tiefenfarbe und Schaum im Shader, Spritzer mit Tropfen und Schaumring');
+  check(await page.evaluate(() => {
+    // a real reflection: with the camera low at the river, the picture under the surface is drawn and changes the water
+    const keep = updateMood, cam = updateCamera; updateMood = () => {}; updateCamera = () => { camera.position.set(-10, 1.5, 9.8); camera.lookAt(8, -1.6, -1); }; updateCamera();
+    const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const shot = () => { const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    gfxRender(); gfxRender(); const f = MIRROR.frames, a = MIRROR.on.value === 1 && MIRROR.seen ? shot() : null;
+    const grass = scene.children.find(o => o.name === 'kkGrass'), ground = scene.children.find(o => o.material && o.material.map === TX.ground);
+    const only = grass && !grass.layers.test(new THREE.Layers()) && grass.layers.test(camera.layers) && ground.layers.test(new THREE.Layers());
+    const r = window.mirrorRender; window.mirrorRender = null; MIRROR.on.value = 0; gfxRender(); const b = shot(); window.mirrorRender = r;
+    let diff = 0; if (a) for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) diff++;
+    // no water in the picture: nothing extra is drawn; on „Niedrig“ never
+    updateCamera = () => { camera.position.set(0, 6, 45); camera.lookAt(0, 30, 60); }; updateCamera(); const f1 = MIRROR.frames; gfxRender(); gfxRender(); const idle = MIRROR.frames === f1;
+    updateCamera = () => { camera.position.set(-10, 1.5, 9.8); camera.lookAt(8, -1.6, -1); }; updateCamera();
+    const m = GFX.mode; GFX.mode = 'schnell'; const f2 = MIRROR.frames; gfxRender(); gfxRender(); const low = MIRROR.frames === f2 && MIRROR.on.value === 0; GFX.mode = m;
+    updateMood = keep; updateCamera = cam;
+    return f > 0 && !!a && diff > w * h * 0.01 && only && idle && low;
+  }), 'Echte Spiegelung im Wasser: Bäume und Himmel spiegeln sich, nur wenn Wasser im Bild ist, auf „Niedrig“ aus');
+  check(await page.evaluate(() => {
+    // nature: trees with leaf cards, rocks, tufts; the sky paints its own clouds
+    const leaves = scene.children.filter(o => o.isMesh && o.material && o.material.userData.kkLeaf), u = sky.material.uniforms;
+    return NAT.trees > 100 && NAT.rocks >= 28 && leaves.length > 3 && leaves.every(o => o.customDepthMaterial && o.geometry.attributes.color) && u.cover.value > 0.3 && u.cloudLit.value > 0.5
+      && TREES.every(t => t.g.userData.kkLeaves && t.g.userData.kkLeaves.length) && clouds.every(c => !c.children.length);
+  }), 'Natur: Laubkronen und Tannen aus Blattkarten mit eigenem Schatten, Felsen, gemalter Wolkenhimmel');
   check(await page.evaluate(() => renderer.toneMapping === THREE.CustomToneMapping && !document.querySelector('#vignette').hidden && GFX.ao > 1000 && G.crate.userData.kkRound
     && LOOK.wind.value >= 1 && LOOK.rim.value > 0 && LOOK.rimC.value.r > LOOK.rimC.value.b && !!M.blob.map && LOOK.crateBlobs.count > 0 && !!M.metal.envMap && GFX.fade.a.value > 30 && typeof gfxSplash === 'function'), 'Schön: Belichtungskurve, dunklere Ecken, Schattierung in Senken, runde Kanten, Wind, Lichtsaum, Metallglanz, Gras blendet aus');
   check(await page.evaluate(() => { const n = parts.length; const u = units.find(v => v.alive && v.team === 0 && v.kind === 'bot'); const pt = peaceT; peaceT = 0; u.cd = 0; u.carry = null;

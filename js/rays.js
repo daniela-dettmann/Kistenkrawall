@@ -13,13 +13,13 @@ const RAYS={sky:0,tree:0,k:0,mesh:null,treeMesh:null};
   if(MOON)return;
   // a soft beam: bright in the middle across, fading at the sides; fading in at the top, out towards the ground
   const tex=(function(){const W=32,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),id=g.createImageData(W,H);
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=(x+0.5)/W-0.5,v=(y+0.5)/H,a=Math.exp(-u*u*22)*smooth(v/0.15)*smooth((0.9-v)/0.6),k=(y*W+x)*4;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=(x+0.5)/W-0.5,v=(y+0.5)/H,a=Math.exp(-u*u*22)*smooth(v/0.42)*smooth((0.9-v)/0.6),k=(y*W+x)*4;
       id.data[k]=id.data[k+1]=id.data[k+2]=Math.round(255*a);id.data[k+3]=255;}
     g.putImageData(id,0,0);return new THREE.CanvasTexture(c);})();
   const geo=new THREE.PlaneGeometry(1,1).translate(0,-0.5,0);   // from the origin downwards: the origin is where the beam starts
   // „screen“ mixing instead of plain adding: the beams lighten dark and middle tones, but hardly touch what is already
   // bright (sky, sand, snow), so nothing burns out to white (the iPhone overexposed easily before #24)
-  const mat=()=>new THREE.MeshBasicMaterial({map:tex,color:0xffffff,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  const mat=()=>new THREE.MeshBasicMaterial({map:tex,color:0xffffff,fog:false,transparent:true,depthWrite:false,side:THREE.DoubleSide,
     blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneMinusDstColorFactor,blendDst:THREE.OneFactor});
   const SN=12,TN=18;
   const sky=new THREE.InstancedMesh(geo,mat(),SN),tree=new THREE.InstancedMesh(geo,mat(),TN);
@@ -27,7 +27,9 @@ const RAYS={sky:0,tree:0,k:0,mesh:null,treeMesh:null};
   RAYS.mesh=sky;RAYS.treeMesh=tree;
   const c=new THREE.Color(),mtx=new THREE.Matrix4(),d=new THREE.Vector3(),toCam=new THREE.Vector3(),right=new THREE.Vector3(),nrm=new THREE.Vector3(),up=new THREE.Vector3(),pos=new THREE.Vector3();
   const zero=new THREE.Matrix4().makeScale(0,0,0);
-  for(let i=0;i<SN;i++)sky.setMatrixAt(i,zero);for(let i=0;i<TN;i++)tree.setMatrixAt(i,zero);
+  // the colour of every beam (its brightness) has to exist before the first picture: three.js builds the shader only once,
+  // and without it every beam shone at full strength, as a hard white bar
+  for(let i=0;i<SN;i++){sky.setMatrixAt(i,zero);sky.setColorAt(i,c.setRGB(0,0,0));}for(let i=0;i<TN;i++){tree.setMatrixAt(i,zero);tree.setColorAt(i,c.setRGB(0,0,0));}
   // every beam remembers what it lights and fades smoothly when that changes
   const skyB=[...Array(SN)].map((_,i)=>({cloud:null,a:0,ph:i*1.7,side:i%2?1:-1,w:1.6+(i%3)*0.8})),treeB=[...Array(TN)].map((_,i)=>({t:null,a:0,ph:i*2.3,w:0.9+(i%3)*0.35}));
   let pickT=0;
@@ -65,10 +67,10 @@ const RAYS={sky:0,tree:0,k:0,mesh:null,treeMesh:null};
       d.copy(SUN_OFF).normalize().negate();   // from the sun towards the ground
       const warm=dusk*0.5;
       for(let i=0;i<SN;i++){const b=skyB[i],g=b.cloud;
-        const want=g?(0.55+0.45*Math.sin(gameT*0.11+b.ph))*0.045:0;b.a+=(want-b.a)*Math.min(1,dt*0.8);
+        const want=g?(0.55+0.45*Math.sin(gameT*0.11+b.ph))*0.055:0;b.a+=(want-b.a)*Math.min(1,dt*0.8);
         if(!g||b.a<0.004){sky.setMatrixAt(i,zero);continue;}
         pos.set(g.position.x+b.side*(5+b.w),g.position.y-1.5,g.position.z+b.side*2);
-        const f=nearFade(pos,58,8,26);place(sky,i,pos,58,b.w*1.3,b.a*k*f*(1-warm*0.35));if(f>0.05)RAYS.sky++;}
+        const f=nearFade(pos,58,8,26);place(sky,i,pos,58,b.w*3.4,b.a*k*f*(1-warm*0.35));if(f>0.05)RAYS.sky++;}
       for(let i=0;i<TN;i++){const b=treeB[i],t=b.t;
         const want=t?(0.6+0.4*Math.sin(gameT*0.37+b.ph))*0.12:0;b.a+=(want-b.a)*Math.min(1,dt*1.2);
         if(!t||b.a<0.004){tree.setMatrixAt(i,zero);continue;}

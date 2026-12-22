@@ -74,13 +74,17 @@ if(lavaMat)gfxChain(lavaMat,sh=>{
 /* ---------- Ground: large-scale variation against the tiling, a wet seam along the water ---------- */
 scene.traverse(o=>{
   if(!o.isMesh||!o.material||o.material.map!==TX.ground||!o.geometry.attributes.color)return;
-  const wet={value:MOUNTAIN?0:1};
+  const wet={value:MOUNTAIN?0:1},slope=new THREE.Vector4(...(MOUNTAIN?[0.60,0.62,0.66,1]:VOLCANO?[0.40,0.37,0.36,0.9]:URBAN?[0.62,0.55,0.44,JUNGLE?0.8:0]:[0.66,0.57,0.43,0.75])),lawn=GROUND_KIND==='grass'?1:0;
   gfxChain(o.material,sh=>{
-    sh.uniforms.uWet=wet;
+    sh.uniforms.uWet=wet;sh.uniforms.uRockT={value:TX.rock};sh.uniforms.uSlope={value:slope};
     sh.vertexShader='varying vec3 vKkG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKkG=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader='uniform float uWet;varying vec3 vKkG;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+    sh.fragmentShader='uniform float uWet;uniform sampler2D uRockT;uniform vec4 uSlope;varying vec3 vKkG;\n'+sh.fragmentShader.replace('#include <map_fragment>',
       `#include <map_fragment>
       float kg=texture2D(map,vKkG.xz*0.021).g;float kg2=texture2D(map,vKkG.xz*0.006+0.37).r;
+      ${lawn?`// sand and trodden earth: fine grit instead of blades of grass
+      {float kkS=smoothstep(0.012,0.055,vColor.r-vColor.g);float kkR=texture2D(uRockT,vKkG.xz*0.55).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.86+0.20*kkR),kkS);}`:''}
+      {float kkN=inverseTransformDirection(normalize(vNormal),viewMatrix).y,kkK=uSlope.w*smoothstep(0.86,0.66,kkN);   // steep ground: bare rock or earth
+       if(kkK>0.01){vec3 kkR=(texture2D(uRockT,vec2(vKkG.x+vKkG.z,vKkG.y*1.3)*0.23).rgb+texture2D(uRockT,vec2(vKkG.x-vKkG.z,vKkG.y)*0.071).rgb)*0.72;diffuseColor.rgb=mix(diffuseColor.rgb,kkR*uSlope.rgb/max(vColor,vec3(0.2)),kkK);}}
       diffuseColor.rgb*=0.8+0.13*kg+0.07*kg2;   // only ever darkens: bright ground (snow, sand) must not burn out
       diffuseColor.rgb*=1.0-0.3*uWet*smoothstep(-0.95,-1.5,vKkG.y)*step(-1.75,vKkG.y);`);
   },'ground');
@@ -103,10 +107,11 @@ scene.traverse(o=>{
       let vis=true;for(let q=o;q;q=q.parent)if(!q.visible)vis=false;
       if(!vis||Array.isArray(o.material))return;
       const src=o.geometry,at=src.attributes;if(!at.position||!at.normal)return;
-      const key=[o.material.uuid,cell,o.castShadow?1:0,o.receiveShadow?1:0,at.uv?1:0].join('|');
-      let G=groups.get(key);if(!G)groups.set(key,G={mat:o.material,cast:o.castShadow,recv:o.receiveShadow,uv:!!at.uv,pos:[],nor:[],uvs:[]});
+      const key=[o.material.uuid,cell,o.castShadow?1:0,o.receiveShadow?1:0,at.uv?1:0,at.color&&o.material.vertexColors?1:0].join('|');
+      let G=groups.get(key);if(!G)groups.set(key,G={mat:o.material,cast:o.castShadow,recv:o.receiveShadow,uv:!!at.uv,vc:!!at.color&&o.material.vertexColors,pos:[],nor:[],uvs:[],cols:[],n:0,leaf:[]});
       const g=(src.index?src.toNonIndexed():src.clone()).applyMatrix4(o.matrixWorld);
-      G.pos.push(g.attributes.position.array);G.nor.push(g.attributes.normal.array);if(G.uv)G.uvs.push(g.attributes.uv.array);
+      G.pos.push(g.attributes.position.array);G.nor.push(g.attributes.normal.array);if(G.uv)G.uvs.push(g.attributes.uv.array);if(G.vc)G.cols.push(g.attributes.color.array);
+      if(o.material.userData.kkLeaf)G.leaf.push([root,G.n,g.attributes.position.array.length]);G.n+=g.attributes.position.array.length;
       g.dispose();
     });
     gone.push(root);
@@ -117,8 +122,9 @@ scene.traverse(o=>{
     const n=G.pos.reduce((s,x)=>s+x.length,0),g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(join(G.pos,n),3));
     g.setAttribute('normal',new THREE.BufferAttribute(join(G.nor,n),3));
-    if(G.uv)g.setAttribute('uv',new THREE.BufferAttribute(join(G.uvs,n/3*2),2));
-    const m=new THREE.Mesh(g,G.mat);m.castShadow=G.cast;m.receiveShadow=G.recv;m.matrixAutoUpdate=false;scene.add(m);made++;
+    if(G.uv)g.setAttribute('uv',new THREE.BufferAttribute(join(G.uvs,n/3*2),2));if(G.vc)g.setAttribute('color',new THREE.BufferAttribute(join(G.cols,n),3));
+    const m=new THREE.Mesh(g,G.mat);m.castShadow=G.cast;m.receiveShadow=G.recv;m.matrixAutoUpdate=false;if(G.mat.userData.kkDepth)m.customDepthMaterial=G.mat.userData.kkDepth;scene.add(m);made++;
+    for(const [root,a,c] of G.leaf)(root.userData.kkLeaves=root.userData.kkLeaves||[]).push({g,a,c});   // weather.js burns the leaves of a struck tree
   }
   for(const r of gone){r.parent.remove(r);r.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
   // islands on the horizon: every part had a material of its own; their colours move into the vertices
@@ -129,7 +135,7 @@ scene.traverse(o=>{
       root.traverse(o=>{
         if(!o.isMesh||!o.geometry.attributes.normal)return;
         const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrixWorld),n=g.attributes.position.count,c=new Float32Array(n*3);
-        for(let i=0;i<n;i++){c[i*3]=o.material.color.r;c[i*3+1]=o.material.color.g;c[i*3+2]=o.material.color.b;}
+        if(g.attributes.color)c.set(g.attributes.color.array);else for(let i=0;i<n;i++){c[i*3]=o.material.color.r;c[i*3+1]=o.material.color.g;c[i*3+2]=o.material.color.b;}
         pos.push(g.attributes.position.array);nor.push(g.attributes.normal.array);col.push(c);g.dispose();
       });
       root.parent.remove(root);
@@ -186,7 +192,8 @@ setInterval(()=>{
   renderer.shadowMap.autoUpdate=false;let frameNo=0;
   window.gfxRender=function(){
     renderer.info.reset();
-    renderer.shadowMap.needsUpdate=(frameNo++&1)===0||state==='menu';
+    const sh=(frameNo++&1)===0;renderer.shadowMap.needsUpdate=sh||state==='menu';
+    if(window.mirrorRender)window.mirrorRender(!sh);   // mirror and shadow take turns, one each frame (mirror.js)
     renderer.render(scene,camera);
   };
 })();

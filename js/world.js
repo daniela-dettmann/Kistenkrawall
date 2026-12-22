@@ -41,7 +41,7 @@ function urbanGrass(x,z){
   return x<-41.5&&Math.abs(z)<19.5&&urbanFree(x,z,0.4);   // a lawn around the tower
 }
 function urbanColor(x,z){
-  const asph=new THREE.Color(0x5b5f63),light=new THREE.Color(0x8d8f8c),pave=new THREE.Color(0xb3a48d),grass=new THREE.Color(0x5d9a43),line=new THREE.Color(0xe8e2c8),yel=new THREE.Color(0xe6b93a);
+  const asph=new THREE.Color(0x5b5f63),light=new THREE.Color(0x8d8f8c),pave=new THREE.Color(0xb3a48d),grass=new THREE.Color(0x6a8440),line=new THREE.Color(0xe8e2c8),yel=new THREE.Color(0xe6b93a);
   const n=Math.sin(x*0.37+z*0.21)*Math.cos(z*0.33-x*0.17)*0.5+0.5;
   if(MOON){   // grey dust, darker crater floors, bright rims, trodden paths at the bases, a pale strip by the tube
     const dust=new THREE.Color(0x9a9894),dark=new THREE.Color(0x6c6a68),pale=new THREE.Color(0xc4c2bc);
@@ -82,7 +82,7 @@ function urbanColor(x,z){
   if(CITY){
     const inB=(a,b)=>x>a&&x<b,cols=[[-46,-22],[-14,14],[22,46]];
     const col=cols.findIndex(([a,b])=>inB(a,b)),row=cols.findIndex(([a,b])=>z>a&&z<b);
-    if(col===2&&row===2)return grass.clone().lerp(new THREE.Color(0x4c8a36),n*0.6);   // park
+    if(col===2&&row===2)return grass.clone().lerp(new THREE.Color(0x566e33),n*0.6);   // park
     if(col>=0&&row>=0){   // squares (market, bases, under the houses): paving
       const p=pave.clone().lerp(light,n*0.3);if(((Math.floor(x*0.7)+Math.floor(z*0.7))&1)===0)p.multiplyScalar(0.95);return p;}
     const c=asph.clone().lerp(light,n*0.12);
@@ -93,7 +93,7 @@ function urbanColor(x,z){
     return c;
   }
   // airport: concrete apron with joints, dark runway with white markings, yellow taxi lines, grass at the edges
-  if(urbanGrass(x,z))return grass.clone().lerp(new THREE.Color(0x4c8a36),n*0.5);
+  if(urbanGrass(x,z))return grass.clone().lerp(new THREE.Color(0x566e33),n*0.5);
   if(x>40){const c=asph.clone().multiplyScalar(0.8);if(Math.abs(x-46)<0.25&&Math.sin(z*0.8)>0.2)c.lerp(line,0.9);if(Math.abs(Math.abs(x-46)-5)<0.3)c.lerp(line,0.7);
     if(Math.abs(z)>16&&Math.abs(z)<19&&(Math.floor(x*1.2)&1))c.lerp(line,0.8);return c;}
   const c=light.clone().lerp(pave,0.15).lerp(asph,n*0.15);
@@ -106,7 +106,7 @@ let lavaMat=null;
 (function(){
   const g=new THREE.PlaneGeometry(172,172,176,176);g.rotateX(-Math.PI/2);
   const p=g.attributes.position,cols=[];
-  const cA=new THREE.Color(0x5f9e40),cB=new THREE.Color(0x93c45a),cS=new THREE.Color(0xe4d196),cD=new THREE.Color(0xa58f5c),cDirt=new THREE.Color(0xb39a6a);
+  const cA=new THREE.Color(0x7d9a48),cB=new THREE.Color(0xa3b45e),cS=new THREE.Color(0xdccda6),cD=new THREE.Color(0x857a5c),cDirt=new THREE.Color(0xa08a66);
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i),h=hgtRaw(x,z);p.setY(i,h);
     let c;
@@ -116,7 +116,7 @@ let lavaMat=null;
     else{
       c=cA.clone().lerp(cB,clamp((h+0.8)/1.8,0,1));
       const patch=Math.sin(x*0.31+z*0.17)*Math.cos(z*0.27-x*0.11);
-      c.lerp(new THREE.Color(0x4c8a36),clamp(patch,0,1)*0.45);
+      c.lerp(new THREE.Color(0x688438),clamp(patch,0,1)*0.5);c.lerp(new THREE.Color(0xb5ac6a),clamp(Math.sin(x*0.13-z*0.21)*Math.cos(x*0.19+z*0.08)-0.25,0,1)*0.5);
       const path=pathDist(x,z);
       if(path<2.3)c.lerp(cDirt,(1-path/2.3)*0.55);
       for(const b of BASES){const d=Math.hypot(x-b.x,z-b.z);if(d<10)c.lerp(cDirt,(1-d/10)*0.75);}
@@ -126,7 +126,7 @@ let lavaMat=null;
     c.offsetHSL(0,0,(srand()-.5)*0.04);c.multiplyScalar(1.1);cols.push(c.r,c.g,c.b);
   }
   g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,map:TX.ground,bumpMap:TX.ground,bumpScale:0.35,specular:0x0b0b0b,shininess:6}));m.receiveShadow=true;scene.add(m);
+  const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,map:TX.ground,bumpMap:TX.ground,bumpScale:GROUND_KIND==='grass'?0.05:GROUND_KIND==='snow'?0.08:0.1,specular:0x0b0b0b,shininess:6}));m.receiveShadow=true;scene.add(m);
   const wm=new THREE.MeshPhongMaterial({color:0x2f93c0,specular:0xffe2b8,shininess:90,transparent:true,opacity:.88});
   wm.onBeforeCompile=sh=>{
     sh.uniforms.uTime=timeU;
@@ -171,22 +171,16 @@ let lavaMat=null;
 
 /* Grass tufts and flowers, instanced; the grass sways in the wind */
 (function(){
-  const pos=[],col=[];
-  for(let i=0;i<5;i++){
-    const a=i/5*TAU+srand()*0.6,ox=Math.cos(a)*0.08,oz=Math.sin(a)*0.08,px=-Math.sin(a)*0.05,pz=Math.cos(a)*0.05,h=0.32+srand()*0.25,l=0.16;
-    pos.push(ox-px,0,oz-pz, ox+px,0,oz+pz, ox+Math.cos(a)*l,h,oz+Math.sin(a)*l);
-    col.push(.55,.62,.45, .55,.62,.45, 1.15,1.2,.9);
-  }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-  const nrm=[];for(let i=0;i<pos.length/3;i++)nrm.push(0,1,0);g.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  for(let i=0;i<10;i++)srand();   // keeps the layout of every map as it was before the new tufts
+  const g=NAT.tuft();
+  const mat=NAT.grassMat();
   mat.onBeforeCompile=sh=>{
+    NAT.bothSides(sh);
     sh.uniforms.uTime=timeU;
     sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfloat sway=sin(uTime*1.8+instanceMatrix[3].x*0.35+instanceMatrix[3].z*0.22);transformed.x+=sway*0.09*position.y;transformed.z+=cos(uTime*1.3+instanceMatrix[3].x*0.2)*0.05*position.y;');
   };
-  const N=URBAN?(CITY?900:DESERT?320:MOON?0:JUNGLE?1900:600):MOUNTAIN?2200:VOLCANO?1500:6500,NF=MOUNTAIN||VOLCANO||AIRPORT||MOON||MARKET?0:CITY?160:DESERT?40:JUNGLE?220:760,im=new THREE.InstancedMesh(g,mat,N),fl=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075,0),new THREE.MeshLambertMaterial({color:0xffffff}),NF);
+  const N=URBAN?(CITY?900:DESERT?320:MOON?0:JUNGLE?1900:600):MOUNTAIN?2200:VOLCANO?1500:6500,NF=MOUNTAIN||VOLCANO||AIRPORT||MOON||MARKET?0:CITY?160:DESERT?40:JUNGLE?220:760,im=new THREE.InstancedMesh(g,mat,N*2),fl=new THREE.InstancedMesh(XSNOW?new THREE.IcosahedronGeometry(0.075,2):NAT.flower(),new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:!XSNOW,side:THREE.DoubleSide}),NF);
   im.name='kkGrass';fl.name='kkFlowers';
   const d=new THREE.Object3D(),c=new THREE.Color();let n=0,f=0,tries=0;
   const FLC=[0xfff7e0,0xffd84a,0xff8fb1,0xb9a7ff];
@@ -197,12 +191,17 @@ let lavaMat=null;
     if(pathDist(x,z)<1.4)continue;
     if(n<N){
       d.position.set(x,h-0.02,z);d.rotation.set(0,srand()*TAU,0);const s=0.7+srand()*0.8;d.scale.set(s,s*(0.8+srand()*0.6),s);d.updateMatrix();
-      im.setMatrixAt(n,d.matrix);if(MOUNTAIN)c.setHSL(0.2+srand()*0.06,0.18,0.62+srand()*0.15);else if(VOLCANO)c.setHSL(0.1+srand()*0.05,0.35,0.3+srand()*0.14);else c.setHSL(0.24+srand()*0.07,0.5+srand()*0.2,0.33+srand()*0.12);im.setColorAt(n,c);n++;
+      im.setMatrixAt(n,d.matrix);if(MOUNTAIN)c.setHSL(0.13+srand()*0.05,0.12,0.60+srand()*0.15);else if(VOLCANO)c.setHSL(0.1+srand()*0.05,0.35,0.3+srand()*0.14);else c.setHSL((JUNGLE?0.235:0.17)+srand()*0.08,0.32+srand()*0.16,0.50+srand()*0.14);im.setColorAt(n,c);n++;
     }else if(f<NF){
       d.position.set(x,h+0.24,z);d.rotation.set(0,0,0);d.scale.setScalar(0.8+srand()*0.6);d.updateMatrix();
       fl.setMatrixAt(f,d.matrix);fl.setColorAt(f,c.set(FLC[Math.floor(srand()*FLC.length)]));f++;
     }
   }
+  // every tuft gets a smaller neighbour, so the grass grows in clumps
+  {const m=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),k=n;
+   for(let i=0;i<k;i++){im.getMatrixAt(i,m);m.decompose(P,Q,S);const a=NAT.rnd()*TAU,q=0.3+NAT.rnd()*0.5,x=P.x+Math.cos(a)*q,z=P.z+Math.sin(a)*q,h=hgtRaw(x,z);
+     if(h<-0.75||onBridge(x,z)||(VOLCANO&&Math.abs(z)<BANK+1.2)||(URBAN&&!urbanGrass(x,z)))continue;
+     d.position.set(x,h-0.02,z);d.rotation.set(0,a*3,0);d.scale.copy(S).multiplyScalar(0.62+NAT.rnd()*0.3);d.updateMatrix();im.setMatrixAt(n,d.matrix);im.getColorAt(i,c);c.offsetHSL(0,0,(NAT.rnd()-0.5)*0.08);im.setColorAt(n,c);n++;}}
   im.count=n;fl.count=f;im.receiveShadow=true;scene.add(im);scene.add(fl);
 })();
 
@@ -212,11 +211,15 @@ if(!MOUNTAIN&&!URBAN)(function(){
   const haze=(c,k)=>new THREE.Color(c).lerp(hz,k);
   const spots=[[0.3,120,1],[1.1,150,1.4],[1.75,135,0.8],[2.5,175,1.8],[3.2,128,1.1],[3.9,160,1.5],[4.6,118,0.7],[5.35,190,2.1],[5.9,140,1.0],[2.05,200,1.2]];
   for(const [ang,r,size] of spots){
-    const k=clamp((r-105)/110,0.25,0.75);
+    const k=clamp((r-105)/110,0.25,0.75),k0=k;
     const x=Math.cos(ang)*r,z=Math.sin(ang)*r,g=new THREE.Group();g.position.set(x,-1.65,z);g.rotation.y=srand()*3;
     const w=10*size,mat=c=>new THREE.MeshLambertMaterial({color:haze(c,k),fog:false});
     const sand=new THREE.Mesh(new THREE.CylinderGeometry(w*1.15,w*1.3,0.8,18),mat(0xe2cf95));sand.position.y=0.2;g.add(sand);
-    const hill=new THREE.Mesh(new THREE.SphereGeometry(w,14,8,0,TAU,0,Math.PI/2),mat(0x5f9a45));hill.scale.y=0.28+srand()*0.35;hill.position.y=0.5;g.add(hill);
+    const hill=new THREE.Mesh(new THREE.SphereGeometry(w,48,16,0,TAU,0,Math.PI/2),mat(0xffffff));
+    {const P=hill.geometry.attributes.position,co=[],o=ang*9,q=new THREE.Color();   // wooded slopes with bare rock instead of a smooth dome
+     for(let i=0;i<P.count;i++){const X=P.getX(i)/w,Y=P.getY(i)/w,Z=P.getZ(i)/w,k=1+0.55*(NAT.noise3(X*2.2+o,Y*2,Z*2.2)-0.5)*Math.min(1,Y*3+0.25)+0.16*(NAT.noise3(X*9+o,Y*9,Z*9)-0.5);P.setXYZ(i,X*w*k,Math.max(0,Y)*w*k,Z*w*k);
+       q.set(0x4c6236).lerp(new THREE.Color(0x7c8a50),NAT.noise3(X*5+o,Y*5,Z*5)).lerp(new THREE.Color(0x8b8578),smooth((NAT.noise3(X*3-o,Y*5,Z*3)-0.6)*5));if(XSNOW)q.lerp(new THREE.Color(0xf2f5f9),0.35+0.5*Y);q.multiplyScalar(0.82+0.36*NAT.noise3(X*14,Y*14+o,Z*14)).lerp(hz,k0);co.push(q.r,q.g,q.b);}
+     hill.geometry.setAttribute('color',new THREE.Float32BufferAttribute(co,3));hill.geometry.computeVertexNormals();}hill.scale.y=0.28+srand()*0.35;hill.position.y=0.5;g.add(hill);
     if(size>1.3){const peak=new THREE.Mesh(new THREE.ConeGeometry(w*0.45,w*0.8,7),mat(0x7d8a78));peak.position.set(w*0.15,w*0.4+0.5,-w*0.1);g.add(peak);}
     const nT=Math.round(4+size*5);
     for(let i=0;i<nT;i++){
@@ -236,10 +239,9 @@ if(!MOUNTAIN&&!URBAN)(function(){
 /* Drifting clouds that cast moving shadows */
 const clouds=[];
 (function(){
-  const mat=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x8a9aa8});
+  // the clouds you see are painted by the sky (render.js); these invisible markers drift along and carry the light rays
   for(let i=0;i<18;i++){
-    const g=new THREE.Group();const k=3+Math.floor(srand()*4);
-    for(let j=0;j<k;j++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(2+srand()*2.4,1),mat);m.position.set((j-k/2)*2.6+srand(),srand()*1.2,srand()*2.4-1.2);m.scale.y=0.62;m.castShadow=true;g.add(m);}
+    const g=new THREE.Group();const k=3+Math.floor(srand()*4);for(let j=0;j<k;j++){srand();srand();srand();srand();}
     g.position.set((srand()*2-1)*120,32+srand()*8,(srand()*2-1)*100);scene.add(g);clouds.push(g);
   }
 })();
@@ -314,7 +316,7 @@ const M={
 
 /* ---------- Decor & obstacles ---------- */
 const obstacles=[];
-const trunkMat=texMat(0x7a5532,TX.bark,0.08,{shininess:4});
+const trunkMat=texMat(0x86705a,TX.bark,0.10,{shininess:4});
 const leafMats=[new THREE.MeshLambertMaterial({color:0x3f8a3a}),new THREE.MeshLambertMaterial({color:0x4f9c3e})];
 const rockMat=texMat(0xa8a49c,TX.rock,0.12,{flatShading:true,shininess:6});
 const bagMat=texMat(0xc8b07a,TX.fabric,0.05,{shininess:3});
@@ -328,24 +330,18 @@ function addTree(x,z,block){
     // a charred trunk with bare branches
     const t=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.24,2.6*s,6),charMat);t.position.y=1.3*s;t.rotation.z=(srand()-.5)*0.2;g.add(t);
     for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.08,1.1*s,5),charMat);b.position.set(Math.cos(i*2.1)*0.35*s,(1.5+i*0.4)*s,Math.sin(i*2.1)*0.35*s);b.rotation.set(Math.sin(i*2.1)*0.9,0,-Math.cos(i*2.1)*0.9);g.add(b);}
-  }else if(srand()<0.38||MOUNTAIN){
-    const t=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.22,1.0*s,6),trunkMat);t.position.y=0.5*s;g.add(t);
-    const pm=pineMat[srand()<.5?0:1];
-    for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry((1.35-i*0.33)*s,1.5*s,7),pm);c.position.y=(1.25+i*0.85)*s;c.rotation.y=srand();g.add(c);}
   }else{
-    const t=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.27,1.5*s,7),trunkMat);t.position.y=0.75*s;g.add(t);
-    const br=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.1,0.8*s,5),trunkMat);br.position.set(0.25*s,1.35*s,0);br.rotation.z=-0.8;g.add(br);
-    const lm=leafPal[Math.floor(srand()*leafPal.length)];
-    const blobs=[[0,2.2,0,1.05],[0.65,1.85,0.2,0.72],[-0.55,1.95,-0.25,0.78],[0.1,2.8,0.1,0.7]];
-    for(const [bx,by,bz,r] of blobs){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,1),lm);m.position.set(bx*s,by*s,bz*s);m.scale.y=0.9;g.add(m);}
+    const fir=srand()<0.38||MOUNTAIN;let k;if(fir){srand();srand();srand();srand();k=0;}else k=Math.floor(srand()*5);
+    const T=fir?NAT.pineTree(4.9*s,1.5*s):NAT.leafTree(s,k);
+    g.add(new THREE.Mesh(T.wood,trunkMat));const lv=new THREE.Mesh(T.leaves,fir?NAT.pineMat:NAT.leafMat);lv.customDepthMaterial=lv.material.userData.kkDepth;lv.userData.kkPine=T.pine;g.add(lv);
   }
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);STATIC_ROOTS.push(g);
   TREES.push({x,z,g});   // weather.js: lightning chars a tree (a dark copy over the merged original)
   if(block)obstacles.push({x,z,r:0.6});
 }
 function addRock(x,z,s){
-  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockMat);
-  m.position.set(x,hgt(x,z)+s*0.35,z);m.rotation.set(srand()*3,srand()*3,srand()*3);m.scale.y=0.75;
+  const m=new THREE.Mesh(NAT.rock(s*1.12,5),NAT.rockMat);srand();srand();
+  m.position.set(x,hgt(x,z)+s*0.32,z);m.rotation.y=srand()*3;
   m.castShadow=m.receiveShadow=true;scene.add(m);STATIC_ROOTS.push(m);obstacles.push({x,z,r:s*0.95});
 }
 const walls=[];
@@ -380,7 +376,8 @@ function addBags(x0,z,x1){
   if(VOLCANO)obstacles.push({x:CRATER.x,z:CRATER.z,r:CRATER.r});   // the cone; volcanoWaypoint in combat.js does the routing
   else walls.push({a:-LIM-4,b:BRIDGES[0]-CW[0],z:0,noA:true},{a:BRIDGES[0]+CW[0],b:BRIDGES[1]-CW[1],z:0},{a:BRIDGES[1]+CW[1],b:LIM+4,z:0,noB:true});
   // reed and stones along the banks
-  if(!MOUNTAIN&&!VOLCANO)for(let i=0;i<60;i++){const x=(srand()*2-1)*50,s=srand()<.5?1:-1,z=s*(8.9+srand()*1.3);if(BRIDGES.some(bx=>Math.abs(x-bx)<4))continue;const m=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.9+srand()*0.6,4),leafPal[0]);m.position.set(x,hgtRaw(x,z)+0.4,z);scene.add(m);STATIC_ROOTS.push(m);}
+  const reedG=NAT.tuft(),reedM=NAT.grassMat({color:XSNOW?0xc8c6b4:0x94a05e});reedM.onBeforeCompile=NAT.bothSides;
+  if(!MOUNTAIN&&!VOLCANO)for(let i=0;i<60;i++){const x=(srand()*2-1)*50,s=srand()<.5?1:-1,z=s*(8.9+srand()*1.3);if(BRIDGES.some(bx=>Math.abs(x-bx)<4))continue;const m=new THREE.Mesh(reedG,reedM),q=0.9+srand()*0.6;m.scale.set(1.0,q*2.1,1.0);m.rotation.y=x*7;m.position.set(x,hgtRaw(x,z)-0.05,z);m.receiveShadow=true;scene.add(m);STATIC_ROOTS.push(m);}
   // bridges
   const plank=texMat(0x9a6a3c,TX.plank,0.05,{shininess:6}),dk=texMat(0x6b4423,TX.plank,0.05,{shininess:6});
   // volcano: four stone bridges, each from a bank over the lava onto the island
@@ -432,15 +429,15 @@ for(const D of (URBAN?[]:DROPS)){
     const st=new THREE.Mesh(new THREE.DodecahedronGeometry(0.22,0),new THREE.MeshPhongMaterial({color:col,flatShading:true,shininess:20}));st.position.set(x,hgtRaw(x,z)+0.08,z);st.scale.y=0.6;g.add(st);}
   const pal=new THREE.Group();pal.position.set(D.x-out*5.0,hgtRaw(D.x-out*5,0),0.6);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.16,2.2,6),trunkMat);trunk.position.y=1.1;trunk.rotation.z=out*0.2;pal.add(trunk);
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(0.75,0),leafPal[2]);crown.position.set(out*0.25,2.35,0);crown.scale.y=0.6;pal.add(crown);if(!MOUNTAIN&&!VOLCANO)g.add(pal);
+  const crown=new THREE.Mesh(NAT.bush(),NAT.leafMat);crown.customDepthMaterial=NAT.leafMat.userData.kkDepth;crown.position.set(out*0.25,2.0,0);crown.scale.set(1.35,0.9,1.35);{const q=crown.geometry.attributes.color;for(let i=0;i<q.count;i++)q.setXYZ(i,q.getX(i)*0.62,q.getY(i)*0.74,q.getZ(i)*0.34);}pal.add(crown);if(!MOUNTAIN&&!VOLCANO)g.add(pal);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   scene.add(g);dropFx.push({beacon,flag,phase:blue?0:Math.PI});
 }
 /* Bushes and pebbles scattered over the meadows */
 (function(){
   if(URBAN)return;
-  const bush=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.7,1),leafPal[1],220);bush.name='kkBush';
-  const peb=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.16,0),rockMat,900);
+  const bush=new THREE.InstancedMesh(NAT.bush(),NAT.bushMat,220);bush.name='kkBush';bush.customDepthMaterial=NAT.bushMat.userData.kkDepth;
+  const peb=new THREE.InstancedMesh(NAT.rock(0.17,1),NAT.rockMat,900);
   const d=new THREE.Object3D(),c=new THREE.Color();let nb=0,np=0,tries=0;
   while((nb<220||np<900)&&tries<30000){
     tries++;const x=(srand()*2-1)*51,z=(srand()*2-1)*51,h=hgtRaw(x,z);
@@ -448,14 +445,14 @@ for(const D of (URBAN?[]:DROPS)){
     if(BASES.some(b=>Math.hypot(x-b.x,z-b.z)<9))continue;
     if(nb<220){
       if(Math.abs(z)<6.5+ZS||pathDist(x,z)<2.5||obstacles.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1.2))continue;
-      d.position.set(x,h+0.25,z);d.rotation.set(srand(),srand()*3,0);const s=0.6+srand()*0.9;d.scale.set(s*1.2,s*0.75,s);d.updateMatrix();
-      bush.setMatrixAt(nb,d.matrix);bush.setColorAt(nb,MOUNTAIN?c.setHSL(0.36+srand()*0.05,0.22,0.36+srand()*0.14):VOLCANO?c.setHSL(0.09+srand()*0.05,0.3,0.28+srand()*0.12):c.setHSL(0.27+srand()*0.06,0.45,0.5+srand()*0.2));nb++;
+      d.position.set(x,h-0.1,z);d.rotation.set(srand()*0.2,srand()*3,0);const s=0.6+srand()*0.9;d.scale.set(s*1.25,s*0.95,s*1.1);d.updateMatrix();
+      bush.setMatrixAt(nb,d.matrix);bush.setColorAt(nb,MOUNTAIN?c.setHSL(0.26+srand()*0.05,0.18,0.36+srand()*0.14):VOLCANO?c.setHSL(0.09+srand()*0.05,0.3,0.28+srand()*0.12):c.setHSL(0.19+srand()*0.07,0.30,0.42+srand()*0.16));nb++;
     }else{
-      d.position.set(x,h+0.03,z);d.rotation.set(srand()*3,srand()*3,srand()*3);d.scale.setScalar(0.5+srand()*1.4);d.updateMatrix();
-      peb.setMatrixAt(np,d.matrix);peb.setColorAt(np,c.setHSL(0.08,0.06,0.55+srand()*0.3));np++;
+      d.position.set(x,h+0.03,z);srand();srand();d.rotation.set(0,srand()*6,0);d.scale.setScalar(0.5+srand()*1.4);d.updateMatrix();
+      peb.setMatrixAt(np>>1,d.matrix);   // half as many as before, but real little stonespeb.setColorAt(np>>1,c.setHSL(0.08,0.05,0.62+srand()*0.3));np++;
     }
   }
-  bush.count=nb;peb.count=np;bush.castShadow=true;bush.receiveShadow=true;peb.receiveShadow=true;scene.add(bush);scene.add(peb);
+  bush.count=nb;peb.count=np>>1;peb.name='kkPebbles';bush.castShadow=true;bush.receiveShadow=true;peb.receiveShadow=true;scene.add(bush);scene.add(peb);
 })();
 
 /* ---------- Bases: HQ + stacking pads ---------- */

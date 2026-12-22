@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 6. Dezember 2026 · Live-Version auf `main`: `0e0f5b0` (PR #55: Musik im Hintergrund startet beim ersten Tippen)
+Stand: 22. Dezember 2026 · Live-Version auf `main`: `0e0f5b0` (PR #55: Musik im Hintergrund startet beim ersten Tippen)
 
 ## Links
 
@@ -70,6 +70,7 @@ Stand: 6. Dezember 2026 · Live-Version auf `main`: `0e0f5b0` (PR #55: Musik im 
 | #53 | Notlösung nach Danielas Test im echten Spiel (4. Dezember): Die Musik lief beim Wegwischen nicht weiter, und beim Kartenwechsel im Menü ließ sich nichts mehr antippen. Vermutete Ursache: das Vorrechnen der Stücke im Menü (auf dem iPhone 6 bis 12 Sekunden je Stück, bis zu vier Stücke) bremst das Spiel aus. „Musik im Hintergrund“ ist jetzt ab Werk aus („Noch im Test“) und rechnet erst, wenn man den Schalter einschaltet | gemergt |
 | #54 | Musik im Hintergrund: Danielas Test mit Version `e545604` zeigte, dass das Menü nur mit eingeschalteter Hintergrundmusik beim Kartenwechsel hängt. Ursache: Ein Kartenwechsel lädt die Seite neu, die vorgerechneten Stücke gingen verloren und wurden nach dem nächsten Tippen alle neu gerechnet. Jetzt werden fertige Stücke dauerhaft im Cache-Speicher des iPhones gehalten (`kk-bgm`, bleibt auch bei Updates) und nur neu gerechnet, wenn sich Musiklautstärke oder Stück ändern. Gerechnet wird in Häppchen von 3 Sekunden Musik mit kurzen Pausen dazwischen und erst 4 Sekunden nach dem letzten Tippen. Unter dem Schalter steht, wie weit es ist („Bereit: …“, „Wird vorbereitet: …“). Beim Verlassen der Seite gibt das Spiel die Tondatei frei. Weiter ab Werk aus | gemergt |
 | #55 | Musik im Hintergrund: Danielas Test von #54 (5. Dezember): Die Musik lief im Hintergrund erst, nachdem sie den Schalter einmal aus- und wieder eingeschaltet hatte. Ursache: Das Spiel versuchte die Tondatei schon beim Aufsetzen des Fingers (`pointerdown`) zu starten; iOS zählt aber erst das Loslassen (`touchend`) oder den Klick als Tippen. Der abgelehnte Versuch blockierte den gültigen beim Loslassen, nur das Tippen auf den Schalter (ein Klick) startete sie. Jetzt startet sie bei `touchend`, Klick oder Taste, und ein abgelehnter Versuch blockiert den nächsten nicht mehr | gemergt |
+| #56 | Realistischere Grafik, Teil 1 „Natur, Himmel und Spiegelungen“ (Danielas Wunsch: echte Spiegelungen, realistischere Farben, Bäume, Steine, Himmel und Wasser neu bauen): Wasser spiegelt die Szene wirklich (Bäume, Felsen, Brücken, Wolken, Blechlinge), Laubbäume und Tannen aus Blatt- und Nadelkarten, Felsen mit Rissen und Flechten, dichteres Gras, gemalter Wolkenhimmel, natürlichere Farben, Schnee liegt auf Bäumen und Felsen, weicher Rauch, runde Schneeflocken, Berge am Horizont mit Graten. Nebenbei behoben: Lichtstrahlen erschienen als harte weiße Balken, dunkle Sprenkel im Schnee, Fußspuren als dunkelblaue Flecken | gemergt |
 
 ## Was umgesetzt ist
 
@@ -170,8 +171,18 @@ Stand: 6. Dezember 2026 · Live-Version auf `main`: `0e0f5b0` (PR #55: Musik im 
 - Mehr Leben: Bäume, Büsche und Palmen wiegen sich im Wind, bei Sturm stärker. Wolkenschatten ziehen über die Karte. Morgens liegt Nebel in Senken und über dem Fluss. In Schnee und Asche bleiben Fußspuren und Fahrzeugspuren, die nach einigen Sekunden verblassen. Kisten, die ins Wasser fallen, spritzen. Beim Schießen blitzt das Mündungsfeuer, Explosionen haben Feuerball, Rauchsäule und Glut.
 - Gemessen im Testbrowser (gleiche Auflösung): Insel am Tag in „Schön“ Helligkeit 155, kein Bildpunkt über 245; Weihnachten 180 statt vorher 184 bis 220 bei „Schnell“ mit 57 % fast weißen Punkten. Auf dem iPhone selbst ist das nicht geprüft.
 
+### Realistischere Grafik, Teil 1 (#56): Natur, Himmel, Spiegelungen
+- Echte Spiegelung (`js/mirror.js`), nur auf „Hoch“: Die Szene wird ein zweites Mal von unterhalb der Wasserfläche gezeichnet und liegt leicht verzerrt auf den Wellen. Flach gesehen spiegelt das Wasser stark, von oben sieht man hinein. Das Spiegelbild hat halbe Auflösung (höchstens 720 Punkte breit), entsteht nur, wenn Wasser im Bild ist, und abwechselnd mit den Schatten (jedes zweite Bild). Gras, Blumen, Kiesel und Staub spiegeln sich nicht. Auf „Niedrig“ spiegelt das Wasser wie bisher nur die Himmelsfarbe.
+- Himmel (`js/render.js`): tiefes Blau oben, blasser Dunst am Horizont, Sonnenscheibe, ziehende Wolken mit heller Sonnenseite; sie verdichten sich bei Regen und Sturm, abends nehmen sie die Farbe der Sonne an. Die alten Wolkenklumpen sind weg.
+- Bäume (`js/nature.js`): Kronen aus vielen kleinen Karten mit Blattbüscheln, Äste, Stamm mit Rinde; Tannen aus Zweigquirlen; im Gegenlicht leuchten die Blätter. Gilt auch für Dschungel (Kronen, Palmen, Büsche), Wüste (Palmen, Sträucher), Stadt und Weihnachtsmarkt (große Tanne). Trifft ein Blitz einen Baum, verbrennt das Laub und der schwarze Stamm bleibt stehen.
+- Felsen: gebrochene Flächen mit Rissen, Flechten und Moos, eigene Normalen-Textur; auch auf dem Mond und in der Wüste. Steile Hänge zeigen Fels oder Erde.
+- Boden und Gras: Wiese mit einzelnen Halmen, glatter Schnee statt dunkler Sprenkel, feiner Kies für Sand und Stein; Grasbüschel mit echten Halmen, Blumen mit Blütenblättern.
+- Schnee liegt auf allem, was nach oben zeigt (Bäume, Büsche, Felsen im Gebirge und in der Weihnachtsedition).
+- Die Anordnung von Bäumen, Felsen und Hindernissen ist auf jeder Karte dieselbe wie vorher, der Spielstand passt weiter.
+- FPS auf dem iPhone: noch nicht gemessen. Der Testbrowser hat keine Grafikkarte.
+
 ### Wasser (Auftrag Grafik-Upgrade, Schritt 1)
-- Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`), kein zweites Bild für Spiegelungen.
+- Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`); die Spiegelung kommt seit #56 aus `js/mirror.js`.
 - Beim Laden wird einmal eine Karte berechnet: Abstand jedes Wasserpunkts zur Küste (bis 16 Einheiten) und Wassertiefe. Daraus: tief dunkelblau, flach türkis, am Ufer etwas durchsichtiger.
 - Uferschaum: weißer, wabernder Rand an der Küste, dazu eine zweite, schwächere Linie etwa 1,5 Einheiten draußen, die pulsiert.
 - Wellen: zwei gegeneinander laufende, gekachelte Normalen-Texturen.
@@ -314,6 +325,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Flughafen und Stadt: Kartenwahl, Kisten nie auf Dächern (600 Abwurfstellen und Wind), Wegfindung für Blechling und Panzer beider Teams zu allen wichtigen Stellen, Runde läuft unter 500 Zeichenvorgängen, Gebäude halten direkte Schüsse auf und der Mörser schießt darüber, Flugzeuge und Tower, Spielstand mit Flughafen, Weihnachtsedition auf beiden Karten
 - Wüste und Mond: blaue und gelbe Kisten landen auf beiden Spielhälften, für beide Basen gleich weit
 - Sandsturm in der Weihnachtsedition: Lichterketten verschwinden im Dunst, keine Pollen; Mond: keine Pollenpunkte beim Meteoritenschauer
+- Echte Spiegelung im Wasser (#56): verändert das Bild, nur wenn Wasser zu sehen ist, auf „Niedrig“ aus; Natur: Laub mit eigenem Schatten, Felsen, gemalter Himmel
 - Blechlinge: glänzenderes Metall, Klarlack, Spiegelung mit dem Boden der Karte (auf dem Mond mit der Erde)
 - Gras biegt sich, wo Blechlinge laufen (das Bild ändert sich), auf „Niedrig“ aus
 - Tiefe in der Ferne: Luftperspektive im Nebelschritt aktiv, ohne zusätzlichen Bilddurchgang
@@ -352,7 +364,9 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/weather.js` | Wetter: Plan bei „Zufall“, Regenstreifen, Tropfenringe, nasser Glanz, Pfützen, Blitzeinschläge, Schneesturm, Sandsturm (Vorwarnung, Schleier, Heulen, verwehte Kisten), Wind an den Fallschirmkisten |
 | `js/menu.js` | Menü: Hauptmenü, Spielstart, Einstellungen mit vier Bereichen, Pause, Mehrspieler-Pause als Ebene, Schalter für Tipps, Spuren, Kamera umkehren, Vibration |
 | `js/snow.js` | Schnee: Spurenkarte, Verwehungen mit Bremsen, Schneehauben, Schneestaub |
-| `js/water.js` | Wasser: Tiefenfarbe, Uferschaum, Wellen, Himmelsspiegelung, Sonnenglitzern, Spritzer |
+| `js/nature.js` | Natur: Laubbäume, Tannen, Büsche, Gras, Blumen, Palmwedel, Felsen, Rauch, Schneeauflage |
+| `js/mirror.js` | Echte Spiegelung: zeichnet die Szene von unterhalb der Wasserfläche |
+| `js/water.js` | Wasser: Tiefenfarbe, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
 | `js/volcano.js` | Vulkan: Licht, Krater, Rauch, Ausbruch (Grundriss in `js/core.js`, Wegführung in `js/combat.js`) |
 | `js/update.js` | Update-Hinweis und Versionsanzeige |
@@ -369,6 +383,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
+- Realistischere Grafik (#56): Teil 2 steht aus: Gebäude mit echten Fenstern, in denen sich der Himmel spiegelt, nasse Straßen und Pfützen mit Spiegelbild. Danach folgt der TURN-Server. Ob das iPhone flüssig bleibt, muss Daniela messen (FPS-Anzeige unter Einstellungen › Grafik).
 - Musik im Hintergrund (#52, #53): Im ersten Test im echten Spiel (4. Dezember) lief die Musik beim Wegwischen nicht weiter, und das Menü hing beim Kartenwechsel. Deshalb ist sie bis zur Klärung ab Werk aus. Ursache: Der Kartenwechsel lädt die Seite neu, und alle Stücke wurden neu gerechnet; seit #54 bleiben sie gespeichert und werden in Häppchen gerechnet. Ob das Menü beim ersten Rechnen auf dem iPhone flüssig bleibt, zeigt erst Danielas Test. Bis die Stücke gerechnet sind (nach dem ersten Tippen, im Menü oder in der Bauruhe), bleibt es im Hintergrund noch still. Im Hintergrund wechselt das Stück nicht, weil das Spiel dort pausiert. Beim Wegwischen fängt das Stück an einer anderen Stelle an. Die Lautstärke im Hintergrund ist die vom Zeitpunkt des Rechnens; ändert man den Regler, wird beim nächsten ruhigen Moment neu gerechnet. Während der Musik im Spiel steht „Kistenkrawall“ auch vorne in der Dynamic Island, weil die Tondatei stumm mitläuft.
 - Musik auf dem Sperrbildschirm (Musiktest): Ein Tippen auf die Musikanzeige öffnet auf Danielas iPhone die Borstenbrigade statt Kistenkrawall. Vermutlich unterscheidet iOS dort nur die Adresse `daniela-dettmann.github.io`, nicht den Unterordner, und beide Spiele liegen dort. `manifest.webmanifest` von Kistenkrawall ist richtig auf seinen Ordner begrenzt. Lösbar nur mit eigener Adresse je Spiel, also spätestens mit dem Umzug zu AWS.
 - Auf echten Handys habe ich nichts ausprobiert, getestet wurde in Chromium ohne Grafikkarte. Wie flüssig die Weihnachtsedition auf älteren Geräten läuft, ist offen.

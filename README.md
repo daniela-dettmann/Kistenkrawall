@@ -19,6 +19,7 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `css/style.css` | Aussehen von Menüs und HUD |
 | `js/core.js` | Hilfsfunktionen, Form der Spielwelt (Höhenkarte, Brücken, Inseln) |
 | `js/render.js` | Three.js-Renderer, Licht, Himmel, Texturen |
+| `js/nature.js` | Baupläne für Bäume, Büsche, Gras und Felsen (Blattkarten, Rauschen, Schneeauflage), weicher Rauch |
 | `js/world.js` | Gelände, Wasser, Gras, Deko, Basen |
 | `js/content.js` | Waffen, Kistenbelohnungen, Schwierigkeitsgrade, Spielzustand |
 | `js/sounds.js` | Alle Töne (synthetisiert), gemeinsam für Spiel und Tonstudio |
@@ -39,7 +40,8 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/weather.js` | Wetter: Plan, Regen, Pfützen, Gewitter mit Einschlägen, Schneesturm, Wind |
 | `js/menu.js` | Menü: Hauptmenü, Spielstart, Einstellungen (Spiel, Grafik, Ton, Steuerung), Pause; Mehrspieler-Pause als Ebene |
 | `js/snow.js` | Schnee: Spurenkarte, Verwehungen (bremsen), Schneehauben, Schneestaub |
-| `js/water.js` | Wasser: Tiefenfarbe aus Küstenabstand, Uferschaum, Wellen, Himmelsspiegelung, Sonnenglitzern, Spritzer |
+| `js/mirror.js` | Spiegelbild der Szene für das Wasser (nur „Hoch“) |
+| `js/water.js` | Wasser: Tiefenfarbe aus Küstenabstand, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
 | `js/daynight.js` | Tag, Nacht und Wetter |
 | `js/save.js` | Spielstand speichern und fortsetzen |
@@ -107,6 +109,8 @@ Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin li
 - Shader anderer Dateien bleiben erhalten: `gfxChain` hängt sich hinter vorhandene `onBeforeCompile`-Funktionen und gibt jeder Änderung ein Kennzeichen (`customProgramCacheKey`), damit three.js einen geänderten Shader nie einem Material ohne diese Änderung gibt (Wasser, Lava, Durchblick-Loch).
 
 ## Wasser
+
+`js/mirror.js` zeichnet auf „Hoch“ die Szene mit einer an der Wasserfläche gespiegelten Kamera in ein Bild halber Auflösung (`mirrorRender`, aufgerufen aus `gfxRender`, abwechselnd mit dem Schatten und nur, wenn Wasser im Bild ist). Was sich nicht spiegeln soll, kommt mit `MIRROR.hide(objekt)` auf Ebene 1.
 
 `js/water.js` hängt einen Shader an das Wassermaterial aus `js/world.js`. Beim Laden entsteht eine 256er-Textur über die Karte: Rot = Abstand zur Küste (Zweipass-Abstandsrechnung, bis 16 Einheiten), Grün = Wassertiefe. Daraus Tiefenfarbe (`uDeep`, `uShallow`, je Karte), Uferschaum und eine zweite, pulsierende Schaumlinie. Wellen aus zwei gegenläufigen Normalen-Texturen, Himmelsspiegelung über die Himmelsfarben aus `sky`, Glitzern über die Sonnenrichtung. `WATER.q` schaltet Glitzern und zweite Linie für „Niedrig“ ab. `gfxSplash(x, z, groß)` macht Schaumring, Tropfen und Gischt.
 
