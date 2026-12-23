@@ -21,6 +21,17 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 </head>
 <body>
+<div id="loading" role="status"><div class="ldbox"><i class="ldcrate" aria-hidden="true"></i><p class="ldname">Kistenkrawall</p><p id="loadText">Das Spiel wird vorbereitet …</p></div></div>
+<script>
+/* Loading screen: stands from the first moment and before every map change, until warm.js has prepared everything. */
+document.documentElement.classList.add('loading');
+window.kkWait=true;   /* no picture is drawn before all files are there: half-built materials would be prepared twice */
+window.kkLoading=function(text){
+  document.documentElement.classList.toggle('loading',text!==null);
+  if(text)document.getElementById('loadText').textContent=text;
+};
+window.addEventListener('load',function(){setTimeout(function(){window.kkWait=false;window.kkLoading(null);},20000);});   /* never stay stuck behind it */
+</script>
 
 <div id="netOverlay" hidden>
   <div class="panel"><p class="lead" id="netOverlayText"></p><button class="go2" id="netOverlayCopy">Details kopieren</button><button class="go2" id="netLeave">Spiel verlassen</button></div>
@@ -323,6 +334,7 @@
 <script src="js/xmas.js"></script>
 <script src="js/bgmusic.js"></script>
 <script src="js/gfx.js"></script>
+<script src="js/shadow.js"></script>
 <script src="js/daynight.js"></script>
 <script src="js/look.js"></script>
 <script src="js/mirror.js"></script>
@@ -337,6 +349,7 @@
 <script src="js/net.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/update.js"></script>
+<script src="js/warm.js"></script>
 
 <script>
 if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}

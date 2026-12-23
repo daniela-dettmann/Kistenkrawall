@@ -266,3 +266,13 @@ table.stack{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nu
 .seg.seg5{grid-template-columns:repeat(5,1fr)}
 .seg.seg5 button{font-size:13px;padding:9px 2px;hyphens:manual}
 @media (max-width:420px){.seg.seg5{grid-template-columns:repeat(3,1fr)}}
+/* Loading screen: only transforms are animated, they keep moving while the game is being built */
+#loading{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#24423a,#13201b 70%);color:var(--ink,#f5f1e3);text-align:center}
+.loading #loading{display:flex}
+.loading #menu,.loading #hud{visibility:hidden}
+.ldbox{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ldcrate{width:46px;height:46px;border-radius:8px;background:linear-gradient(135deg,#ffb35a,#ff8a1f);box-shadow:inset 0 0 0 5px rgba(0,0,0,.18);animation:ldcrate 1.6s ease-in-out infinite;will-change:transform}
+@keyframes ldcrate{0%{transform:translateY(0) rotate(0)}45%{transform:translateY(-20px) rotate(90deg)}90%,100%{transform:translateY(0) rotate(180deg)}}
+.ldname{font-family:var(--display);font-size:24px;letter-spacing:.04em;margin:8px 0 0}
+#loadText{margin:0;font-size:15px;opacity:.85}
+@media (prefers-reduced-motion:reduce){.ldcrate{animation:none}}

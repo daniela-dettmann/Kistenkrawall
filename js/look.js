@@ -22,7 +22,11 @@ const LOOK={coat:{value:0.4},shiny:[],rim:{value:0.36},rimC:{value:new THREE.Col
   const envGround=new THREE.Mesh(new THREE.SphereGeometry(400,24,8,0,TAU,Math.PI*0.5,Math.PI*0.5),new THREE.MeshBasicMaterial({color:GROUND,side:THREE.BackSide,fog:false}));
   envGround.material.color.lerp(new THREE.Color(0x9aa0a6),0.45);   // a hint of the ground, not its full colour
   envScene.add(envGround);LOOK.envGround=envGround;LOOK.envScene=envScene;
-  let envT=0;const envUpdate=()=>{try{cubeCam.update(renderer,envScene);}catch(e){}};envUpdate();
+  let envT=0;const envUpdate=()=>{try{cubeCam.update(renderer,envScene);}catch(e){}};envUpdate();LOOK.envAll=()=>envUpdate();
+  // while playing one side of the cube at a time, a full round takes three seconds; doing all six at once was a small hitch
+  let envFace=0;const envStep=()=>{const rt=renderer.getRenderTarget(),tex=envRT.texture;
+    try{if(cubeCam.parent===null)cubeCam.updateMatrixWorld();tex.generateMipmaps=envFace===5;renderer.setRenderTarget(envRT,envFace);renderer.render(envScene,cubeCam.children[envFace]);LOOK.envFaces=(LOOK.envFaces||0)+1;}catch(e){}
+    tex.generateMipmaps=true;renderer.setRenderTarget(rt);envFace=(envFace+1)%6;};
   const shine=(m,how)=>{
     if(!m||!m.isMeshPhongMaterial||m.userData.kkEnv)return;m.userData.kkEnv=true;
     m.envMap=envRT.texture;
@@ -206,7 +210,7 @@ const LOOK={coat:{value:0.4},shiny:[],rim:{value:0.36},rimC:{value:new THREE.Col
     const ph=dn?dn.phase:0.4,dawn=dn&&dn.on?Math.max(0,1-Math.abs(ph-0.26)/0.07):0;
     if(mist){mist.visible=dawn>0.01;mist.material.opacity=dawn*(MOUNTAIN?0.4:0.65);mist.material.color.copy(scene.fog.color);}
     if(dawn>0){scene.fog.near*=1-0.35*dawn;scene.fog.far*=1-0.3*dawn;}
-    envT-=dt;if(envT<=0){envT=3;envUpdate();}
+    envT-=dt;if(envT<=0){envT=0.5;envStep();}
     // metal and paint: full shine on „Hoch“, weaker on „Niedrig“; the ground in the reflection follows the light
     {const k=fine?1:0.6;LOOK.coat.value=0.4*k;for(const o of LOOK.shiny)o.m.reflectivity=(o.how==='metal'?0.5:0.12)*k;
      if(LOOK.envGround)LOOK.envGround.material.color.setHex(LOOK.envGroundHex||(LOOK.envGroundHex=LOOK.envGround.material.color.getHex())).multiplyScalar(0.35+0.65*(1-night*0.8));}

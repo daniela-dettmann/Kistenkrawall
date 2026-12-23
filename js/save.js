@@ -139,7 +139,10 @@ function refreshResume(){
 // Saves from before the mountain existed have no map and belong to the island.
 function reloadOnMap(m){
   try{localStorage.setItem('kk-map',m);}catch(e){}
-  const u=new URL(location.href);u.search=u.search.replace(/([?&])karte=[^&]*&?/i,'$1').replace(/[?&]$/,'');u.hash='';location.replace(u.href);
+  kkLoading('Karte wird gebaut: '+MAPS[m]);setTimeout(()=>kkLoading(null),20000);
+  const u=new URL(location.href);u.search=u.search.replace(/([?&])karte=[^&]*&?/i,'$1').replace(/[?&]$/,'');u.hash='';
+  // two frames, so the loading screen is really on the glass; in the background there are no frames, hence the timer
+  let gone=false;const go=()=>{if(!gone){gone=true;location.replace(u.href);}};requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,250);
 }
 function resumeGame(){
   const s=readSave();if(!s){refreshResume();return;}
@@ -157,17 +160,27 @@ refreshResume();
  if(auto)setTimeout(resumeGame,50);}
 
 /* ----- Map choice in the start menu ----- */
+let mapPick=MAP;
 for(const b of document.querySelectorAll('#mapSeg button')){
   if(b.dataset.m==='weihnachtsmarkt'&&!xmasOn())b.hidden=true;   // the Christmas market is only open in the Christmas edition
   b.setAttribute('aria-pressed',b.dataset.m===MAP?'true':'false');
-  b.addEventListener('click',()=>{if(b.dataset.m!==MAP)reloadOnMap(b.dataset.m);});
+  // a tap only chooses; the world is built once, on „Los geht's“ (or before the multiplayer screen)
+  b.addEventListener('click',()=>{mapPick=b.dataset.m;try{localStorage.setItem('kk-map',mapPick);}catch(e){}
+    for(const q of document.querySelectorAll('#mapSeg button'))q.setAttribute('aria-pressed',q===b?'true':'false');});
 }
+document.addEventListener('click',e=>{
+  if(MP||state!=='menu'||!e.target.closest)return;
+  const start=e.target.closest('#startBtn'),net=e.target.closest('#netBtn');if(!start&&!net)return;
+  // outside the season the Christmas market is only there for the saved round; a new game starts on the island
+  const want=MARKET_OFF&&mapPick===MAP&&start?'insel':mapPick;if(want===MAP)return;
+  e.stopPropagation();e.preventDefault();
+  try{if(start)sessionStorage.setItem('kk-go','1');else sessionStorage.setItem('kk-open','net');}catch(e){}
+  if(start)clearSave();   // „Neues Spiel“: the old round is given up, as startGame does on the same map
+  reloadOnMap(want);
+},true);
 setInterval(()=>{if(state==='menu'&&!$('#menu').hidden)refreshResume();},30000);
 
 /* ----- When to save ----- */
 setInterval(()=>{if(state==='play')writeSave();},30000);
 window.addEventListener('pagehide',()=>{if(state==='play'||state==='pause')writeSave();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='pause'))writeSave();});
-
-/* ----- On the Christmas market outside the season: only the saved round goes on there; a new game starts on the island ----- */
-if(MARKET_OFF)document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#startBtn')&&!MP){e.stopPropagation();e.preventDefault();reloadOnMap('insel');}},true);

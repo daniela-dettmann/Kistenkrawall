@@ -150,6 +150,7 @@ const WX={wet:0,wind:0,dir:Math.random()*TAU,strikes:0,charred:0,puddles:0,rings
     g.userData.mat=mat;scene.add(g);return g;
   }
   function dropBolt(b){scene.remove(b);b.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
+  WX.sample=()=>drawBolt(0,0,30,0,0.12);   // for warm.js
   function strike(t){
     t.burnt=true;WX.strikes++;
     const bolt=drawBolt(t.x,t.z,36,hgt(t.x,t.z)+3.4,0.13);
