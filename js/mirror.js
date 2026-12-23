@@ -9,27 +9,29 @@
    - Kleinkram (Gras, Blumen, Kiesel, Schattenflecken, Staub) spiegelt sich nicht: Er liegt auf Ebene 1, die nur die
      Spielkamera sieht. */
 'use strict';
-const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},y:-1.65,frames:0,seen:false,skipped:0,hide(o){o.layers.set(1);}};
+const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},y:-1.65,frames:0,seen:false,skipped:0,wetAt:null,hide(o){o.layers.set(1);}};
 camera.layers.enable(1);
 (function(){
   const rt=new THREE.WebGLRenderTarget(512,256,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
   MIRROR.tex.value=rt.texture;MIRROR.rt=rt;
   const cam=new THREE.PerspectiveCamera(),plane=new THREE.Plane(),n=new THREE.Vector3(0,1,0),p0=new THREE.Vector3(),clip=new THREE.Vector4(),q=new THREE.Vector4(),look=new THREE.Vector3(),pos=new THREE.Vector3(),dir=new THREE.Vector3(),up=new THREE.Vector3(),sz=new THREE.Vector2();
+  // is there water at (x, z)? The sea and rivers of water.js, or the puddles of street.js
+  const sea=(x,z)=>WATER.dist.at(x,z)>0,wet=()=>MIRROR.wetAt||(typeof WATER!=='undefined'&&WATER.dist?sea:null);
   // is there any water in the picture? A grid of view rays, met with the water plane
   function waterSeen(){
-    const D=typeof WATER!=='undefined'&&WATER.dist;if(!D)return false;
+    const D=wet();if(!D)return false;
     for(let j=0;j<7;j++)for(let i=0;i<7;i++){
       dir.set(i/3-1,j/3-1,0.5).unproject(camera).sub(camera.position);if(dir.y>-1e-3)continue;
-      const t=(MIRROR.y-camera.position.y)/dir.y;if(t>0&&t<260&&D.at(camera.position.x+dir.x*t,camera.position.z+dir.z*t)>0)return true;
+      const t=(MIRROR.y-camera.position.y)/dir.y;if(t>0&&t<260&&D(camera.position.x+dir.x*t,camera.position.z+dir.z*t))return true;
     }
     return false;
   }
   // Does the reflection of something at (x, y..y+h, z) fall on water? The line from the camera to its mirror image meets
   // the surface at a point that depends only on the two heights above the water; on land there is nothing to see.
   function reflects(x,y,z,h,r){
-    const D=WATER.dist,c=camera.position,cy=c.y-MIRROR.y;if(Math.hypot(x-c.x,z-c.z)<r+1)return true;
+    const D=wet(),c=camera.position,cy=c.y-MIRROR.y;if(Math.hypot(x-c.x,z-c.z)<r+1)return true;
     for(let i=0;i<=4;i++){const py=Math.max(0.05,y+h*i/4-MIRROR.y),t=cy/(cy+py),px=c.x+(x-c.x)*t,pz=c.z+(z-c.z)*t;
-      if(D.at(px,pz)>0||D.at(px+r*t,pz)>0||D.at(px-r*t,pz)>0||D.at(px,pz+r*t)>0||D.at(px,pz-r*t)>0)return true;}
+      if(D(px,pz)||D(px+r*t,pz)||D(px-r*t,pz)||D(px,pz+r*t)||D(px,pz-r*t))return true;}
     return false;
   }
   MIRROR.reflects=reflects;
