@@ -1048,10 +1048,12 @@ async function main() {
     await p.click('#tapStart', { force: true });
     check(held && await p.waitForFunction(() => state === 'play' && AC && AC.state === 'running' && music && /^ruhe/.test(music.playing || ''), null, { timeout: 15000 }).then(() => true, () => false), 'andere Karte: die Runde wartet auf den Tipp und beginnt dann gleich mit Musik');
     const said = await p.evaluate(async () => {   // the sentence in the settings after the app was in the background
-      const w = BGM.wanted()[0]; BGM.allowInTests = false; await BGM.prepare(w, 12); BGM.sync(); await new Promise(f => setTimeout(f, 400));   // long enough not to be back at the start when the app returns
+      const w = BGM.wanted()[0]; BGM.allowInTests = false; await BGM.prepare(w, 12); BGM.sync();   // long enough not to be back at the start when the app returns
+      const t0 = performance.now(); while (!(BGM.el.duration > 5 && BGM.el.currentTime > 0.2) && performance.now() - t0 < 20000) await new Promise(f => setTimeout(f, 50));   // a busy machine takes a while to load it
+      const began = Math.round(performance.now() - t0) + ' ms bis zum Spielbeginn';
       const go = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
       go(true); await new Promise(f => setTimeout(f, 1900)); go(false); const good = localStorage.getItem('kk-bgm-last');
-      BGM.el.play().catch(() => {}); go(true); await new Promise(f => setTimeout(f, 1600)); BGM.el.pause(); await new Promise(f => setTimeout(f, 100)); go(false); return [good, localStorage.getItem('kk-bgm-last')]; });
+      BGM.el.play().catch(() => {}); go(true); await new Promise(f => setTimeout(f, 1600)); BGM.el.pause(); await new Promise(f => setTimeout(f, 100)); go(false); return [good, localStorage.getItem('kk-bgm-last'), began]; });
     const round = await p.evaluate(async () => {   // back at the same place after a whole round of the loop / really standing still
       const go = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
       const el = BGM.el, W = t => new Promise(f => setTimeout(f, t)), out = []; let pos = 1;
