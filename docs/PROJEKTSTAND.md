@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `ad8a63d` (PR #57: Realistischere Grafik, Teil 2: Gebäude, Straßen und Pfützen)
+Stand: 23. Dezember 2026 · Live-Version auf `main`: `4265e12` (PR #58: Realistischere Grafik, Teil 3: Blechlinge, Fahrzeuge, Kisten und Licht bei Nacht)
 
 ## Links
 
