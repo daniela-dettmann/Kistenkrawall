@@ -26,6 +26,7 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/audio.js` | Audio im Spiel: Start, Aufwecken nach Unterbrechung, Lautstärke |
 | `js/units.js` | Blechlinge, Kisten, Schilde, Geschütztürme |
 | `js/combat.js` | Effekte, Luftschlag, Kampf, Bewegung |
+| `js/chief.js` | Petrols Anführer „Rostkappe“: Pläne je Schwierigkeit (`PLANS`, `CHIEF_PLANS`), Zustand in `teams[1].chief` |
 | `js/ai.js` | KI von Gegnern und Mitstreitern |
 | `js/input.js` | Touch-, Maus- und Tastatursteuerung |
 | `js/hud.js` | HUD, Sprechblasen, Atmosphäre |

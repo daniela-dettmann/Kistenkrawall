@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `def1173` (PR #59: Schnee nachgebessert, Schneedecke auf dem Weihnachtsmarkt, Insel am Tag nicht mehr überstrahlt)
+Stand: 23. Dezember 2026 · Live-Version auf `main`: `f48f2a2` (PR #60: weniger Mikroruckler, Schatten in jedem Bild, alles im Ladebild vorbereitet, Kartenwahl ohne Warten)
 
 ## Links
 
@@ -75,6 +75,7 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `def1173` (PR #59: Schnee n
 | #58 | Realistischere Grafik, Teil 3 „Blechlinge, Fahrzeuge, Kisten und Licht bei Nacht“: alle Figuren, Waffen, Fahrzeuge, Türme und Kisten neu gebaut (Lack mit Abnutzung, Nieten, Gummi, Ketten, leuchtende Augen hinter Glas, Schäden im Lack), Laternen, Schaufenster, Scheinwerfer und Explosionen beleuchten nachts wirklich ihre Umgebung; Schalter für Spiegelungen, Lichter bei Nacht, Lichtstrahlen und scharfes Bild | gemergt |
 | #59 | Schnee nachgebessert (Danielas Hinweis mit zwei iPhone-Bildern): Der Weihnachtsmarkt hat jetzt eine richtige Schneedecke mit durchscheinendem Pflaster, Schneehaufen an Buden, Laternen und Zaun und ganz verschneite Dächer. Auf Insel, Gebirge, Stadt und Flughafen ist Schnee am Tag nicht mehr überstrahlt, nachts bleibt alles wie vorher. Weniger lose Kugeln und Grasbüschel, kein Sandfleck mehr mitten auf der Insel, Sprechblasen verschwinden nicht mehr hinter den Anzeigen | gemergt |
 | #60 | Mikroruckler (Danielas Hinweis: Schatten zucken hinterher, Hänger wie beim Nachladen, lange Wartezeit beim Kartenwechsel). Drei Ursachen behoben: Die Schatten der Figuren werden in jedem Bild gezeichnet statt in jedem zweiten, Stehendes ist gemerkt. Alles, was erst später zu sehen ist (Explosionen, Fahrzeuge, Abend, Nacht, Blitz), wird im Ladebild vorbereitet. Eine Karte antippen wählt sie sofort aus, gebaut wird sie erst bei „Los geht's“, mit Ladebild | gemergt |
+| #61 | Petrols Anführer „Rostkappe“ (Danielas Wunsch: bessere Strategie der Gegner je Schwierigkeit): Er wählt vor jeder Welle einen Plan, sammelt und stapelt dafür gezielt und greift passend an. Leicht: verrät Plan und Seite. Normal: wechselnde Pläne mit Andeutung. Schwer: kontert, womit du spielst, lernt aus den letzten Wellen und steigert sich bis Welle 4. Nach genug Schaden pfeift er seine Leute zurück, damit keine Runde an einer einzigen frühen Welle endet. Behoben: Beim Weiterspielen wurde die gespeicherte Länge der Bauruhe nicht übernommen | gemergt |
 
 ## Was umgesetzt ist
 
@@ -88,6 +89,13 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `def1173` (PR #59: Schnee n
 - Jeder Deploy bekommt automatisch eine eigene Version, ein Hochzählen von Hand ist nicht nötig.
 - Die App prüft beim Start, bei Rückkehr aus dem Hintergrund und alle 30 Minuten auf neue Versionen. Erst wenn eine neue Version komplett geladen ist, kommt der Hinweis: im Menü als Banner „Neue Version verfügbar“, während einer Runde nur als Abzeichen plus Knopf im Pausenmenü, am Rundenende als Knopf.
 - Unten im Hauptmenü steht die laufende Version mit Datum und Kennung.
+
+### Petrols Anführer (#61, `js/chief.js`, nur Einzelspieler)
+- Neun Pläne: kleiner Trupp, Sturm auf eine Stelle, Zange, Panzer, Mörser, Luftschlag, Festung (Türme), Kistenraub und Jagd auf Fahrzeuge. Jeder Plan legt fest, welche Farbe gesammelt und wie hoch gestapelt wird, wie viele angreifen und ob über eine oder beide Seiten.
+- Leicht: drei einfache Pläne, etwa 30 Sekunden vor der Welle sagt Rostkappe, was kommt und von welcher Seite. Normal: sieben Pläne, nie derselbe zweimal hintereinander, vorher nur eine Andeutung; fehlt zum Beispiel der Panzer, greift er passend zu dem an, was da ist. Schwer: schaut zu Beginn und zur Halbzeit der Bauruhe, was du gebaut hast (Mörser oder Luftschlag gegen Türme, Jagd auf Fahrzeuge, Raub bei hohem Stapel), merkt sich Erfolg, Verluste und Seite und wird von Welle 1 (etwas stärker als Normal) bis Welle 4 stärker.
+- Rückzug: Hat eine Welle genug Schaden am Hauptquartier gemacht, pfeift er die Angreifer zurück (Leicht 30 bis 50 %, Normal ab 40 %, Schwer 42, 59 und 76 % in Welle 1 bis 3, danach ohne Grenze).
+- Bauruhe: Wer nichts zu tragen hat, repariert Türme, Fahrzeuge und Hauptquartier (nicht auf Leicht) oder tritt kurz vor dem Angriff an.
+- Gemessen in simulierten Runden ohne Mensch auf Insel und Stadt: Auf Schwer fiel das Hauptquartier vorher in Welle 1 oder 2, jetzt meist in Welle 3. Der Anteil, den Petrol in der Bauruhe ohne Aufgabe Streife läuft, liegt weiter bei gut 40 bis 50 %, weil nicht mehr Kisten fallen.
 
 ### Menü und Einstellungen (Auftrag „Menü aufräumen“, `js/menu.js`)
 - Hauptmenü mit nur drei Knöpfen: **Spielen** (groß), **Mehrspieler**, **Einstellungen**. Darunter „Zuletzt: Insel, normal“, bei einem Spielstand ergänzt um „gespeicherte Runde wartet“.
@@ -340,6 +348,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Nur lokal (`node tests/smoke.cjs`, auf GitHub übersprungen): Mehrspieler mit zwei Browsern und lokalem Vermittlungsserver: Raumcode, Beitritt, voller Raum, Versionsunterschied, Rollen, faire KI, Steuerung des Gasts, ungültige Nachrichten, Pause, Abbruch und Wiederverbinden, Einzelspieler-Spielstand unberührt, Host verlässt das Spiel
 - Vulkan: Kartenwahl, Höhen von Lavastrom, Brücken, Insel und Krater, Wegfindung über die Insel und um den Krater (nie durch die Lava), Runde mit Kisten auf der Insel, Ausbruch (Sperre, Ausweichen, Schaden nur auf der Brücke), Weihnachtsedition auf dem Vulkan
 - Helligkeit: unter 2 % ganz helle Bildpunkte am Mittag in „Schön“; Blechlinge zusammengefasst
+- Petrols Anführer (#61): Leicht verrät Plan und Seite und kommt von dort, Normal wechselt die Pläne, Schwer kontert Türme und Fahrzeuge, lernt und steigert sich, Rückzug nach genug Schaden, alles übersteht das Speichern
 - Gleichmäßige Bilder (#60): der Schatten einer Figur sitzt in jedem Bild an der richtigen Stelle; Explosion, Fahrzeuge, Abend und Nacht erzeugen im Spiel kein neues Grafikprogramm; Karte antippen lädt nichts, „Los geht's“ zeigt das Ladebild und startet die Runde, Mehrspieler öffnet mit der gewählten Karte
 - Geschwindigkeit: feste Deko ist zusammengefasst, unter 700 Zeichenvorgänge pro Bild; FPS-Anzeige einschaltbar
 - Kontaktschatten und warmes Randlicht vorhanden, Randlicht auf „Niedrig“ schwächer
@@ -401,6 +410,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/facade.js` | Gebäude: Stadthäuser, Hochhäuser am Horizont, Glasfassaden, Zimmer hinter den Fenstern, Himmel im Glas |
 | `js/street.js` | Straßen und Plätze der ebenen Karten: Asphalt, Pflaster, Markierungen, Pfützen, nasser Boden |
 | `js/water.js` | Wasser: Tiefenfarbe, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
+| `js/chief.js` | Petrols Anführer: Pläne, Bauen, Angriff, Gedächtnis |
 | `js/shadow.js` | Schattenkarte: Stehendes gemerkt, Bewegtes in jedem Bild |
 | `js/warm.js` | Vorbereiten im Ladebild, Start der Runde nach dem Kartenwechsel |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
@@ -419,6 +429,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
+- Petrols Anführer (#61): nur in simulierten Runden erprobt. Wie schwer sich die Stufen für Menschen anfühlen, muss Daniela spielen. Idee für später: Claude als Anführer, der in der Bauruhe den Plan und die Sprüche schreibt (braucht Internet, einen Schlüssel auf einem kleinen Server und kostet je Welle etwas).
 - Mikroruckler (#60): gemessen ohne Grafikkarte, ob es sich auf dem iPhone ruhig anfühlt, muss Daniela prüfen. Das Laden selbst ist nicht kürzer geworden: Das Vorbereiten kostet einmalig etwa eine Sekunde Rechenzeit, dafür entfällt das zweite Laden beim Durchtippen der Karten. Die Ladezeit steht mit eingeschalteter FPS-Anzeige im Menü.
 - Realistischere Grafik (#56 bis #58): Ob das iPhone flüssig bleibt, muss Daniela messen (FPS-Anzeige unter Einstellungen › Grafik), am besten am Fluss auf der Insel und nachts in der Stadt. Ruckelt es, helfen die Schalter in dieser Reihenfolge: „Scharfes Bild“, „Spiegelungen“, „Lichter bei Nacht“. Danach folgt der TURN-Server.
 - Musik im Hintergrund (#52, #53): Im ersten Test im echten Spiel (4. Dezember) lief die Musik beim Wegwischen nicht weiter, und das Menü hing beim Kartenwechsel. Deshalb ist sie bis zur Klärung ab Werk aus. Ursache: Der Kartenwechsel lädt die Seite neu, und alle Stücke wurden neu gerechnet; seit #54 bleiben sie gespeichert und werden in Häppchen gerechnet. Ob das Menü beim ersten Rechnen auf dem iPhone flüssig bleibt, zeigt erst Danielas Test. Bis die Stücke gerechnet sind (nach dem ersten Tippen, im Menü oder in der Bauruhe), bleibt es im Hintergrund noch still. Im Hintergrund wechselt das Stück nicht, weil das Spiel dort pausiert. Beim Wegwischen fängt das Stück an einer anderen Stelle an. Die Lautstärke im Hintergrund ist die vom Zeitpunkt des Rechnens; ändert man den Regler, wird beim nächsten ruhigen Moment neu gerechnet. Während der Musik im Spiel steht „Kistenkrawall“ auch vorne in der Dynamic Island, weil die Tondatei stumm mitläuft.

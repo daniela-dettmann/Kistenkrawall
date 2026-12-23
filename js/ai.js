@@ -13,7 +13,7 @@ function nearestFoe(u,range){
 function pileCount(pad){return crates.filter(c=>c.state==='ground'&&Math.hypot(c.x-pad.x,c.z-pad.z)<6.5).length;}
 function nearestFreeCrate(u){
   let best=null,bd=1e9,alt=null,ad=1e9;
-  const pd=pads[u.team],want=(u.team===0||MP)?(teams[u.team].collect||'blau'):(stackColor(pd)||null);
+  const pd=pads[u.team],want=(u.team===0||MP)?(teams[u.team].collect||'blau'):(stackColor(pd)||chiefSort());
   for(const c of crates){
     if(c.state!=='ground')continue;
     if(inPeace()&&(u.team?c.z>2:c.z<-2))continue;
@@ -104,7 +104,7 @@ function decide(u,P){
   if(u.carry){u.plan='deliver';return;}
   // badly damaged: fall back to the own HQ and repair there (in the rest phase already from 60 %)
   if(!myHq.dead&&(u.retreating||u.hp<u.maxHp*(inPeace()?0.6:(P.retreatAt||.3)))){
-    if(u.hp>=u.maxHp*0.85)u.retreating=false;else{u.retreating=true;u.plan='retreat';return;}
+    if(u.hp>=u.maxHp*0.85&&!(u.team===1&&u.z>2&&teams[1].wave.phase==='done'))u.retreating=false;else{u.retreating=true;u.plan='retreat';return;}
   }
   const tank=isVeh(u),weak=u.weapon==='knipser',raid=u.team===1&&u.attacker&&u.go;
   const sk=sandK();
@@ -113,9 +113,10 @@ function decide(u,P){
   if(raid&&u.wrole==='flanke')range=Math.min(range,9);
   if(raid&&u.wrole==='jaeger'){const h=huntTarget(u);if(h&&dist(u,h)<P.aggro*1.6){setFight(u,h);return;}range=Math.min(range,8);}
   const foe=pickFoe(u,range,P);
+  if(raid&&u.wrole==='raeuber'&&ep.stack.length&&!(foe&&dist(u,foe)<5)){u.plan='steal';return;}   // plan „raub“: off with your crates
   const n=pad.stack.length;
   const starved=n>=2&&!crates.some(c=>c.state==='ground'&&(c.gold||c.sort===stackColor(pad))&&Math.hypot(c.x-pad.x,c.z-pad.z)>6.5);
-  if(!tank&&!raid&&u.team===1&&!MP&&n>0&&(n>=teams[1].openTarget||starved)&&(weak||n>=4)&&dist(u,pad)<20&&!(foe&&dist(u,foe)<6)){u.plan='open';return;}
+  if(!tank&&!raid&&u.team===1&&!MP&&n>0&&(n>=chiefGoal(pad)||(starved&&!chiefSaves(pad)))&&(weak||n>=4||inPeace())&&dist(u,pad)<20&&!(foe&&dist(u,foe)<6)){u.plan='open';return;}
   if(foe){setFight(u,foe);return;}
   if(u.team===1&&u.attacker){
     if(!u.go){u.plan='rally';return;}
@@ -137,7 +138,8 @@ function decide(u,P){
     if(u.plan!=='cover'){const c=URB.cover[u.id%URB.cover.length],s=u.team?-1:1;u.plan='cover';u.goal={x:c.x*s+rand(-1,1),z:c.z*s+rand(-1,1)};}
     return;
   }
-  if(u.plan==='cover')u.goal=null;
+  if(chiefIdle(u))return;
+  if(u.plan==='cover'||u.plan==='wartung'||u.plan==='antreten')u.goal=null;
   if(u.plan!=='patrol'||!u.goal)setPatrol(u);
 }
 /* Petrol attack waves. plan: pick attackers, find the weaker flank, hand out roles. gather: walk to the rally points.
@@ -149,15 +151,17 @@ function planWave(W){
   const sorted=mine.slice().sort((p,q)=>val(q)-val(p));
   const keepHome=mine.length>=5?2:1;
   const cap=Math.min(D.waveCap,D.waveMax+Math.floor((Math.max(1,waveNo)-1)*D.waveGrow));
-  const n=Math.min(cap,mine.length-keepHome);
+  const O=chiefOrder(),n=Math.min(Math.max(1,cap+O.att),mine.length-keepHome);
   if(n<1){W.t=8;return;}
   const sel=sorted.slice(0,n);
-  const sL=sideStrength(0,BRIDGES[0]),sR=sideStrength(0,BRIDGES[1]);
-  const weak=D.flankWeak?(sL<=sR?BRIDGES[0]:BRIDGES[1]):pick(BRIDGES),strong=weak===BRIDGES[0]?BRIDGES[1]:BRIDGES[0];
+  // where you are weaker; the leader also remembers on which side the last attacks got stuck
+  const sL=sideStrength(0,BRIDGES[0])+O.side[0]*0.6,sR=sideStrength(0,BRIDGES[1])+O.side[1]*0.6;
+  const weak=D.flankWeak?(sL<=sR?BRIDGES[0]:BRIDGES[1]):O.bx,strong=weak===BRIDGES[0]?BRIDGES[1]:BRIDGES[0];
   let groups;
-  if(D.pincer&&n>=2){const pinN=n>=6?2:1;groups=[{bx:strong,role:'binden',units:sel.slice(0,pinN)},{bx:weak,role:'flanke',units:sel.slice(pinN)}];}
+  if(O.shape==='zange'&&n>=2){const pinN=n>=6?2:1;groups=[{bx:strong,role:'binden',units:sel.slice(0,pinN)},{bx:weak,role:'flanke',units:sel.slice(pinN)}];}
   else groups=[{bx:weak,role:'angriff',units:sel}];
-  if(D.hunter&&n>=3){const fl=groups[groups.length-1].units;const hu=fl.find(u=>u.kind==='buggy')||(fl.length>=3?fl[fl.length-1]:null);if(hu)hu._hunt=true;}
+  if(O.raid){const g=groups[groups.length-1];g.role='raeuber';}
+  if((D.hunter&&waveNo>1||O.hunt)&&n>=3){const fl=groups[groups.length-1].units;const hu=fl.find(u=>u.kind==='buggy')||(fl.length>=3?fl[fl.length-1]:null);if(hu)hu._hunt=true;}
   W.groups=[];
   groups.forEach((g,gi)=>{
     const len=g.units.length;
@@ -175,7 +179,7 @@ function planWave(W){
 }
 function announceWave(W){
   if(W.announced)return;W.announced=true;W.phase='attack';
-  if(state==='play'){toast(W.groups.length>1&&D.sync?'Achtung: Petrol greift über beide Brücken an!':'Achtung: Petrol greift an!',2.2);sfx('drum');}
+  if(state==='play'){toast(W.groups.length>1&&aiParams(1).sync?'Achtung: Petrol greift über beide Brücken an!':'Achtung: Petrol greift an!',2.2);sfx('drum');}
 }
 function launchGroup(W,g){
   g.go=true;
@@ -183,13 +187,14 @@ function launchGroup(W,g){
   announceWave(W);
 }
 function updateWaves(dt){
-  const W=teams[1].wave;
+  const W=teams[1].wave;chiefTick();
   if(MP)return;   // no automatic Petrol waves in multiplayer: both humans lead their own attacks
   if(inPeace()){if(W.phase!=='idle'){W.phase='idle';W.groups=[];for(const u of units){u.attacker=false;u.go=false;}}return;}
   if(W.phase==='idle'){W.phase='plan';W.t=state==='menu'?rand(8,14):rand(3,5);W.announced=false;return;}
   W.t-=dt;
   const att=units.filter(u=>u.alive&&u.team===1&&u.attacker);
   if(W.phase==='plan'){if(W.t<=0){W.announced=false;planWave(W);}return;}
+  chiefBack(W);
   if(W.phase==='done')return;
   const at=u=>u.rally&&Math.hypot(u.x-u.rally.x,u.z-u.rally.z)<4.5;
   // a strong sandstorm: the gathered groups wait for it to pass (at most 25 s longer)
@@ -202,7 +207,7 @@ function updateWaves(dt){
       if(att.length&&att.every(u=>u.go))for(const g of pending)g.go=true;
     }else{
       const ready=g=>{const m=att.filter(u=>g.ids.includes(u.id));return m.length>0&&m.filter(at).length>=Math.ceil(m.length*0.75);};
-      if(D.sync){if(timeUp||pending.every(ready))for(const g of pending)launchGroup(W,g);}
+      if(aiParams(1).sync){if(timeUp||pending.every(ready))for(const g of pending)launchGroup(W,g);}
       else{
         const pin=pending.find(g=>g.role==='binden');
         if(pin&&(timeUp||ready(pin))){launchGroup(W,pin);W.goT=gameT;}
@@ -257,7 +262,8 @@ function aiUpdate(u,dt){
       else if(aiAim(u,h,P,dt))fire(u,u.h+(Math.random()*2-1)*P.jitter*0.5,P.cdMul,h);
       break;}
     case 'cover':{const g=u.goal;if(!g){u.thinkT=0;break;}if(moveToward(u,g.x,g.z,dt,P,1.2))u.h+=clamp(angDiff(u.team?0:Math.PI,u.h),-2*dt,2*dt);break;}
-    case 'defend':{const g=u.goal;if(!g){u.thinkT=0;break;}if(moveToward(u,g.x,g.z,dt,P,1.8))u.h+=clamp(angDiff(u.team?0:Math.PI,u.h),-3*dt,3*dt);break;}
+    case 'wartung':chiefWork(u,dt,P);break;
+    case 'antreten':case 'defend':{const g=u.goal;if(!g){u.thinkT=0;break;}if(moveToward(u,g.x,g.z,dt,P,1.8))u.h+=clamp(angDiff(u.team?0:Math.PI,u.h),-3*dt,3*dt);break;}
     case 'retreat':{
       const h=hqs[u.team];if(h.dead){u.retreating=false;u.thinkT=0;break;}
       moveToward(u,h.x+(u.id%3-1)*1.8,h.z+(u.team?4.3:-4.3),dt,P,1.5);

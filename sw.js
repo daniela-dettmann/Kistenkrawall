@@ -27,6 +27,7 @@ const PRECACHE = [
   './js/models.js',
   './js/units.js',
   './js/combat.js',
+  './js/chief.js',
   './js/ai.js',
   './js/input.js',
   './js/hud.js',
