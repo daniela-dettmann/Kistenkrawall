@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `def1173` (PR #59: Schnee nachgebessert, Schneedecke auf dem Weihnachtsmarkt, Insel am Tag nicht mehr überstrahlt)
+Stand: 23. Dezember 2026 · Live-Version auf `main`: `f48f2a2` (PR #60: weniger Mikroruckler, Schatten in jedem Bild, alles im Ladebild vorbereitet, Kartenwahl ohne Warten)
 
 ## Links
 
