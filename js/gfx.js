@@ -24,6 +24,11 @@ const GFX={
   ok:true
 };
 const gfxFine=()=>GFX.mode==='schoen';
+/* Extras that cost the most (settings › Grafik), each with its own switch; they only count on „Hoch“.
+   mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · sharp: full resolution */
+GFX.opt={mirror:true,lamps:true,rays:true,sharp:true};
+for(const k in GFX.opt)try{GFX.opt[k]=localStorage.getItem('kk-g-'+k)!=='0';}catch(e){}
+const gfxOn=k=>gfxFine()&&GFX.opt[k];
 
 /* ---------- Depth in the distance (Auftrag „Grafik und Atmosphäre“, Schritt 3): aerial perspective ----------
    Far things lose colour and contrast and take on the tone of the haze, a little before the fog itself sets in, like
@@ -235,7 +240,6 @@ function gfxRoundParts(root){
     o.geometry=gfxRoundBox(P.width,P.height,P.depth);
   });
 }
-G.crate=gfxRoundBox(1,1,1);for(const c of crates)c.m.geometry=G.crate;
 
 /* Blechlinge and vehicles: each one was about 20 separate parts, drawn twice a frame. Parts that sit in the same
    joint and share a material are joined into one mesh; joints (legs, arms, turret, weapon, wheels) stay movable.
@@ -245,7 +249,7 @@ function gfxMergeParts(root,keep){
     const kids=node.children.slice(),groups=new Map();
     for(const c of kids){
       if(c.children.length){visit(c);continue;}
-      if(!c.isMesh||c.isInstancedMesh||!c.visible||keep.has(c)||Array.isArray(c.material)||!c.geometry.attributes.normal)continue;
+      if(!c.isMesh||c.isInstancedMesh||!c.visible||keep.has(c)||Array.isArray(c.material)||c.geometry.userData.kkHull||!c.geometry.attributes.normal)continue;
       const key=c.material.uuid+(c.geometry.attributes.uv?'u':'-');
       (groups.get(key)||groups.set(key,[]).get(key)).push(c);
     }
@@ -381,7 +385,7 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
 
 /* ---------- Quality switch ---------- */
 function gfxApply(){
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,gfxFine()?2:1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5));
   const s=gfxFine()?2048:1024;
   if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
   if(GFX.contact)GFX.contact.visible=gfxFine();
@@ -397,6 +401,8 @@ function gfxApply(){
   const st=GFX.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   if(renderer.shadowMap.type!==st){renderer.shadowMap.type=st;scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;});renderer.shadowMap.needsUpdate=true;}
   const sb=$('#shadowToggle');if(sb)sb.setAttribute('aria-checked',GFX.soft?'true':'false');
+  for(const b of document.querySelectorAll('[data-gopt]')){b.setAttribute('aria-checked',gfxOn(b.dataset.gopt)?'true':'false');b.disabled=!gfxFine();}
+  const ex=$('#gfxExtra');if(ex)ex.classList.toggle('off',!gfxFine());
 }
 function gfxSet(mode,byUser){
   GFX.mode=mode==='schnell'?'schnell':'schoen';
@@ -406,6 +412,7 @@ function gfxSet(mode,byUser){
 GFX.soft=(function(){try{return localStorage.getItem('kk-soft')!=='0';}catch(e){return true;}})();
 for(const b of document.querySelectorAll('#gfxSeg button'))b.addEventListener('click',()=>gfxSet(b.dataset.g,true));
 {const b=$('#shadowToggle');if(b)b.addEventListener('click',()=>{GFX.soft=!GFX.soft;try{localStorage.setItem('kk-soft',GFX.soft?'1':'0');}catch(e){}gfxApply();});}
+for(const b of document.querySelectorAll('[data-gopt]'))b.addEventListener('click',()=>{const k=b.dataset.gopt;GFX.opt[k]=!GFX.opt[k];try{localStorage.setItem('kk-g-'+k,GFX.opt[k]?'1':'0');}catch(e){}gfxApply();});
 gfxApply();
 /* Slow device: after two slow stretches in a row, switch to "Schnell" unless the player chose a mode themselves */
 (function(){

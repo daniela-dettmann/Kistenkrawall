@@ -36,6 +36,9 @@ const LOOK={coat:{value:0.4},shiny:[],rim:{value:0.36},rimC:{value:new THREE.Col
     m.needsUpdate=true;
   };
   shine(M.metal,'metal');
+  // Blechlinge, vehicles, crates: their own material (hull.js) mirrors the same sky and wears the dust of the map
+  HULL.setEnv(envRT.texture);
+  HULL.dust.value.setHex(MOON?0x9a9894:DESERT?0xc9a468:JUNGLE?0x4e3b26:XSNOW||MOUNTAIN?0xdfe6ee:VOLCANO?0x2b2523:URBAN?0x77726a:0x6d583a);HULL.dustK.value=URBAN&&!DESERT&&!MOON&&!JUNGLE?0.55:0.9;
   /* ---------- Rim light: units stand out from the ground ---------- */
   const rim=m=>{
     if(!m||!m.isMeshPhongMaterial||m.userData.kkRim)return;m.userData.kkRim=true;
@@ -48,7 +51,6 @@ const LOOK={coat:{value:0.4},shiny:[],rim:{value:0.36},rimC:{value:new THREE.Col
   };
   const dress=u=>{
     if(!u||!u.bot||!u.bot.g)return;
-    shine(u.bot.paint,'paint');shine(u.bot.head,'head');
     u.bot.g.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material))rim(o.material);});
   };
   {const _spawn=spawnUnit;spawnUnit=function(){const u=_spawn.apply(this,arguments);try{dress(u);}catch(e){console.warn(e);}return u;};}
@@ -208,6 +210,9 @@ const LOOK={coat:{value:0.4},shiny:[],rim:{value:0.36},rimC:{value:new THREE.Col
     // metal and paint: full shine on „Hoch“, weaker on „Niedrig“; the ground in the reflection follows the light
     {const k=fine?1:0.6;LOOK.coat.value=0.4*k;for(const o of LOOK.shiny)o.m.reflectivity=(o.how==='metal'?0.5:0.12)*k;
      if(LOOK.envGround)LOOK.envGround.material.color.setHex(LOOK.envGroundHex||(LOOK.envGroundHex=LOOK.envGround.material.color.getHex())).multiplyScalar(0.35+0.65*(1-night*0.8));}
+    HULL.setShine(fine?1:0.6);HULL.q.value=fine?1:0;HULL.night.value=night;HULL.wet.value=typeof WX!=='undefined'?WX.wet:0;
+    {const cx=camera.position.x,cz=camera.position.z,D=fine?15:8,far=(o,x,z,r)=>Math.hypot(x-cx,z-cz)>D+r+(o.userData.kkFar?-1:1);   // a little play, so nothing flips back and forth
+     for(const u of units)MODEL.detail(u.bot.g,far(u.bot.g,u.x,u.z,isVeh(u)?5:0));for(const c of crates)MODEL.detail(c.m,far(c.m,c.x,c.z,-3));}
     printStep(dt);
     crateShadows();
   };

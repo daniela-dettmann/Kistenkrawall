@@ -97,33 +97,18 @@ function sparks(x,y,z,n,col){
   }
 }
 
-/* Battle damage: dents and scratches on robots, scorched paint, a bent antenna, smoke and fizzing sparks.
+/* Battle damage: dents, scratches and scorched paint (hull.js), a bent antenna, smoke and fizzing sparks.
    Everything goes away again once the unit is repaired. */
-const DENT_G=new THREE.SphereGeometry(0.1,7,5),SCRATCH_G=new THREE.BoxGeometry(0.24,0.025,0.02);
-const DENT_M=new THREE.MeshPhongMaterial({color:0x34373a,specular:0x777777,shininess:40});
-const SCRATCH_M=new THREE.MeshBasicMaterial({color:0xdfe4e6});
 const SCORCH_C=new THREE.Color(0x2e2620);
-function addDent(u){
-  const scratch=Math.random()<0.35,m=new THREE.Mesh(scratch?SCRATCH_G:DENT_G,scratch?SCRATCH_M:DENT_M);
-  if(Math.random()<0.35){ // on the head, avoiding the visor in front
-    const f=pick([[0.34,0],[-0.34,0],[0,-0.29]]);
-    m.position.set(f[0]||rand(-.22,.22),1.47+rand(-.15,.15),f[1]||rand(-.2,.2));
-    m.rotation.y=f[0]?Math.PI/2:0;
-  }else{const a=rand(0,TAU);m.position.set(Math.sin(a)*0.45,rand(.6,1.1),Math.cos(a)*0.45);m.rotation.y=a;}
-  if(scratch)m.rotation.z=rand(-.8,.8);else m.scale.set(1,1,0.4);
-  u.bot.g.add(m);u.dents.push(m);
-}
 function updateDamageLook(u,dt,gy){
   if(!u.alive)return;
-  const b=u.bot,f=1-u.hp/u.maxHp,lvl=Math.max(0,Math.min(3,Math.floor(f*4+0.15)));
+  const b=u.bot,f=1-u.hp/u.maxHp,dm=b.paint.userData.kkU.dmg;dm.value+=(Math.max(0,Math.min(1,f))-dm.value)*Math.min(1,dt*3);   // dents, soot, flaked paint: hull.js
+  const lvl=Math.max(0,Math.min(3,Math.floor(f*4+0.15)));
   if(lvl!==(u.dmgLvl||0)){
     u.dmgLvl=lvl;
-    if(!b.pb){b.pb=b.paint.color.clone();b.hb=b.head.color.clone();}
-    b.paint.color.copy(b.pb).lerp(SCORCH_C,lvl*0.13);b.head.color.copy(b.hb).lerp(SCORCH_C,lvl*0.11);
+    if(!b.pb)b.pb=b.paint.color.clone();
+    b.paint.color.copy(b.pb).lerp(SCORCH_C,lvl*0.08);
     if(!isVeh(u)){
-      u.dents=u.dents||[];
-      while(u.dents.length>lvl*2){const d=u.dents.pop();b.g.remove(d);}
-      while(u.dents.length<lvl*2)addDent(u);
       if(b.antP){b.antP.rotation.z=lvl>=2?0.75:0;b.antP.rotation.x=lvl>=3?-0.45:0;}
     }
   }

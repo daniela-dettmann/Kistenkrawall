@@ -59,9 +59,9 @@ const RAYS={sky:0,tree:0,k:0,mesh:null,treeMesh:null};
     try{
       const dn=typeof DN!=='undefined'?DN:null,W=dn?dn.wx:{s:0,storm:false},night=dn?dn.night:0,dusk=dn?dn.dusk:0;
       // how strong: day only, gone in thick weather, a little more at dusk when the sun is low
-      const k=gfxFine()?Math.max(0,1-night*1.6)*Math.max(0,1-W.s*1.4)*(1+dusk*0.3):0;
+      const k=gfxOn('rays')?Math.max(0,1-night*1.6)*Math.max(0,1-W.s*1.4)*(1+dusk*0.3):0;
       RAYS.k=k;
-      const on=k>0.02&&gfxFine();sky.visible=tree.visible=on;RAYS.sky=RAYS.tree=0;
+      const on=k>0.02;sky.visible=tree.visible=on;RAYS.sky=RAYS.tree=0;
       if(!on)return;
       pickT-=dt;if(pickT<=0){pickT=0.7;pick();}
       d.copy(SUN_OFF).normalize().negate();   // from the sun towards the ground

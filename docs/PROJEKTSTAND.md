@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `0b963da` (PR #56: Realistischere Grafik, Teil 1: echte Spiegelungen, neue Natur und Himmel)
+Stand: 23. Dezember 2026 · Live-Version auf `main`: `ad8a63d` (PR #57: Realistischere Grafik, Teil 2: Gebäude, Straßen und Pfützen)
 
 ## Links
 
@@ -72,6 +72,7 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `0b963da` (PR #56: Realisti
 | #55 | Musik im Hintergrund: Danielas Test von #54 (5. Dezember): Die Musik lief im Hintergrund erst, nachdem sie den Schalter einmal aus- und wieder eingeschaltet hatte. Ursache: Das Spiel versuchte die Tondatei schon beim Aufsetzen des Fingers (`pointerdown`) zu starten; iOS zählt aber erst das Loslassen (`touchend`) oder den Klick als Tippen. Der abgelehnte Versuch blockierte den gültigen beim Loslassen, nur das Tippen auf den Schalter (ein Klick) startete sie. Jetzt startet sie bei `touchend`, Klick oder Taste, und ein abgelehnter Versuch blockiert den nächsten nicht mehr | gemergt |
 | #56 | Realistischere Grafik, Teil 1 „Natur, Himmel und Spiegelungen“ (Danielas Wunsch: echte Spiegelungen, realistischere Farben, Bäume, Steine, Himmel und Wasser neu bauen): Wasser spiegelt die Szene wirklich (Bäume, Felsen, Brücken, Wolken, Blechlinge), Laubbäume und Tannen aus Blatt- und Nadelkarten, Felsen mit Rissen und Flechten, dichteres Gras, gemalter Wolkenhimmel, natürlichere Farben, Schnee liegt auf Bäumen und Felsen, weicher Rauch, runde Schneeflocken, Berge am Horizont mit Graten. Nebenbei behoben: Lichtstrahlen erschienen als harte weiße Balken, dunkle Sprenkel im Schnee, Fußspuren als dunkelblaue Flecken | gemergt |
 | #57 | Realistischere Grafik, Teil 2 „Gebäude und nasse Straßen“: Stadthäuser mit echten Fensteröffnungen, Läden, Markisen, Schildern und Gesims, Zimmer hinter den Scheiben (nachts brennt in manchen Licht), Glas spiegelt Himmel und Wolken; Flughafen mit Glasfassaden, Wellblechhallen, neuem Tower und beladenen Gepäckwagen; Asphalt, Gehwegplatten, Pflaster und Markierungen in voller Schärfe; Pfützen und nasser Boden mit Spiegelbild in Stadt, Flughafen und Weihnachtsmarkt, bei Regen mehr; Steinquader an Pyramide, Ruinen und Tempel | gemergt |
+| #58 | Realistischere Grafik, Teil 3 „Blechlinge, Fahrzeuge, Kisten und Licht bei Nacht“: alle Figuren, Waffen, Fahrzeuge, Türme und Kisten neu gebaut (Lack mit Abnutzung, Nieten, Gummi, Ketten, leuchtende Augen hinter Glas, Schäden im Lack), Laternen, Schaufenster, Scheinwerfer und Explosionen beleuchten nachts wirklich ihre Umgebung; Schalter für Spiegelungen, Lichter bei Nacht, Lichtstrahlen und scharfes Bild | gemergt |
 
 ## Was umgesetzt ist
 
@@ -91,7 +92,7 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `0b963da` (PR #56: Realisti
 - Spielstart: Karten als Bildkarten (Insel, Gebirge, Vulkan, die gewählte orange umrandet), Schwierigkeit Leicht / Normal / Schwer, „Los geht's“, oben „Zurück“. Gibt es einen Spielstand, steht dort oben „Weiterspielen“. Karte und Schwierigkeit werden gemerkt: von „Spielen“ bis zum Start sind es zwei Tipps. Eine andere Karte lädt die Seite neu (die Welt wird beim Laden gebaut), danach ist der Spielstart wieder offen.
 - Einstellungen in vier Bereichen als Kacheln (im Hochformat 2×2, auf dem Handy quer in einer Reihe), je höchstens fünf Zeilen, alles wird sofort gespeichert:
   - Spiel: Schwierigkeit, Bauruhe zwischen den Wellen, Tageszeit Auto / Tag / Nacht, Wetter, Tipps anzeigen (Tastenzeile, Wischhinweis, Beschriftung der Sticks); dazu „Wie wird gespielt?“
-  - Grafik: Qualität Niedrig / Hoch, weiche Schatten, Spuren im Schnee (auch Aschespuren), FPS-Anzeige, Weihnachtsedition (nur in der Saison; lädt neu, eine laufende Runde geht pausiert weiter)
+  - Grafik: Qualität Niedrig / Hoch, Spiegelungen, Lichter bei Nacht, Lichtstrahlen, scharfes Bild (nur auf „Hoch“), weiche Schatten, Spuren im Schnee (auch Aschespuren), FPS-Anzeige, Weihnachtsedition (nur in der Saison; lädt neu, eine laufende Runde geht pausiert weiter)
   - Ton: Ton an/aus, Musik und Effekte als Regler mit Zahl
   - Steuerung: Kamera umkehren (Wischen, Ziehen und rechter Stick drehen andersherum), Vibration bei Treffern. Safari auf dem iPhone kann Webseiten nicht vibrieren lassen; der Schalter ist dort ausgegraut und sagt das.
 - Dieselben Einstellungen öffnen sich aus der Pause, der Zurück-Knopf heißt dort „Zurück zur Pause“. Alles wirkt sofort; Schwierigkeit („Gilt ab der nächsten Runde“) und Bauruhe („Gilt ab der nächsten Bauruhe“) sagen, dass sie später greifen. Die laufende Runde behält ihre Schwierigkeit, auch im Spielstand.
@@ -189,6 +190,15 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `0b963da` (PR #56: Realisti
 - Straßen (`js/street.js`): Asphalt mit Flicken, Rissen, Zebrastreifen und Bordstein, Gehwegplatten, Pflaster, Betonplatten und Landebahn rechnet der Bodenshader punktgenau. In der Weihnachtsedition sind die Straßen geräumt, Schnee liegt auf Plätzen und am Rand.
 - Pfützen und nasser Boden (Stadt, Flughafen, Weihnachtsmarkt): Wasser steht in Mulden und spiegelt die Szene (`js/mirror.js` auf Straßenhöhe); bei Regen steigt es, der ganze Boden glänzt, Tropfen ziehen Ringe. Auf „Niedrig“ spiegelt sich nur die Himmelsfarbe. Blechlinge, die weiter als 30 Meter weg sind, spiegeln sich nicht.
 - Auf den Karten ohne ebenen Boden (Insel, Gebirge …) bleiben die runden Regenpfützen aus `js/weather.js`.
+
+### Realistischere Grafik, Teil 3 (#58): Blechlinge, Fahrzeuge, Kisten und Licht bei Nacht
+
+- Neue Modelle (`js/models.js`): Blechlinge mit Schulterkappen, Visier, Aufziehschlüssel, Rucksack und Messgerät, dessen Zeiger den Zustand zeigt; Waffen, Panzer, Buggy, Mörser und Turm neu; Blechkisten mit Deckel, Rippen und Verschlüssen. In der Weihnachtsedition Kostüme, Schlittenpanzer, Motorschlitten, Nussknacker-Turm, fliegender Schlitten und Geschenke in derselben Bauweise.
+- Ein Shader für alles (`js/hull.js`): Lack mit Klarlack, Kratzern und Rost an den Kanten, gebürstetes Metall, Nieten, Nähte, Gummi, Glas mit blinzelnden Augen, laufende Ketten, Staub in der Farbe der Karte, Regentropfen. Schäden zeigen sich als Beulen, Ruß und abgeplatzter Lack und verschwinden beim Reparieren.
+- Weniger Aufwand trotz mehr Einzelheiten: neun statt 16 Zeichenvorgänge je Blechling, ab 15 m Abstand (auf „Niedrig“ 8 m) eine gröbere Fassung.
+- Licht bei Nacht (`js/lights.js`, nur „Hoch“): Laternen in der Stadt, an den Brücken und auf dem Weihnachtsmarkt, Schaufenster, Wandlampen, Hauptquartiere, Lava und Scheinwerfer beleuchten Boden, Wände und Figuren. Mündungsfeuer und Explosionen blitzen auf, abgeschwächt auch am Tag. Dazu Lichtkegel und Lichthöfe.
+- Es brennen immer höchstens sechs echte Lichter; sie wandern zu den nächsten Lampen und blenden sanft über. Ausgeschaltete Lichter kosten fast nichts.
+- Einstellungen › Grafik: „Spiegelungen“, „Lichter bei Nacht“, „Lichtstrahlen“ und „Scharfes Bild“ einzeln schaltbar, sofort wirksam, werden gemerkt. Auf „Niedrig“ sind alle vier aus.
 
 ### Wasser (Auftrag Grafik-Upgrade, Schritt 1)
 - Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`); die Spiegelung kommt seit #56 aus `js/mirror.js`.
@@ -329,6 +339,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Schnee: Blechlinge hinterlassen im laufenden Spiel Fußspuren (ohne Nachhilfe im Test), Fußspuren in der Spurenkarte, Verwehungen bremsen leicht, Schneehauben auf Kisten; Weihnachtsedition: Schnee liegt ungleich
 - Wasser: Küstenabstand berechnet, Tiefenfarbe und Schaum im Shader, Spritzer mit Tropfen und Schaumring
 - Grafik neu: Belichtungskurve, dunklere Ecken nur in „Schön“, Schattierung in Senken, runde Kanten, Wind, Lichtsaum, Metallglanz, Gras blendet aus, Explosion mit Feuerball, Rauch und Glut, Mündungsfeuer
+- Grafik Teil 3: neue Modelle aus mehreren Werkstoffen ohne fehlerhafte Eckpunkte, Schäden im Lack, gröbere Fassung in der Ferne; nachts beleuchten Lampen die Umgebung, Explosion blitzt auf und verlischt, Zahl der Lichter bleibt gleich, alle vier Schalter wirken sofort und werden gemerkt
 - Grafik: Standard „Schön“, Bild wird mit Bildeffekten gezeichnet (nicht schwarz), Uferschaum und Schattenflecken vorhanden, Explosion mit Druckwelle und Funken, Umschalten auf „Schnell“ wird gemerkt
 - Tag, Nacht und Wetter: Beginn am Tag, Nacht folgt der Spielzeit (Sterne, Laterne, Lichtkegel, leuchtende Kisten und Hauptquartiere, Mondlicht), Regen und Gewitter, Aufklaren, Tageszeit „Tag“ und „Nacht“
 - Flughafen und Stadt: Kartenwahl, Kisten nie auf Dächern (600 Abwurfstellen und Wind), Wegfindung für Blechling und Panzer beider Teams zu allen wichtigen Stellen, Runde läuft unter 500 Zeichenvorgängen, Gebäude halten direkte Schüsse auf und der Mörser schießt darüber, Flugzeuge und Tower, Spielstand mit Flughafen, Weihnachtsedition auf beiden Karten
@@ -370,6 +381,9 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/jungle.js` | Dschungel: Stufentempel, Stege, Hängebrücken, Ruinen, Steinköpfe, Regenwald (Bäume, Palmen, Büsche, Farne), Papageien, Schmetterlinge, Licht, Lichterketten |
 | `js/market.js` | Weihnachtsmarkt: Buden, Weihnachtsbaum, Lebkuchenhäuser, Zaun, Fachwerkhäuser, Riesenrad, Karussell, Marktbesucher, Dampf, Lichterketten, Hinweis außerhalb der Saison |
 | `js/rays.js` | Lichtstrahlen durch Wolkenlücken und Baumkronen |
+| `js/lights.js` | Licht bei Nacht: Laternen, Schaufenster, Scheinwerfer, Lichtkegel, Blitze von Schüssen und Explosionen |
+| `js/hull.js` | Werkstoffe für Figuren, Fahrzeuge und Kisten (Lack, Metall, Gummi, Glas, Schäden) und der Baukasten für ihre Formen |
+| `js/models.js` | Modelle: Blechlinge, Waffen, Fahrzeuge, Turm, Kisten, Fallschirm |
 | `js/moon.js` | Mond: schwarzer Himmel, Erde, Sternschnuppen, Meteoritenschauer, Schlitten vor der Erde (Weihnachtsedition) |
 | `js/weather.js` | Wetter: Plan bei „Zufall“, Regenstreifen, Tropfenringe, nasser Glanz, Pfützen, Blitzeinschläge, Schneesturm, Sandsturm (Vorwarnung, Schleier, Heulen, verwehte Kisten), Wind an den Fallschirmkisten |
 | `js/menu.js` | Menü: Hauptmenü, Spielstart, Einstellungen mit vier Bereichen, Pause, Mehrspieler-Pause als Ebene, Schalter für Tipps, Spuren, Kamera umkehren, Vibration |
@@ -395,7 +409,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
-- Realistischere Grafik (#56, #57): Ob das iPhone flüssig bleibt, muss Daniela messen (FPS-Anzeige unter Einstellungen › Grafik), am besten am Fluss auf der Insel und in der Stadt. Danach folgt der TURN-Server.
+- Realistischere Grafik (#56 bis #58): Ob das iPhone flüssig bleibt, muss Daniela messen (FPS-Anzeige unter Einstellungen › Grafik), am besten am Fluss auf der Insel und nachts in der Stadt. Ruckelt es, helfen die Schalter in dieser Reihenfolge: „Scharfes Bild“, „Spiegelungen“, „Lichter bei Nacht“. Danach folgt der TURN-Server.
 - Musik im Hintergrund (#52, #53): Im ersten Test im echten Spiel (4. Dezember) lief die Musik beim Wegwischen nicht weiter, und das Menü hing beim Kartenwechsel. Deshalb ist sie bis zur Klärung ab Werk aus. Ursache: Der Kartenwechsel lädt die Seite neu, und alle Stücke wurden neu gerechnet; seit #54 bleiben sie gespeichert und werden in Häppchen gerechnet. Ob das Menü beim ersten Rechnen auf dem iPhone flüssig bleibt, zeigt erst Danielas Test. Bis die Stücke gerechnet sind (nach dem ersten Tippen, im Menü oder in der Bauruhe), bleibt es im Hintergrund noch still. Im Hintergrund wechselt das Stück nicht, weil das Spiel dort pausiert. Beim Wegwischen fängt das Stück an einer anderen Stelle an. Die Lautstärke im Hintergrund ist die vom Zeitpunkt des Rechnens; ändert man den Regler, wird beim nächsten ruhigen Moment neu gerechnet. Während der Musik im Spiel steht „Kistenkrawall“ auch vorne in der Dynamic Island, weil die Tondatei stumm mitläuft.
 - Musik auf dem Sperrbildschirm (Musiktest): Ein Tippen auf die Musikanzeige öffnet auf Danielas iPhone die Borstenbrigade statt Kistenkrawall. Vermutlich unterscheidet iOS dort nur die Adresse `daniela-dettmann.github.io`, nicht den Unterordner, und beide Spiele liegen dort. `manifest.webmanifest` von Kistenkrawall ist richtig auf seinen Ordner begrenzt. Lösbar nur mit eigener Adresse je Spiel, also spätestens mit dem Umzug zu AWS.
 - Auf echten Handys habe ich nichts ausprobiert, getestet wurde in Chromium ohne Grafikkarte. Wie flüssig die Weihnachtsedition auf älteren Geräten läuft, ist offen.

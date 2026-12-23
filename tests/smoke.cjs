@@ -81,7 +81,7 @@ async function main() {
     window.AudioContext = class extends C { createOscillator() { window.__osc++; return super.createOscillator(); } };
   });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(process.env.CI ? 90000 : 30000);   // GitHub's machines differ by a factor of two; without a graphics card a page load took up to 37 s there
   const errors = [], foreign = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -532,6 +532,19 @@ async function main() {
     u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1);
     return n <= 17 && renderer.shadowMap.autoUpdate === false;
   }), 'Blechlinge sind je Gelenk zusammengefasst, der Schatten wird nur jedes zweite Bild neu gezeichnet');
+  check(await page.evaluate(() => {
+    // new models: vehicles and robots carry one paint material each, wear shows in the shader, far away a coarser build with the same parts takes over
+    const r = [], tri = g => { let n = 0; g.traverse(o => { if (o.isMesh && o.geometry.userData.kkHull) n += o.geometry.index.count / 3; }); return n; };
+    for (const k of ['kaempfer', 'tank', 'buggy', 'moerser', 'turm']) {
+      const u = spawnUnit(1, 0, 30, k), near = tri(u.bot.g); MODEL.detail(u.bot.g, true); const far = tri(u.bot.g); MODEL.detail(u.bot.g, false);
+      const kinds = new Set(); u.bot.g.traverse(o => { if (o.isMesh && o.geometry.attributes.aSurf) { const a = o.geometry.attributes.aSurf; for (let i = 0; i < a.count; i++) kinds.add(Math.round(a.getX(i))); } });
+      let nan = false; u.bot.g.traverse(o => { if (o.isMesh && o.geometry.attributes.position && Array.from(o.geometry.attributes.position.array).some(v => !isFinite(v))) nan = true; });
+      r.push(near > 3000 && far < near * 0.75 && tri(u.bot.g) === near && kinds.size >= 5 && !nan);
+      u.hp = u.maxHp * 0.3; const d = u.bot.paint.userData.kkU.dmg, d0 = d.value; if (k === 'kaempfer') { for (let i = 0; i < 40; i++) updateDamageLook(u, 0.1, 0); r.push(d0 < 0.05 && d.value > 0.6); }
+      u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1);
+    }
+    return r.every(Boolean) && ['blau', 'gelb', 'gold'].every(c => MODEL.crate(c).userData.kkHull) || JSON.stringify(r);
+  }) === true, 'Neue Modelle: Blechlinge und Fahrzeuge aus vielen Werkstoffen, Schäden im Lack, gröbere Fassung in der Ferne');
   check(await page.evaluate(() => { const n = parts.length; boom(0, 20, 3); return parts.length >= n + 8; }), 'Explosion mit Druckwelle, Funken, Feuerball, Rauch und Glut');
   check(await page.evaluate(() => {
     const W = GFX.water, d = WATER.dist;
@@ -562,7 +575,7 @@ async function main() {
     return NAT.trees > 100 && NAT.rocks >= 28 && leaves.length > 3 && leaves.every(o => o.customDepthMaterial && o.geometry.attributes.color) && u.cover.value > 0.3 && u.cloudLit.value > 0.5
       && TREES.every(t => t.g.userData.kkLeaves && t.g.userData.kkLeaves.length) && clouds.every(c => !c.children.length);
   }), 'Natur: Laubkronen und Tannen aus Blattkarten mit eigenem Schatten, Felsen, gemalter Wolkenhimmel');
-  check(await page.evaluate(() => renderer.toneMapping === THREE.CustomToneMapping && !document.querySelector('#vignette').hidden && GFX.ao > 1000 && G.crate.userData.kkRound
+  check(await page.evaluate(() => renderer.toneMapping === THREE.CustomToneMapping && !document.querySelector('#vignette').hidden && GFX.ao > 1000 && MODEL.crate('blau').userData.kkRound
     && LOOK.wind.value >= 1 && LOOK.rim.value > 0 && LOOK.rimC.value.r > LOOK.rimC.value.b && !!M.blob.map && LOOK.crateBlobs.count > 0 && !!M.metal.envMap && GFX.fade.a.value > 30 && typeof gfxSplash === 'function'), 'Schön: Belichtungskurve, dunklere Ecken, Schattierung in Senken, runde Kanten, Wind, Lichtsaum, Metallglanz, Gras blendet aus');
   check(await page.evaluate(() => { const n = parts.length; const u = units.find(v => v.alive && v.team === 0 && v.kind === 'bot'); const pt = peaceT; peaceT = 0; u.cd = 0; u.carry = null;
     const ok = fire(u, u.h); peaceT = pt; return ok && parts.length > n; }), 'Mündungsfeuer beim Schießen');
@@ -597,6 +610,19 @@ async function main() {
   await mood(200);
   check(await page.evaluate(d => DN.night > 0.9 && DN.lights.stars.visible && DN.lights.lantern.intensity > 0.5 && DN.lights.beams.some(b => b.visible) && DN.lights.crateGlow.some(g => g.visible)
     && DN.lights.hqGlow.every(g => g.visible) && sun.intensity < d * 0.5 && sun.intensity > 0.2 && !RAYS.mesh.visible, dayI), 'Nacht folgt der Spielzeit: Sterne, Laterne, Lichtkegel, leuchtende Kisten und Hauptquartiere, Mondlicht, keine Lichtstrahlen');
+  check(await page.evaluate(() => {
+    // lights at night: real light on the ground, a fixed number of lamps, short flashes, and the switches in the settings
+    const on = () => LAMPS.pool.filter(l => l.intensity > 0.02).length, r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), n = LAMPS.pool.length;
+    camera.position.set(6, 2.6, -30); camera.lookAt(0, 1.6, -44); camera.updateMatrixWorld(); updateMood(0.02); r.push(on() >= 1 && LAMPS.halo.visible && LAMPS.list.length > 5);
+    boom(0, -38, 3); updateMood(0.02); r.push(LAMPS.flashes.length === 1 && LAMPS.pool[0].intensity > 1 && LAMPS.pool[0].color.r > LAMPS.pool[0].color.b); for (let i = 0; i < 60; i++) updateMood(0.02); r.push(LAMPS.flashes.length === 0);
+    sw('lamps'); updateMood(0.02); r.push(on() === 0 && !LAMPS.halo.visible && !LAMPS.cone.visible && localStorage.getItem('kk-g-lamps') === '0' && LAMPS.pool.length === n);
+    sw('lamps'); updateMood(0.02); r.push(on() >= 1 && document.querySelector('[data-gopt=lamps]').getAttribute('aria-checked') === 'true');
+    sw('mirror'); r.push(!gfxOn('mirror')); mirrorRender(true); r.push(MIRROR.on.value === 0); sw('mirror'); r.push(gfxOn('mirror'));
+    sw('rays'); r.push(!gfxOn('rays')); sw('rays'); sw('sharp'); r.push(renderer.getPixelRatio() <= 1.5 && localStorage.getItem('kk-g-sharp') === '0'); sw('sharp');
+    const m = GFX.mode; gfxSet('schnell', false); updateMood(0.02); r.push(on() === 0 && [...document.querySelectorAll('[data-gopt]')].every(b => b.disabled)); gfxSet(m, false); updateMood(0.02); r.push([...document.querySelectorAll('[data-gopt]')].every(b => !b.disabled && b.getAttribute('aria-checked') === 'true'));
+    let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2 && LAMPS.patched === 2 && !!LAMPS.mesh);
+    return r.every(Boolean) || JSON.stringify(r);
+  }) === true, 'Lichter bei Nacht: Lampen beleuchten die Umgebung, Explosion blitzt auf, Schalter für Lichter, Spiegelungen, Lichtstrahlen und scharfes Bild');
   await page.evaluate(() => { DN.fixed = 0.5; DN.setWeather('regen', true); });
   await mood(400);
   check(await page.evaluate(() => DN.night === 0 && DN.wx.s > 0.8 && WX.streakMesh.visible && WX.streaks > 300 && WX.wet > 0.5 && WX.puddleMesh.visible && WX.puddles > 10 && scene.fog.far < 150 && DN.wx.storm && !RAYS.mesh.visible), 'Regen und Gewitter (ohne Lichtstrahlen): Regenstreifen, nasser Glanz, Pfützen, dichterer Dunst');

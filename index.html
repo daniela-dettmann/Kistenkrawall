@@ -162,6 +162,12 @@
     </div>
     <div class="pane" data-s="grafik" role="tabpanel" hidden>
       <div class="srow col"><span class="slbl">Qualität</span><div class="seg seg2" id="gfxSeg"><button data-g="schnell" aria-pressed="false">Niedrig</button><button data-g="schoen" aria-pressed="true">Hoch</button></div></div>
+      <div id="gfxExtra">
+      <div class="srow"><span class="slbl">Spiegelungen<small>Wasser und Pfützen spiegeln die Umgebung</small></span><button class="sw" data-gopt="mirror" role="switch" aria-checked="true" aria-label="Spiegelungen"><i></i></button></div>
+      <div class="srow"><span class="slbl">Lichter bei Nacht<small>Laternen, Scheinwerfer, Explosionen leuchten</small></span><button class="sw" data-gopt="lamps" role="switch" aria-checked="true" aria-label="Lichter bei Nacht"><i></i></button></div>
+      <div class="srow"><span class="slbl">Lichtstrahlen<small>Sonne durch Wolken und Bäume</small></span><button class="sw" data-gopt="rays" role="switch" aria-checked="true" aria-label="Lichtstrahlen"><i></i></button></div>
+      <div class="srow"><span class="slbl">Scharfes Bild<small>Volle Auflösung, kostet am meisten Leistung</small></span><button class="sw" data-gopt="sharp" role="switch" aria-checked="true" aria-label="Scharfes Bild"><i></i></button></div>
+      </div>
       <div class="srow"><span class="slbl">Weiche Schatten</span><button class="sw" id="shadowToggle" role="switch" aria-checked="false" aria-label="Weiche Schatten"><i></i></button></div>
       <div class="srow"><span class="slbl">Spuren im Schnee</span><button class="sw" id="trailToggle" role="switch" aria-checked="false" aria-label="Spuren im Schnee"><i></i></button></div>
       <div class="srow"><span class="slbl">FPS-Anzeige</span><button class="sw" id="fpsToggle" role="switch" aria-checked="false" aria-label="FPS-Anzeige"><i></i></button></div>
@@ -294,11 +300,13 @@
 <script src="js/core.js"></script>
 <script src="js/render.js"></script>
 <script src="js/nature.js"></script>
+<script src="js/hull.js"></script>
 <script src="js/world.js"></script>
 <script src="js/content.js"></script>
 <script src="js/sounds.js"></script>
 <script src="js/music.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/models.js"></script>
 <script src="js/units.js"></script>
 <script src="js/combat.js"></script>
 <script src="js/ai.js"></script>
@@ -324,6 +332,7 @@
 <script src="js/street.js"></script>
 <script src="js/moon.js"></script>
 <script src="js/rays.js"></script>
+<script src="js/lights.js"></script>
 <script src="vendor/peerjs-1.5.4.min.js"></script>
 <script src="js/net.js"></script>
 <script src="js/menu.js"></script>

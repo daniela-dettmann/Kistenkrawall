@@ -147,114 +147,99 @@ if(XMAS)(function(){
   }
 
   /* ---------- Kisten als Geschenke ---------- */
-  function wrapTex(paper,dots,ribbon){
-    return canvasTex(128,(g,S)=>{
-      g.fillStyle=paper;g.fillRect(0,0,S,S);
-      g.fillStyle=dots;for(let y=8;y<S;y+=20)for(let x=(y/20%2)*10+6;x<S;x+=20){g.beginPath();g.arc(x,y,3.2,0,TAU);g.fill();}
-      g.fillStyle=ribbon;g.fillRect(S/2-11,0,22,S);g.fillRect(0,S/2-11,S,22);
-      g.fillStyle='rgba(0,0,0,.18)';g.fillRect(S/2-11,0,3,S);g.fillRect(0,S/2-11,S,3);
-      g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=4;g.strokeRect(2,2,S-4,S-4);
-    });
-  }
-  const swap=(mat,tex)=>{mat.map=tex;mat.bumpMap=tex;mat.color.set(0xffffff);mat.needsUpdate=true;};
-  swap(M.blau,wrapTex('#2f6fd6','#cfe2ff','#ffffff'));
-  swap(M.gelb,wrapTex('#f2b51f','#fff4cc','#d42b2b'));
-  M.gold.map=wrapTex('#ffcf4a','#fff6d0','#ffffff');M.gold.bumpMap=M.gold.map;M.gold.needsUpdate=true;
+  // the presents themselves (paper, lid, ribbon, bow) are built in models.js
+  M.blau.color.set(0x1f55bf);M.gelb.color.set(0xeaa517);M.gold.color.set(0xffc93c);
   M.chute.map=stripeTex('#ffffff','#d42b2b',6);M.chute.color.set(0xffffff);M.chute.needsUpdate=true;
-  const bowMat={blau:matte(0xffffff),gelb:matte(RED),gold:shiny(0xffffff)};
-  const loopG=new THREE.TorusGeometry(0.17,0.055,6,14),knotG=new THREE.SphereGeometry(0.09,8,6);
-  function addBow(c){
-    const mat=c.gold?bowMat.gold:bowMat[c.sort]||bowMat.blau,b=new THREE.Group();
-    for(const s of [-1,1]){const l=new THREE.Mesh(loopG,mat);l.position.set(s*0.15,0.05,0);l.rotation.set(0,Math.PI/2,s*0.5);b.add(l);}
-    b.add(new THREE.Mesh(knotG,mat));b.position.y=0.55;c.m.add(b);c.bow=b;
-  }
+  function addBow(c){c.bow=true;}
   const _spawnCrate=spawnCrate;
   spawnCrate=function(x,z,sky,gold,sort){const c=_spawnCrate(x,z,sky,gold,sort);addBow(c);return c;};
   for(const c of crates)addBow(c);
 
   /* ---------- Kostüme ---------- */
   const COSTUMES=['santa','elf','snowman','elf','santa'];let costumeN=0;
-  const hatRed=matte(RED),elfGreen=matte(GREEN),black=matte(0x1d1d22),beard=matte(0xfbfbff),carrot=matte(0xff7a1a),skin=matte(0xffd8b0),bell=shiny(GOLD);
-  const coneG=new THREE.ConeGeometry(0.34,0.62,14),elfConeG=new THREE.ConeGeometry(0.3,0.78,12),brimG=new THREE.TorusGeometry(0.33,0.085,8,18),pomG=new THREE.SphereGeometry(0.11,10,8);
-  function costume(b,team,kind){
-    const g=b.g,trim=matte(TEAMC[team]);
-    if(b.antP)b.antP.visible=false;
+  const {Hull,B,bend}=HULL,K=HK,FUR=0xf7f8fb,FELT=0xb81f24,GRN=0x1c7a38,BLK=0x1b1b20,SKIN=0xf0c49c,GLD=0xe9b23c;
+  // a soft pointed cap: a cone whose tip droops to one side
+  const cap=(r,h,dx,dy,dz)=>bend(B.lathe([[r,0],[r*0.98,h*0.12],[r*0.86,h*0.3],[r*0.66,h*0.5],[r*0.46,h*0.68],[r*0.28,h*0.84],[r*0.14,h*0.96],[0,h]],16,true),v=>{const t=v.y/h,k=t*t;v.x+=dx*k;v.y-=dy*k*t;v.z+=dz*k;const w=1+0.05*Math.sin(v.y*26+v.x*9);v.x*=w;});
+  const roll=(R,r,z)=>{const g=B.torus(R,r,9,26);return bend(g,v=>{const a=Math.atan2(v.y,v.x);const w=1+0.06*Math.sin(a*11)+0.05*Math.sin(a*7+v.z*30);v.x*=w;v.y*=w*(z||1);v.z*=w;});};
+  const costumeGeo=kind=>MODEL.get('c'+kind,()=>{
+    const h=new Hull();
     if(kind==='santa'){
-      const hat=new THREE.Group();hat.position.set(0,1.78,0);hat.rotation.z=0.18;g.add(hat);
-      add(hat,coneG,hatRed,0,0.26,0);const br=add(hat,brimG,trim,0,0,0);br.rotation.x=Math.PI/2;
-      add(hat,pomG,beard,0.05,0.6,0);
-      const bd=add(g,new THREE.SphereGeometry(0.26,12,8,0,TAU,Math.PI*0.35,Math.PI*0.65),beard,0,1.42,0.2);bd.scale.set(1.15,1.1,0.7);
-      add(g,new THREE.BoxGeometry(0.3,0.06,0.05),beard,0,1.42,0.31);   // moustache
+      h.add(cap(0.335,0.62,0.3,0.26,-0.12),K.felt,FELT,0,1.74,-0.01,0,0,-0.06);h.add(roll(0.335,0.085,0.86),K.fur,FUR,0,1.76,-0.01,Math.PI/2,0,0);
+      h.add(B.ball(0.105,12),K.fur,FUR,0.31,2.1,-0.13);h.add(B.lathe([[0.31,0],[0.335,0.01],[0.33,0.05],[0.3,0.055]],18),K.team,null,0.005,1.84,-0.01,0,0,0,[1,1,0.9]);
+      const curl=bend(B.ball(1,18),v=>{const a=Math.atan2(v.x,v.y);const w=1+0.05*Math.sin(a*12)+0.04*Math.sin(v.y*14);v.x*=0.33*w;v.y*=(v.y<0?0.34:0.13)*w;v.z*=0.17;if(v.y<0)v.x*=1+v.y*0.9;});
+      h.add(curl,K.fur,FUR,0,1.36,0.26);h.both(bend(B.ball(1,12),v=>{v.x*=0.125;v.y*=0.042;v.z*=0.05;v.y+=v.x*v.x*2.2;}),K.fur,0xffffff,0.1,1.4,0.39,0,0,0.12);
     }else if(kind==='elf'){
-      const hat=new THREE.Group();hat.position.set(0,1.76,0);hat.rotation.z=-0.35;g.add(hat);
-      add(hat,elfConeG,elfGreen,0,0.36,0);const br=add(hat,brimG,trim,0,0,0);br.rotation.x=Math.PI/2;br.scale.setScalar(0.92);
-      add(hat,pomG,bell,0,0.78,0).scale.setScalar(0.8);
-      for(const s of [-1,1]){const e=add(g,new THREE.ConeGeometry(0.08,0.36,8),skin,s*0.44,1.55,0);e.rotation.z=-s*1.15;}
+      h.add(cap(0.33,0.82,-0.36,0.34,-0.16),K.felt,GRN,0,1.74,-0.01,0,0,0.05);h.add(roll(0.335,0.07,0.86),K.fur,0xe6efe2,0,1.755,-0.01,Math.PI/2,0,0);
+      for(let i=0;i<9;i++){const a=i/9*TAU;h.add(B.box(0.17,0.15,0.02,0.006,v=>{if(v.y<0)v.x*=0.15;}),K.team,null,Math.sin(a)*0.35,1.67,Math.cos(a)*0.31,-0.1*Math.cos(a),a,0);}
+      h.add(B.ball(0.06,12),K.steel,GLD,-0.37,2.2,-0.17);h.add(B.cyl(0.02,0.02,0.02,6,0),K.steel,GLD,-0.37,2.265,-0.17);
+      h.both(bend(B.lathe([[0.085,0],[0.08,0.06],[0.055,0.18],[0.025,0.3],[0,0.36]],10,true),v=>{v.z*=0.45;v.x+=v.y*v.y*0.5;}),K.felt,SKIN,0.44,1.52,0,0,0,-1.05);
+      h.add(roll(0.3,0.05,0.95),K.felt,GRN,0,1.22,0,Math.PI/2,0,0);
     }else{
-      const hat=new THREE.Group();hat.position.set(0,1.74,0);g.add(hat);
-      add(hat,new THREE.CylinderGeometry(0.42,0.42,0.04,16),black,0,0,0);
-      add(hat,new THREE.CylinderGeometry(0.27,0.27,0.46,16),black,0,0.25,0);
-      add(hat,new THREE.CylinderGeometry(0.275,0.275,0.09,16),trim,0,0.08,0);
-      const n=add(g,new THREE.ConeGeometry(0.07,0.32,8),carrot,0,1.4,0.42);n.rotation.x=Math.PI/2;
-      const sc=add(g,new THREE.TorusGeometry(0.36,0.08,8,18),matte(RED),0,1.2,0);sc.rotation.x=Math.PI/2;
-      add(g,new THREE.BoxGeometry(0.12,0.4,0.05),matte(RED),0.22,1.0,0.36).rotation.z=0.2;
+      h.add(B.lathe([[0,-0.02],[0.43,-0.02],[0.455,0],[0.43,0.02],[0.29,0.022],[0.275,0.06],[0.285,0.46],[0.3,0.5],[0.28,0.515],[0,0.5]],24),K.felt,BLK,0.02,1.79,0,0,0,-0.09);h.add(B.lathe([[0.28,0.04],[0.292,0.045],[0.294,0.15],[0.282,0.155]],24),K.team,null,0.02,1.79,0,0,0,-0.09);
+      h.add(B.box(0.12,0.06,0.02,0.006),K.felt,GRN,0.1,1.88,0.295,0,0.3,0.4);h.add(B.ball(0.028,8),K.paint,0xd0202a,0.07,1.875,0.305);
+      h.add(bend(B.lathe([[0,0],[0.068,0.01],[0.05,0.16],[0.024,0.3],[0,0.33]],10,true),v=>{const w=1+0.05*Math.sin(v.y*60);v.x*=w;v.z*=w;v.x+=v.y*v.y*0.35;}),K.paint,0xf0741c,0,1.41,0.29,Math.PI/2,0,0);
+      h.add(roll(0.33,0.085,0.95),K.felt,FELT,0,1.215,0,Math.PI/2,0,0);h.add(bend(B.box(0.15,0.44,0.05,0.018),v=>{v.z+=0.03*Math.sin(v.y*9);}),K.felt,FELT,0.2,1.0,0.47,-0.12,0.25,0.12);h.add(B.box(0.155,0.06,0.054,0.015),K.felt,0xf0ead8,0.22,0.86,0.49,-0.12,0.25,0.12);
+      for(const y of [0.72])h.add(B.ball(0.04,8),K.rubber,0x17171a,0,y,0.5);
     }
-    b.costume=kind;
+    return h.build();});
+  function costume(b,team,kind){
+    if(b.antP)b.antP.visible=false;
+    part(costumeGeo(kind),b.paint,b.g);b.costume=kind;
   }
   const _makeBot=makeBot;
   makeBot=function(team){const b=_makeBot(team);costume(b,team,COSTUMES[costumeN++%COSTUMES.length]);return b;};
 
   /* ---------- Fahrzeuge ---------- */
-  function hideOwn(b,keep){for(const c of b.g.children)if(c.isMesh&&!keep.includes(c))c.visible=false;}
-  function runners(g,len,w,h){
-    const gold=shiny(GOLD);
-    for(const s of [-1,1]){
-      add(g,new THREE.BoxGeometry(0.1,0.1,len),gold,s*w,0.08,0);
-      const curl=add(g,new THREE.TorusGeometry(0.32,0.05,6,12,Math.PI*1.2),gold,s*w,0.4,len/2-0.05);curl.rotation.y=Math.PI/2;curl.rotation.z=-0.4;
-      for(const z of [-len*0.3,len*0.25])add(g,new THREE.BoxGeometry(0.08,h,0.08),gold,s*w,h/2+0.08,z);
-    }
-  }
+  const gift=(h,x,y,z,w,ht,d,ry,col,rib)=>{const c=Math.cos(ry),q=Math.sin(ry);h.add(B.box(w,ht,d,0.015),K.gift,col,x,y,z,0,ry,0);h.add(B.box(0.08,ht+0.012,d+0.012),K.ribbon,rib,x,y,z,0,ry,0);h.add(B.box(w+0.012,ht+0.012,0.08),K.ribbon,rib,x,y,z,0,ry,0);
+    for(const s of [-1,1])h.add(B.torus(0.065,0.018,5,10),K.ribbon,rib,x+s*0.06*c,y+ht/2+0.045,z-s*0.06*q,0,ry,s*0.5);};
+  const runner=(h,x,l)=>{h.add(B.tube([[x,0.08,-l/2],[x,0.06,0],[x,0.08,l/2-0.2],[x,0.24,l/2+0.12],[x,0.56,l/2+0.16],[x,0.7,l/2-0.06],[x,0.56,l/2-0.16]],0.045,8,30),K.steel,GLD);
+    for(const z of [-l*0.3,0,l*0.28])h.add(B.tube([[x,0.08,z-0.12],[x*0.93,0.34,z],[x*0.86,0.62,z+0.04]],0.032,7),K.steel,GLD);};
+  const sledGeo=team=>MODEL.get('sled'+team,()=>{const h=new Hull();
+      const side=[[-1.62,1.0],[-1.72,1.9],[-1.5,2.02],[-1.2,1.75],[-0.9,1.32],[0.7,1.2],[1.25,1.34],[1.62,1.62],[1.8,1.5],[1.66,1.0],[1.3,0.62],[-1.25,0.6]];
+      for(const s of [-1,1]){h.add(B.prism(side,0.12,0.03),K.paint,0xb01c22,s*0.96,0,0);h.add(B.tube(side.slice(1,9).map(p=>[s*0.96,p[1]+0.02,p[0]]),0.045,7,26),K.steel,GLD);
+        h.add(B.prism([[-1.3,0.86],[-1.24,1.1],[0.8,1.02],[1.2,1.08],[1.3,0.92],[1.05,0.78],[-1.1,0.76]],0.05,0.015),K.team,null,s*1.03,0,0);h.add(B.ball(0.05,10),K.steel,GLD,s*1.06,0.93,1.1);h.add(B.ball(0.05,10),K.steel,GLD,s*1.06,0.94,-1.15);runner(h,s*1.02,3.3);}
+      h.add(B.box(1.85,0.12,2.9,0.02),K.wood,0x8a5228,0,0.68,-0.05);h.add(B.box(1.85,0.55,0.1,0.03),K.paint,0xb01c22,0,1.0,1.5,-0.42,0,0);h.add(B.box(1.85,1.05,0.12,0.04),K.paint,0xb01c22,0,1.42,-1.52,-0.12,0,0);h.add(B.box(1.62,0.8,0.14,0.06),K.felt,0x6e1420,0,1.5,-1.42,-0.12,0,0);
+      h.add(B.lathe([[0.72,0.66],[0.8,0.7],[0.8,1.22],[0.72,1.28],[0,1.28]],22),K.iron,0x565c62,0,0,-0.1);
+      h.add(bend(B.ball(1,20,0,Math.PI*0.5),v=>{const w=1+0.06*Math.sin(v.x*9+v.z*7);v.x*=0.88*w;v.z*=0.3*w;v.y*=0.18;}),K.fur,FUR,0,0.95,1.2);
+      gift(h,-0.62,1.0,-1.05,0.5,0.46,0.46,0.2,0x1f55bf,0xf6f7fb);gift(h,0.6,0.98,-1.08,0.52,0.42,0.44,-0.25,0x1c7a38,0xe9b23c);gift(h,-0.02,1.02,-1.14,0.5,0.5,0.36,0.05,0xeaa517,0xc8262a);gift(h,-0.5,1.4,-1.08,0.36,0.32,0.36,0.6,0xc8262a,0xf6f7fb);
+      lampOn(h,0,1.18,1.74);return h.build();});
   const _makeTank=makeTank;
   makeTank=function(team){   // Schlitten, der Geschenke verschießt
-    const b=_makeTank(team);hideOwn(b,[]);const g=b.g;
-    const sled=texMat(RED,TX.paint,0.02,{specular:0x775555,shininess:50});
-    add(g,new THREE.BoxGeometry(2.0,0.75,2.8),sled,0,0.95,-0.1);
-    const front=add(g,new THREE.CylinderGeometry(0.75,0.75,2.0,16,1,false,0,Math.PI),sled,0,1.0,1.25);front.rotation.z=Math.PI/2;front.rotation.y=Math.PI/2;
-    add(g,new THREE.BoxGeometry(2.1,0.16,2.9),b.paint,0,1.36,-0.1);           // team-coloured rim
-    add(g,new THREE.BoxGeometry(1.9,0.9,0.25),sled,0,1.6,-1.45);               // high backrest
-    runners(g,3.4,1.0,0.55);
-    for(let i=0;i<4;i++){const p=add(g,new THREE.BoxGeometry(0.5,0.45,0.5),matte(ORN[i]),-0.6+(i%2)*1.1,1.6+Math.floor(i/2)*0.42,-0.95);p.rotation.y=i;}
-    // the cannon becomes a striped present launcher
-    for(const c of b.turret.children)if(c.isMesh&&c.geometry.type==='CylinderGeometry'&&c.geometry.parameters.height>1.5)c.material=candy;
+    const b=_makeTank(team);b.g.children.find(c=>c.isMesh).visible=false;
+    part(sledGeo(team),b.paint,b.g);
     return b;
   };
+  function lampOn(h,x,y,z){h.add(B.lathe([[0,-0.1],[0.08,-0.09],[0.1,0],[0.1,0.05]],12),K.steel,GLD,x,y,z,Math.PI/2,0,0);h.add(B.ball(0.085,12,0,Math.PI*0.5),K.lamp,0xfff0c4,x,y,z+0.03,Math.PI/2,0,0,[1,0.5,1]);}
   const _makeBuggy=makeBuggy;
-  makeBuggy=function(team){   // Motorschlitten
-    const b=_makeBuggy(team);for(const w of b.wheels)w.visible=false;
-    for(const s of [-1,1]){const ski=add(b.g,new THREE.BoxGeometry(0.28,0.07,2.6),shiny(0xdedede),s*0.8,0.1,0.1);const tip=add(b.g,new THREE.BoxGeometry(0.28,0.07,0.4),shiny(0xdedede),s*0.8,0.22,1.45);tip.rotation.x=-0.6;ski.receiveShadow=true;}
-    add(b.g,new THREE.BoxGeometry(1.4,0.42,0.5),matte(0x2a2a2a),0,0.3,-0.9);
-    add(b.g,new THREE.SphereGeometry(0.13,10,8),bell,0.45,1.15,1.0);add(b.g,new THREE.SphereGeometry(0.13,10,8),bell,-0.45,1.15,1.0);
+  makeBuggy=function(team){   // Motorschlitten: Kufen vorne, Raupe hinten
+    const b=_makeBuggy(team);for(const w of b.wheels)w.visible=false;b.tracks=true;
+    part(MODEL.get('ski',()=>{const h=new Hull(),P=[];
+      for(const s of [-1,1]){h.add(bend(B.box(0.24,0.045,1.7,0.012,null),v=>{if(v.z>0.2)v.y+=(v.z-0.2)*(v.z-0.2)*0.9;}),K.paint,0xe9ecef,s*0.82,0.05,0.82);h.add(B.cyl(0.04,0.05,0.42,8,0.005),K.steel,GLD,s*0.8,0.27,0.74);h.add(B.box(0.12,0.08,0.3,0.02),K.iron,0x565c62,s*0.82,0.1,0.74);
+        h.add(B.ball(0.065,10),K.steel,GLD,s*0.3,0.98,1.02);}
+      const n=7;for(let j=0;j<=n;j++){const a=-Math.PI/2+Math.PI*j/n;P.push([-0.1+Math.cos(a)*0.24,0.27+Math.sin(a)*0.24]);}for(let j=0;j<=n;j++){const a=Math.PI/2+Math.PI*j/n;P.push([-1.0+Math.cos(a)*0.24,0.27+Math.sin(a)*0.24]);}
+      for(const s of [-1,1])h.add(B.prism(P,0.36,0,true),K.tread,0xffffff,s*0.78,0,0);
+
+      h.add(roll(0.2,0.055),K.felt,GRN,0,0.76,1.16);h.add(B.ball(0.05,8),K.paint,0xd0202a,0,0.56,1.2);return h.build();}),b.paint,b.g);
     return b;
   };
+  const ballSnow=h=>bend(B.ball(h,12),v=>{const w=1+0.05*Math.sin(v.x*31+v.y*23)+0.04*Math.sin(v.z*37);v.multiplyScalar(w);});
   const _makeMortar=makeMortar;
   makeMortar=function(team){   // Schneeball-Katapult
     const b=_makeMortar(team);
-    const tube=b.turret.children.find(c=>c.isGroup);
-    if(tube)add(tube,new THREE.SphereGeometry(0.34,12,10),snowMat,0,1.4,0);
-    for(let i=0;i<5;i++)add(b.g,new THREE.SphereGeometry(0.24,10,8),snowMat,-0.5+(i%3)*0.5,1.12+Math.floor(i/3)*0.3,-0.85);
-    add(b.g,new THREE.BoxGeometry(1.9,0.14,2.3),snowMat,0,1.03,0.1);
+    part(MODEL.get('morX',()=>{const h=new Hull(1.0);h.at(0,0.4,0.05,MODEL.mortarTilt,0,0);h.add(ballSnow(0.27),K.fur,FUR,0,1.24,0);return h.build();}),b.paint,b.turret);
+    part(MODEL.get('morY',()=>{const h=new Hull();for(let i=0;i<5;i++)h.add(ballSnow(0.22),K.fur,FUR,-0.44+(i%3)*0.44+(i>2?0.22:0),1.16+Math.floor(i/3)*0.33,-0.92);h.add(bend(B.box(1.5,0.12,0.5,0.05),v=>{v.y+=0.04*Math.sin(v.x*7);}),K.fur,FUR,0,1.0,0.5,0.02,0,0);return h.build();}),b.paint,b.g);
     return b;
   };
   const _makeTurm=makeTurm;
   makeTurm=function(team){   // Nussknacker-Turm
-    const b=_makeTurm(team),t=b.turret;
-    add(t,new THREE.BoxGeometry(0.62,0.42,0.5),skin,0,0.62,0.05);
-    add(t,new THREE.CylinderGeometry(0.33,0.31,0.62,14),black,0,1.12,0.05);
-    add(t,new THREE.CylinderGeometry(0.335,0.335,0.1,14),shiny(GOLD),0,0.88,0.05);
-    add(t,new THREE.SphereGeometry(0.1,8,6),shiny(GOLD),0,1.25,0.36);
-    const bd=add(t,new THREE.BoxGeometry(0.56,0.2,0.1),beard,0,0.45,0.32);bd.scale.y=1.2;
-    for(const s of [-1,1])add(t,new THREE.BoxGeometry(0.09,0.06,0.04),black,s*0.14,0.7,0.31);
-    add(t,new THREE.BoxGeometry(0.88,0.18,0.92),matte(RED),0,-0.1,0);
+    const b=_makeTurm(team);b.bulb.position.set(0,1.62,0.02);
+    part(MODEL.get('nut',()=>{const h=new Hull(1.45);
+      h.add(B.box(0.6,0.5,0.48,0.07),K.paint,SKIN,0,0.72,0.0);h.add(B.lathe([[0.3,0],[0.345,0.01],[0.345,0.09],[0.33,0.1],[0.36,0.56],[0.33,0.6],[0,0.58]],22),K.felt,BLK,0,0.95,0);h.add(B.lathe([[0.34,0.0],[0.36,0.01],[0.36,0.09],[0.34,0.1]],22),K.steel,GLD,0,0.95,0);
+      h.add(B.lathe([[0.36,0.44],[0.375,0.45],[0.375,0.5],[0.36,0.51]],22),K.steel,GLD,0,0.95,0);h.add(B.box(0.17,0.22,0.03,0.012,v=>{if(v.y<0)v.x*=0.4;}),K.steel,GLD,0,1.24,0.355);h.add(B.box(0.4,0.03,0.2,0.012),K.rubber,BLK,0,0.97,0.3,0.15,0,0);
+      h.add(B.ball(0.05,10),K.paint,0xe8a884,0,0.72,0.26);h.add(B.box(0.3,0.09,0.03,0.008),K.paint,0xf6f3ea,0,0.56,0.245);for(let i=-2;i<3;i++)h.add(B.box(0.006,0.09,0.004),K.rubber,0x40302a,i*0.055,0.56,0.262);
+      h.both(B.ball(0.045,10),K.paint,0xf8f8f4,0.14,0.8,0.225);h.both(B.ball(0.024,8),K.rubber,0x15233a,0.14,0.8,0.258);h.both(bend(B.ball(1,10),v=>{v.x*=0.09;v.y*=0.02;v.z*=0.03;v.y-=v.x*v.x*3;}),K.fur,0x6b4a2c,0.14,0.88,0.24);
+      h.both(bend(B.ball(1,12),v=>{v.x*=0.13;v.y*=0.04;v.z*=0.045;v.y+=v.x*v.x*2.6;}),K.fur,FUR,0.11,0.655,0.26);h.add(bend(B.ball(1,14),v=>{const w=1+0.06*Math.sin(v.x*20);v.x*=0.25*w;v.y*=0.2;v.z*=0.1;}),K.fur,FUR,0,0.42,0.22);
+      h.both(B.ball(1,10),K.fur,FUR,0.32,0.72,-0.04,0,0,0,[0.06,0.26,0.2]);h.add(B.box(0.8,0.1,0.98,0.03),K.paint,0xb01c22,0,0.44,-0.02);return h.build();}),b.paint,b.turret);
     return b;
   };
 
@@ -307,32 +292,29 @@ if(XMAS)(function(){
 
   for(const b of birds)b.g.visible=false;
   const sleigh=(function(){
-    const g=new THREE.Group(),brown=matte(0x7a4a26),antl=matte(0xd9c29a);
-    const s=new THREE.Group();g.add(s);
-    add(s,new THREE.BoxGeometry(1.4,0.7,2.2),matte(RED),0,0.5,0);
-    add(s,new THREE.BoxGeometry(1.4,0.8,0.25),matte(RED),0,0.95,-1.0);
-    runners(s,2.6,0.6,0.3);
-    add(s,new THREE.SphereGeometry(0.42,12,10),matte(RED),0,1.25,-0.35);                 // Weihnachtsmann
-    add(s,new THREE.SphereGeometry(0.25,10,8),skin,0,1.78,-0.3);
-    add(s,new THREE.ConeGeometry(0.24,0.5,10),hatRed,0,2.15,-0.3);
-    add(s,new THREE.SphereGeometry(0.22,10,8),beard,0,1.65,-0.12).scale.set(1,0.9,0.6);
-    for(let i=0;i<3;i++)add(s,new THREE.BoxGeometry(0.42,0.42,0.42),matte(ORN[i]),-0.35+i*0.35,1.0,-0.75).rotation.y=i;
+    const g=new THREE.Group();
+    const s=new THREE.Group(),flyM=HULL.mat(RED,{keep:true});g.add(s);s.scale.setScalar(0.8);part(sledGeo(0),flyM,s);
+    part(MODEL.get('claus',()=>{const h=new Hull();h.add(bend(B.ball(1,16),v=>{v.x*=0.46;v.y*=0.55;v.z*=0.42;}),K.felt,FELT,0,1.65,-0.2);h.add(B.lathe([[0.45,0],[0.48,0.02],[0.48,0.12],[0.45,0.14]],18),K.rubber,BLK,0,1.5,-0.2);h.add(B.box(0.16,0.14,0.04,0.01),K.steel,GLD,0,1.57,0.27);
+      h.add(B.ball(0.25,14),K.felt,SKIN,0,2.3,-0.18);h.add(bend(B.ball(1,14),v=>{v.x*=0.27;v.y*=0.3;v.z*=0.16;}),K.fur,FUR,0,2.13,0.0);h.add(cap(0.25,0.55,0.05,0.2,-0.4),K.felt,FELT,0,2.42,-0.2);h.add(roll(0.25,0.065),K.fur,FUR,0,2.43,-0.2,Math.PI/2,0,0);h.add(B.ball(0.08,10),K.fur,FUR,0.05,2.76,-0.6);
+      for(const q of [-1,1]){h.add(B.tube([[q*0.36,1.95,-0.15],[q*0.5,1.65,0.15],[q*0.28,1.62,0.55]],0.11,8),K.felt,FELT);h.add(B.ball(0.12,10),K.rubber,BLK,q*0.26,1.62,0.64);}return h.build();}),flyM,s);
     const deer=[];
     for(let i=0;i<6;i++){
       const d=new THREE.Group();d.position.set((i%2?0.55:-0.55),0.7,2.4+Math.floor(i/2)*1.7);g.add(d);
-      add(d,new THREE.BoxGeometry(0.42,0.42,1.0),brown,0,0,0);
-      const hd=add(d,new THREE.BoxGeometry(0.3,0.32,0.45),brown,0,0.38,0.6);
-      for(const sx of [-1,1]){const a=add(hd,new THREE.CylinderGeometry(0.03,0.03,0.45,5),antl,sx*0.12,0.35,-0.05);a.rotation.z=sx*0.5;}
-      const legs=[];for(const [lx,lz] of [[-0.14,0.35],[0.14,0.35],[-0.14,-0.35],[0.14,-0.35]]){const l=add(d,new THREE.BoxGeometry(0.1,0.5,0.1),brown,lx,-0.4,lz);legs.push(l);}
+      part(MODEL.get('deer',()=>{const h=new Hull(),F=0x7a4a2a,L=0xb08a62;
+        h.add(bend(B.ball(1,14),v=>{v.x*=0.23;v.y*=0.25+0.04*v.z;v.z*=0.6;}),K.fur,F);h.add(bend(B.ball(1,10),v=>{v.x*=0.15;v.y*=0.13;v.z*=0.42;}),K.fur,L,0,-0.13,0.02);h.add(B.cyl(0.17,0.11,0.55,10,0.02),K.fur,F,0,0.27,0.6,0.55,0,0);
+        h.add(bend(B.ball(1,12),v=>{v.x*=0.13*(1-0.35*v.z);v.y*=0.14*(1-0.3*v.z);v.z*=0.27;}),K.fur,F,0,0.55,0.84,0.25,0,0);h.add(B.lathe([[0.17,0],[0.19,0.02],[0.19,0.08],[0.17,0.1]],14),K.felt,FELT,0,0.16,0.5,0.55,0,0);h.add(B.ball(0.05,8),K.steel,GLD,0,0.02,0.66);h.add(B.ball(0.08,8),K.fur,0xf2ece2,0,0.08,-0.6);
+        for(const q of [-1,1]){h.add(B.tube([[q*0.06,0.66,0.72],[q*0.2,0.9,0.6],[q*0.24,1.2,0.66],[q*0.16,1.42,0.78]],0.022,5),K.wood,0xd9c29a);for(const [y,z] of [[0.92,0.6],[1.14,0.64]])h.add(B.tube([[q*0.21,y,z],[q*0.27,y+0.1,z+0.12],[q*0.25,y+0.2,z+0.2]],0.016,5),K.wood,0xd9c29a);h.add(bend(B.ball(1,8),v=>{v.x*=0.11;v.y*=0.05;v.z*=0.03;}),K.fur,F,q*0.16,0.64,0.7,0,0,q*0.4);h.add(B.ball(0.02,6),K.rubber,BLK,q*0.1,0.6,0.92);}
+        return h.build();}),flyM,d);
+      const hd=new THREE.Group();hd.position.set(0,0.52,0.87);d.add(hd);
+      const legs=[];for(const [lx,lz] of [[-0.14,0.38],[0.14,0.38],[-0.14,-0.4],[0.14,-0.4]]){const l=part(MODEL.get('hoof',()=>{const h=new Hull();h.add(B.lathe([[0.03,-0.52],[0.035,-0.25],[0.06,0],[0.08,0.12]],8),K.fur,0x7a4a2a);h.add(B.cyl(0.045,0.035,0.08,8,0),K.rubber,0x201a18,0,-0.55,0);return h.build();}),flyM,d,lx,-0.12,lz);legs.push(l);}
       if(i>=4){const nose=add(hd,new THREE.SphereGeometry(0.09,8,6),new THREE.MeshBasicMaterial({color:0xff2020}),0,-0.02,0.25);nose.userData.glow=true;}
       deer.push({d,legs});
     }
     const reinMat=new THREE.LineBasicMaterial({color:0xffd27a});
     const rein=new THREE.BufferGeometry().setFromPoints([V(-0.3,0.9,0.9),V(-0.55,0.8,5.8),V(0.3,0.9,0.9),V(0.55,0.8,5.8)]);
     g.add(new THREE.LineSegments(rein,reinMat));
-    const glowLight=new THREE.PointLight(0xff3030,0,9,2);glowLight.position.set(0,0.7,6.1);g.add(glowLight);
     g.visible=false;g.scale.setScalar(1.15);scene.add(g);
-    return {g,deer,glowLight,t:-1,wait:rand(12,25),dur:26,y:30,z:0,dir:1};
+    return {g,deer,t:-1,wait:rand(12,25),dur:26,y:30,z:0,dir:1};
   })();
 
   let last=performance.now(),tAcc=0;
@@ -357,13 +339,10 @@ if(XMAS)(function(){
       S.t+=dt;const k=S.t/S.dur;
       S.g.position.set(S.dir*(-130+260*k),S.y+Math.sin(S.t*1.3)*1.2,S.z+Math.sin(S.t*0.4)*6);
       for(const [i,r] of S.deer.entries())r.legs.forEach((l,j)=>{l.rotation.x=Math.sin(S.t*9+i+j*Math.PI)*0.6;});
-      S.glowLight.intensity=1.5+Math.sin(S.t*6)*0.6;
       if(k>=1){S.t=-1;S.wait=rand(70,140);S.g.visible=false;}
     }
     // present shells tumble, bows sit only on the top crate of a stack
     for(const s of shots)if(s.m.userData.spin){s.m.rotation.x+=dt*4;s.m.rotation.z+=dt*3;}
-    for(const c of crates)if(c.bow&&c.state!=='stack')c.bow.visible=true;
-    for(const p of pads){const top=Math.floor((p.stack.length-1)/4)*4;p.stack.forEach((c,i)=>{if(c.bow)c.bow.visible=i>=top;});}
   })(last);
 
   /* ---------- Musik, Töne, Namen, Sprüche ---------- */

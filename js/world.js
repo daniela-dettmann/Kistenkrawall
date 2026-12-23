@@ -259,7 +259,7 @@ const G={
   visor:new THREE.BoxGeometry(0.52,0.15,0.06),
   plate:new THREE.BoxGeometry(0.4,0.28,0.06),
   ant:new THREE.CylinderGeometry(0.025,0.025,0.36,5),
-  bulb:new THREE.SphereGeometry(0.085,8,6),
+  bulb:new THREE.SphereGeometry(0.058,12,9),
   leg:new THREE.BoxGeometry(0.2,0.45,0.24),
   foot:new THREE.BoxGeometry(0.24,0.1,0.34),
   arm:new THREE.CylinderGeometry(0.075,0.075,0.5,6),
@@ -286,22 +286,11 @@ function crateTexture(){
 const TEAMC=[0xff8a1f,0x1fb5a8];
 const M={
   crate:texMat(0xffffff,TX.wood,0.045,{shininess:8}),
-  gold:texMat(0xffd257,TX.wood,0.05,{emissive:0x6a4200,specular:0xfff2b0,shininess:70}),
-  blau:texMat(0xffffff,(function(){return canvasTex(128,(g,S)=>{
-    const n=fbm(S,[32,8]);paintPixels(g,S,(x,y)=>{const k=0.86+n[y*S+x]*0.2;return [c8(58*k),c8(118*k),c8(210*k)];});
-    g.strokeStyle='#1d3f78';g.lineWidth=12;g.strokeRect(6,6,S-12,S-12);
-    g.strokeStyle='#eef4ff';g.lineWidth=7;g.beginPath();g.arc(64,64,24,0,TAU);g.stroke();
-    g.fillStyle='#eef4ff';g.fillRect(61,30,6,68);g.fillRect(30,61,68,6);
-    g.fillStyle='#16305c';for(const [x,y] of [[6,6],[S-6,6],[6,S-6],[S-6,S-6]]){g.beginPath();g.arc(x,y,4,0,TAU);g.fill();}
-  });})(),0.04,{shininess:30,specular:0x335577}),
-  gelb:texMat(0xffffff,(function(){return canvasTex(128,(g,S)=>{
-    const n=fbm(S,[32,8]);paintPixels(g,S,(x,y)=>{const k=0.86+n[y*S+x]*0.2;return [c8(236*k),c8(178*k),c8(40*k)];});
-    g.save();g.beginPath();g.rect(0,44,S,40);g.clip();g.fillStyle='#262626';
-    for(let i=-4;i<12;i++){g.beginPath();g.moveTo(i*20,44);g.lineTo(i*20+10,44);g.lineTo(i*20+30,84);g.lineTo(i*20+20,84);g.fill();}g.restore();
-    g.strokeStyle='#5c4300';g.lineWidth=12;g.strokeRect(6,6,S-12,S-12);
-    g.fillStyle='#3a2a00';g.beginPath();g.arc(64,24,9,0,TAU);g.fill();g.fillStyle='#e9b02a';g.beginPath();g.arc(64,24,4,0,TAU);g.fill();
-  });})(),0.04,{shininess:24,specular:0x554422}),
-  goldGlow:new THREE.MeshBasicMaterial({color:0xffd257,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}),
+  gold:HULL.mat(0xffc648,{sym:3,glow:0.28,keep:true}),
+  blau:HULL.mat(0x2f76d2,{sym:1,keep:true}),
+  gelb:HULL.mat(0xf0b02a,{sym:2,keep:true}),
+  lines:new THREE.LineBasicMaterial({color:0x4a4438}),
+  goldGlow:new THREE.SpriteMaterial({map:canvasTex(64,(g,S)=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.35,'#999');r.addColorStop(1,'#000');g.fillStyle=r;g.fillRect(0,0,S,S);}),color:0xffc040,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}),
   chute:new THREE.MeshLambertMaterial({color:0xfff6e6,side:THREE.DoubleSide}),
   ring:new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}),
   metal:texMat(0xc4cbd0,TX.panel,0.02,{specular:0xdddddd,shininess:80}),

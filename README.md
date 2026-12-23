@@ -31,6 +31,9 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/hud.js` | HUD, Sprechblasen, Atmosphäre |
 | `js/game.js` | Spielablauf (Start, Wellen, Pause, Ende) und Hauptschleife |
 | `js/rays.js` | Lichtstrahlen durch Wolkenlücken und Baumkronen (nur „Hoch“) |
+| `js/lights.js` | Licht bei Nacht: Laternen, Schaufenster, Scheinwerfer, Blitze (nur „Hoch“) |
+| `js/hull.js` | Werkstoffe und Baukasten für Figuren, Fahrzeuge und Kisten |
+| `js/models.js` | Modelle: Blechlinge, Waffen, Fahrzeuge, Turm, Kisten |
 | `js/moon.js` | Mond: Himmel, Erde, Sternschnuppen, Meteoritenschauer |
 | `js/urban.js` | Karten Flughafen, Stadt, Wüste, Mond und Dschungel: Wegfindung, Gebäude, Flugzeuge, Pyramide, Oasen, Sphinx, Deko, Durchsicht |
 | `js/jungle.js` | Dschungel: Tempel, Stege, Hängebrücken, Ruinen, Regenwald, Papageien, Schmetterlinge |
@@ -109,6 +112,12 @@ Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin li
 - **Weniger Zeichenvorgänge:** Bäume, Felsen, Sandsäcke, Schilf und Brücken (`STATIC_ROOTS` in `js/world.js`) werden beim Laden je Material und Kartenviertel zu wenigen großen Netzen zusammengefasst, die Inseln am Horizont (`FAR_ROOTS`) zu einem einzigen. Kleinteile der Blechlinge werfen keinen Schatten mehr. Auf der Insel sinken die Zeichenvorgänge pro Bild von etwa 1400 auf 400. Wer neue feste Deko baut, hängt sie an `STATIC_ROOTS` an; alles, was sich später bewegt oder ändert, darf dort nicht hinein.
 - **FPS-Anzeige:** Schalter in den Einstellungen, Bereich Grafik (`?fps` zum Testen). Zeigt Bilder pro Sekunde, das längste Bild der letzten halben Sekunde, Zeichenvorgänge und Dreiecke.
 - Shader anderer Dateien bleiben erhalten: `gfxChain` hängt sich hinter vorhandene `onBeforeCompile`-Funktionen und gibt jeder Änderung ein Kennzeichen (`customProgramCacheKey`), damit three.js einen geänderten Shader nie einem Material ohne diese Änderung gibt (Wasser, Lava, Durchblick-Loch).
+
+## Modelle und Licht
+
+`js/hull.js` enthält einen Shader für alle Figuren, Fahrzeuge und Kisten. Jede Fläche trägt ihren Werkstoff (`HK`: Lack, Stahl, Gummi, Glas …) und ihre Farbe als Attribut, deshalb kommt eine Einheit mit einem Material aus. Formen entstehen mit `new HULL.Hull()` und den Bausteinen in `HULL.B`; `js/models.js` legt sie im Zwischenspeicher `MODEL.get(name, bau)` ab und tauscht in der Ferne auf eine gröbere Fassung (`MODEL.detail`).
+
+`js/lights.js` führt eine Liste aller Lampen (`LAMPS.add(x, y, z, farbe, stärke, reichweite)`), aber nur `LAMPS.N` echte Lichter, die jedes Bild zu den nächsten Lampen wandern. Die Zahl der Lichter darf sich im Spiel nicht ändern, sonst übersetzt three.js alle Materialien neu. Aufwendige Effekte fragen `gfxOn('mirror' | 'lamps' | 'rays' | 'sharp')` ab (Schalter unter Einstellungen › Grafik, gespeichert als `kk-g-…`).
 
 ## Spiegelung
 

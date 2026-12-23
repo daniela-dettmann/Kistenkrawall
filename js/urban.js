@@ -135,10 +135,6 @@ if(URBAN)(function(){
     });
     // park: trees, a few benches; Christmas: they become decorated firs (xmas.js)
     [[27,29],[33,25],[40,30],[44,40],[29,41],[37,37],[24,36],[41,24]].forEach(([x,z])=>addTree(x,z,true));
-    // street lamps at the crossings
-    for(const x of [-18,18])for(const z of [-18,18]){for(const [dx,dz] of [[3.6,3.6],[-3.6,-3.6]]){
-      const p=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,4.2,6),M.metal);p.position.set(x+dx,2.4,z+dz);scene.add(p);STATIC_ROOTS.push(p);
-      const l=new THREE.Mesh(new THREE.SphereGeometry(0.25,8,6),new THREE.MeshBasicMaterial({color:0xfff1c8}));l.position.set(x+dx,4.55,z+dz);scene.add(l);STATIC_ROOTS.push(l);}}
   }
 
   if(AIRPORT){

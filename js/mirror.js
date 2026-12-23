@@ -44,7 +44,7 @@ camera.layers.enable(1);
     MIRROR.skipped=off.length;
   }
   window.mirrorRender=function(turn){
-    if(!MIRROR.water||!gfxFine()){MIRROR.on.value=0;return;}
+    if(!MIRROR.water||!gfxOn('mirror')){MIRROR.on.value=0;return;}
     if(!turn&&MIRROR.on.value>0&&state!=='menu')return;
     camera.updateMatrixWorld();MIRROR.seen=waterSeen();if(!MIRROR.seen||camera.position.y<MIRROR.y+0.05)return;
     renderer.getDrawingBufferSize(sz);const w=Math.min(720,Math.round(sz.x/2)),h=Math.max(1,Math.round(w*sz.y/sz.x));

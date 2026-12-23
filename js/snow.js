@@ -118,8 +118,10 @@ if(SNOW.on)(function(){
   dm.receiveShadow=true;dm.castShadow=false;scene.add(dm);SNOW.domes=dm;
   if(MARKET){dm.visible=false;SNOW.drifts.length=0;}   // the market square is swept: no snow mounds on the cobblestones
   // crates: a snow cap, only on the top layer of a stack
-  const capG=new THREE.SphereGeometry(0.62,14,6,0,TAU,0,Math.PI/2).scale(1,0.24,1);
-  const capOn=c=>{if(!c||!c.m||c.snowCap)return;const m=new THREE.Mesh(capG,snowMat2);m.position.y=0.49;m.receiveShadow=true;c.m.add(m);c.snowCap=m;};
+  const capG=new THREE.SphereGeometry(1,20,6,0,TAU,0,Math.PI/2);   // a soft square pillow
+  {const P=capG.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),r=Math.hypot(x,z)||1,a=Math.abs(x/r),b=Math.abs(z/r),k=0.5/Math.pow(Math.max(1e-6,a**5+b**5),0.2),e=Math.sqrt(r);
+    P.setXYZ(i,x/r*e*r**0.35*k*(1+0.03*Math.sin(x*9+z*5)),Math.pow(P.getY(i),0.6)*0.13+0.015*Math.sin(x*4+1)*Math.sin(z*5),z/r*e*r**0.35*k*(1+0.03*Math.sin(z*8)));}capG.computeVertexNormals();}
+  const capOn=c=>{if(!c||!c.m||c.snowCap)return;const m=new THREE.Mesh(capG,snowMat2);m.position.y=0.5;m.receiveShadow=true;c.m.add(m);c.snowCap=m;};
   {const _sc=spawnCrate;spawnCrate=function(){const c=_sc.apply(this,arguments);capOn(c);return c;};}
   for(const c of crates)capOn(c);
 
