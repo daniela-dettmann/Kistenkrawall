@@ -577,18 +577,19 @@ async function main() {
   check(await page.evaluate(() => {
     // a figure's shadow sits right in every single picture: move it, draw once, look into the shadow map at the old and the new place
     const u = units.find(q => q !== player && q.team === 0 && q.bot.g.visible && !isVeh(q)) || player, g = u.bot.g, p0 = g.position.clone();
-    const depth = (x, y, z) => { const v = new THREE.Vector4(x, y, z, 1).applyMatrix4(sun.shadow.matrix), rt = sun.shadow.map, n = rt.width, q = new Uint8Array(4); renderer.readRenderTargetPixels(rt, Math.round(v.x * n), Math.round(v.y * n), 1, 1, q); return q[0] / 255 / 16777216 + q[1] / 255 / 65536 + q[2] / 255 / 256 + q[3] / 255; };
-    let good = 0, tried = 0; const full = SHADOW.full, cyc = SHADOW.cycles;
+    const depth = (x, y, z) => { const v = new THREE.Vector4(x, y, z, 1).applyMatrix4(sun.shadow.matrix), rt = sun.shadow.map, n = rt.width, q = new Uint8Array(4); renderer.readRenderTargetPixels(rt, Math.round(v.x * n), Math.round(v.y * n), 1, 1, q); return q[0] / 255 / 16777216 + q[1] / 255 / 65536 + q[2] / 255 / 256 + q[3] / 255 - v.z; };   // above 0: open to the sun, below: something casts a shadow here
+    let good = 0, tried = 0; const full = SHADOW.full;
     for (let i = 0; i < 24; i++) {
       const x = player.x + Math.cos(i * 2.4) * 3, z = player.z + 4 + Math.sin(i * 2.4) * 2, y = hgt(x, z) + 0.9;
       g.position.set(0, -60, 0); g.updateMatrixWorld(true); gfxRender(); const off = depth(x, y, z);
       g.position.set(x, hgt(x, z), z); g.updateMatrixWorld(true); gfxRender(); const on = depth(x, y, z);
-      if (off < 0.05) continue; tried++; if (Math.abs(on - off) > 1e-4) good++;
+      if (off < 0.01) continue;   // somebody else already stands in the light there
+      tried++; if (on < 0) good++;
     }
     g.position.copy(p0);
-    if (good !== tried || tried < 12) console.log('Schatten: ' + good + '/' + tried + ', ganz neu ' + (SHADOW.full - full) + ', Runden ' + (SHADOW.cycles - cyc));
-    return SHADOW.on && tried >= 12 && good === tried && SHADOW.full === full;
-  }), 'Schatten: die Schatten der Figuren sitzen in jedem Bild an der richtigen Stelle, Stehendes wird nicht jedes Mal neu gezeichnet');
+    const all = SHADOW.on && tried >= 12 && good === tried && SHADOW.full === full;
+    return all || 'getroffen ' + good + ' von ' + tried + ', ganz neu ' + (SHADOW.full - full);
+  }).then(r => r === true || (console.log('  ' + r), false)), 'Schatten: die Schatten der Figuren sitzen in jedem Bild an der richtigen Stelle, Stehendes wird nicht jedes Mal neu gezeichnet');
   check(await page.evaluate(() => {
     // everything was prepared behind the loading screen: explosion, vehicles, dusk and night need no new shader
     const n = new Set(renderer.info.programs.map(p => p.id)), fx = DN.fixed, all = [];
