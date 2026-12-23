@@ -276,3 +276,9 @@ table.stack{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nu
 .ldname{font-family:var(--display);font-size:24px;letter-spacing:.04em;margin:8px 0 0}
 #loadText{margin:0;font-size:15px;opacity:.85}
 @media (prefers-reduced-motion:reduce){.ldcrate{animation:none}}
+#tapStart{border:0;border-radius:999px;padding:13px 26px;font:inherit;font-weight:700;font-size:17px;color:#1b1206;background:linear-gradient(180deg,#ffb35a,#ff8a1f);animation:tapstart 1.5s ease-in-out infinite}
+#tapStart[hidden]{display:none}
+.tap #loading{cursor:pointer}
+.tap .ldcrate{animation:none}
+@keyframes tapstart{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){#tapStart{animation:none}}

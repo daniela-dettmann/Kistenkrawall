@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 </head>
 <body>
-<div id="loading" role="status"><div class="ldbox"><i class="ldcrate" aria-hidden="true"></i><p class="ldname">Kistenkrawall</p><p id="loadText">Das Spiel wird vorbereitet …</p></div></div>
+<div id="loading" role="status"><div class="ldbox"><i class="ldcrate" aria-hidden="true"></i><p class="ldname">Kistenkrawall</p><p id="loadText">Das Spiel wird vorbereitet …</p><button id="tapStart" hidden>Tippe zum Starten</button></div></div>
 <script>
 /* Loading screen: stands from the first moment and before every map change, until warm.js has prepared everything. */
 document.documentElement.classList.add('loading');
@@ -30,7 +30,7 @@ window.kkLoading=function(text){
   document.documentElement.classList.toggle('loading',text!==null);
   if(text)document.getElementById('loadText').textContent=text;
 };
-window.addEventListener('load',function(){setTimeout(function(){window.kkWait=false;window.kkLoading(null);},20000);});   /* never stay stuck behind it */
+window.addEventListener('load',function(){setTimeout(function(){if(!window.kkReady){window.kkWait=false;window.kkLoading(null);}},20000);});   /* never stay stuck behind it */
 </script>
 
 <div id="netOverlay" hidden>

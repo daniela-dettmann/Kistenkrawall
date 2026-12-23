@@ -128,7 +128,8 @@ const BGM=(()=>{
   function make(){
     el=new Audio();el.loop=true;el.muted=true;el.preload='auto';el.setAttribute('playsinline','');
     el.addEventListener('play',()=>{if('mediaSession' in navigator)navigator.mediaSession.playbackState='playing';});
-    el.addEventListener('pause',()=>{if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused';});
+    el.addEventListener('timeupdate',()=>{if(away&&away.t!==null&&Math.abs(el.currentTime-away.pos)>0.05){away.pos=el.currentTime;away.moved=performance.now();}});
+    el.addEventListener('pause',()=>{if(away&&away.t!==null)away.stop=true;if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused';});
   }
   // inside a tap: start the element once (silently), so that iOS lets it play later without a tap.
   // Only touchend, click and keydown count as a tap for iOS; pointerdown on a touch screen does not. Before #55 the
@@ -138,10 +139,13 @@ const BGM=(()=>{
     lastTap=performance.now();
     if(unlocked||unlocking||!on)return;
     if(!el)make();
-    unlocking=true;el.src=silentUrl();
+    // Not muted: a muted element may always play, so iOS would not refuse a touch that does not count (the end of a swipe or
+    // of a push on the stick). The game then took itself for unlocked and iOS stopped the music on going to the background.
+    // The file is silent, so nothing is heard.
+    unlocking=true;el.muted=false;el.src=silentUrl();
     // only a refusal counts; an abort because the real music was loaded right after is fine
     el.play().then(()=>{unlocked=true;},e=>{if(!(e&&e.name==='NotAllowedError'))unlocked=true;})
-      .finally(()=>{unlocking=false;info();sync();});
+      .finally(()=>{unlocking=false;el.muted=front;info();sync();});
     load();
   }
   window.addEventListener('pointerdown',()=>{lastTap=performance.now();},{capture:true,passive:true});
@@ -158,10 +162,24 @@ const BGM=(()=>{
   }
   document.addEventListener('visibilitychange',()=>{
     front=!document.hidden;
+    if(front)back();else leave();
     if(!el||!unlocked)return;
-    if(!front&&on&&soundOn){sync();el.muted=false;if(el.paused)el.play().catch(()=>{});}
+    if(!front&&on&&soundOn){sync();el.muted=false;if(el.paused)el.play().catch(e=>{if(away)away.err=e&&e.name;});if(away&&cur)away.t=away.pos=el.currentTime;}
     else{el.muted=true;sync();}
   });
+  // what happened the last time the app was left, as one sentence under the switch (kept for the next start)
+  let away=null,last='';try{last=localStorage.getItem('kk-bgm-last')||'';}catch(e){}
+  function leave(){away=on&&soundOn&&level()>0&&wantedMusic()?{at:performance.now(),t:null,pos:null,moved:0,stop:false,err:'',why:!unlocked?'der Ton war noch nicht freigegeben':!files[wanted()[0]]?'das Stück „'+(NAMES[wanted()[0]]||'')+'“ war noch nicht vorbereitet':''}:null;}
+  function back(){
+    const a=away;away=null;if(!a||performance.now()-a.at<1500)return;   // too short to tell
+    // The piece loops, so the place alone proves nothing: after a whole round it is the same again. What counts is that it
+    // was still moving shortly before the return; only if the page itself slept meanwhile, the place has to do.
+    const live=a.t!==null&&!a.stop&&el&&!el.paused;let ran=live&&performance.now()-a.moved<3000;
+    if(live&&!ran&&!a.moved){ran=Math.abs(el.currentTime-a.t)>0.3;
+      if(!ran){const d=el.duration,r=(performance.now()-a.at)/1000%d;if(!(d>0)||Math.min(r,d-r)<0.8)return;}}   // cannot tell
+    last=ran?'Zuletzt im Hintergrund: Musik lief weiter.':'Zuletzt im Hintergrund: still, '+(a.why||(a.err?'das iPhone hat den Start abgelehnt ('+a.err+')':'die Musik wurde angehalten'))+'.';
+    try{localStorage.setItem('kk-bgm-last',last);}catch(e){}info();
+  }
   // leaving the page (map change, update): let go of the sound file first
   window.addEventListener('pagehide',()=>{if(el){try{el.pause();el.removeAttribute('src');el.load();}catch(e){}cur=null;}});
   setInterval(()=>{sync();work();info();},1000);
@@ -177,6 +195,7 @@ const BGM=(()=>{
       else if(ready.length&&ready.length===wanted().length)t='Bereit: '+ready.join(', ');
       else t=(ready.length?'Bereit: '+ready.join(', ')+'. ':'')+'Der Rest wird vorbereitet, sobald du kurz nichts tippst (nicht im Kampf).';
     }
+    if(t&&last)t+=' '+last;
     i.hidden=!t;if(i.textContent!==t)i.textContent=t;
   }
   function syncUI(){const b=document.querySelector('#bgmToggle');if(b){b.setAttribute('aria-checked',on?'true':'false');b.disabled=!soundOn;}info();}

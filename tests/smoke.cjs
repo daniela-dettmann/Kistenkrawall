@@ -73,7 +73,9 @@ async function main() {
   setVersion('aaa111');
   const server = await serve();
   const base = 'http://127.0.0.1:' + server.address().port + '/';
-  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // sound without a tap, so that „Tippe zum Starten“ does not stand in front of every page; that screen has its own
+  // test below („Tippe zum Starten“) in a browser that is as strict as the iPhone
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
   await ctx.addInitScript(() => {
     window.__osc = 0;
@@ -154,12 +156,15 @@ async function main() {
   }
   const clickHidden = (p, sel) => p.evaluate(sel => document.querySelector(sel).click(), sel);
   // streets with standing water (Stadt, Flughafen, Weihnachtsmarkt): the puddles mirror the scene, rain fills them
-  const streetChecks = async (page, name) => check(await page.evaluate(() => {
+  const streetChecks = async (page, name) => { const r = await page.evaluate(() => {
     const keep = updateMood, cam = updateCamera, pose = (c, l) => { updateCamera = () => { camera.position.set(...c); camera.lookAt(...l); camera.updateMatrixWorld(); }; updateCamera(); };
     updateMood = () => {};
     // a puddle in the open, seen at a flat angle
-    let P = null; for (let x = -30; x <= 30 && !P; x += 1.5) for (let z = -30; z <= 30 && !P; z += 1.5) if (STREET.water(x, z) && STREET.water(x + 0.7, z) && STREET.water(x, z + 0.7) && STREET.water(x - 0.7, z - 0.7) && urbanFree(x, z, 1.5) && urbanFree(x, z + 5, 1)) P = [x, z];
-    if (!P) { updateMood = keep; updateCamera = cam; return false; }
+    // the hollows are random with every load; on the market, mostly under snow, there may be no big one in the open: then let the water rise as in rain
+    const cov = STREET.cover.value; let P = null;
+    for (let c = cov; c <= 0.41 && !P; c += 0.03) { STREET.cover.value = c; for (let x = -30; x <= 30 && !P; x += 1.5) for (let z = -30; z <= 30 && !P; z += 1.5) if (STREET.water(x, z) && STREET.water(x + 0.7, z) && STREET.water(x, z + 0.7) && STREET.water(x - 0.7, z - 0.7) && urbanFree(x, z, 1.5) && urbanFree(x, z + 5, 1)) P = [x, z]; }
+    const cover = +STREET.cover.value.toFixed(2);
+    if (!P) { STREET.cover.value = cov; updateMood = keep; updateCamera = cam; return { ok: false, P }; }
     pose([P[0], 1.9, P[1] + 5], [P[0], 0.3, P[1]]);
     const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
     const shot = () => { const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
@@ -168,11 +173,11 @@ async function main() {
     let diff = 0; if (a) for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 18) diff++;
     const ground = scene.children.find(o => o.material === STREET.mat), hidden = !ground.layers.test(new THREE.Layers()) && ground.layers.test(camera.layers);
     const m = GFX.mode; GFX.mode = 'schnell'; const f = MIRROR.frames; gfxRender(); gfxRender(); const low = MIRROR.frames === f; GFX.mode = m;
-    updateMood = keep; updateCamera = cam;
+    updateMood = keep; updateCamera = cam; STREET.cover.value = cov;
     // rain raises the water
     const c0 = STREET.cover.value, wet = WX.wet; WX.wet = 1; updateMood(0.001); const more = STREET.cover.value > c0 + 0.1 && STREET.film.value > 0.9; WX.wet = wet; updateMood(0.001);
-    return !!a && diff > w * h * 0.004 && hidden && low && more && calls < 500 && gl.getError() === 0;
-  }), name + ': Pfützen spiegeln die Umgebung, bei Regen steigt das Wasser, auf „Niedrig“ ohne Spiegelbild');
+    return { ok: !!a && diff > w * h * 0.004 && hidden && low && more && calls < 500 && gl.getError() === 0, P, cover, seen: !!a, diff: +(diff / (w * h)).toFixed(4), hidden, low, more, calls };
+  }); check(r.ok, name + ': Pfützen spiegeln die Umgebung, bei Regen steigt das Wasser, auf „Niedrig“ ohne Spiegelbild (' + JSON.stringify(r) + ')'); };
 
   if (part(1)) {   // Spiel
   console.log('Spiel');
@@ -1009,6 +1014,63 @@ async function main() {
   check(await page.evaluate(() => MAP === 'insel'), 'Außerhalb der Saison ohne Spielstand: zurück auf der Insel');
   await page.evaluate(() => localStorage.setItem('kk-map', 'insel'));
   }
+  if (part(4)) {   // Tippe zum Starten
+  console.log('Tippe zum Starten');
+  // the main page must not keep drawing meanwhile: without a graphics card both share the processor, and on GitHub the
+  // start screen then took more than 90 s
+  await page.evaluate(() => { window.kkWait = true; });
+  const strict = await browser.newContext({ viewport: { width: 640, height: 360 } });
+  try {
+    const p = await strict.newPage(); p.setDefaultTimeout(process.env.CI ? 90000 : 60000);
+    p.on('pageerror', e => errors.push('Startbild: ' + e.message));
+    // like the iPhone (Chrome keeps the permission when the page reloads, iOS does not): in every new page sound is
+    // refused until a real click; a muted sound file may always play
+    await p.addInitScript(() => {
+      try { localStorage.setItem('kk-bgm', '1'); } catch (e) {}
+      let real = false; window.addEventListener('click', e => { if (e.isTrusted) real = true; }, true);
+      const C = window.AudioContext, play = HTMLMediaElement.prototype.play;
+      window.AudioContext = class extends C {
+        constructor(...a) { super(...a); this.free = real; if (!real) super.suspend(); }
+        get state() { return this.free ? super.state : 'suspended'; }
+        resume() { if (!real) return Promise.reject(new DOMException('no tap', 'NotAllowedError')); this.free = true; return super.resume(); }
+      };
+      window.__tries = [];
+      HTMLMediaElement.prototype.play = function () { window.__tries.push(this.muted ? 'stumm' : 'hörbar'); return real || this.muted ? play.call(this) : Promise.reject(new DOMException('no tap', 'NotAllowedError')); };
+    });
+    await p.goto(base + '?normal&karte=insel');
+    await p.waitForSelector('#tapStart', { state: 'visible' });
+    // a touch that does not count as a tap must not be taken for one: neither the start screen nor the sound file react
+    const early = await p.evaluate(async () => { window.dispatchEvent(new Event('touchend')); await new Promise(f => setTimeout(f, 300)); return [BGM.unlocked, state, document.documentElement.classList.contains('tap'), !AC || AC.state !== 'running', window.__tries.join('+'), window.kkWait === true]; });
+    // asked with a muted file, iOS would say yes to anything (that was the bug)
+    check(!early[0] && early[1] === 'menu' && early[2] && early[3] && early[4] === 'hörbar' && early[5] && !await p.isVisible('#playBtn'), 'Ladebild endet mit „Tippe zum Starten“, dahinter wird nichts gezeichnet, eine Berührung ohne echten Tipp gibt den Ton nicht frei (' + early.join() + ')');
+    await p.mouse.click(320, 60);
+    await p.waitForSelector('#playBtn', { state: 'visible' });
+    check(await p.waitForFunction(() => AC && AC.state === 'running' && BGM.unlocked && music && /^menu/.test(music.playing || ''), null, { timeout: 15000 }).then(() => true, () => false), 'ein Tipp irgendwohin: Menü da, Titelmusik läuft, Musik im Hintergrund freigegeben');
+    await p.goto(base + '?normal'); await p.waitForSelector('#tapStart', { state: 'visible' }); await p.click('#tapStart', { force: true });
+    await p.waitForSelector('#playBtn', { state: 'visible' }); await p.click('#playBtn', { force: true }); await p.click('#mapSeg [data-m="gebirge"]', { force: true });
+    await Promise.all([p.waitForNavigation(), p.click('#startBtn', { force: true })]);
+    await p.waitForSelector('#tapStart', { state: 'visible' });
+    const held = await p.evaluate(() => state === 'menu' && MAP === 'gebirge');
+    await p.click('#tapStart', { force: true });
+    check(held && await p.waitForFunction(() => state === 'play' && AC && AC.state === 'running' && music && /^ruhe/.test(music.playing || ''), null, { timeout: 15000 }).then(() => true, () => false), 'andere Karte: die Runde wartet auf den Tipp und beginnt dann gleich mit Musik');
+    const said = await p.evaluate(async () => {   // the sentence in the settings after the app was in the background
+      const w = BGM.wanted()[0]; BGM.allowInTests = false; await BGM.prepare(w, 12); BGM.sync();   // long enough not to be back at the start when the app returns
+      const t0 = performance.now(); while (!(BGM.el.duration > 5 && BGM.el.currentTime > 0.2) && performance.now() - t0 < 20000) await new Promise(f => setTimeout(f, 50));   // a busy machine takes a while to load it
+      const began = Math.round(performance.now() - t0) + ' ms bis zum Spielbeginn';
+      const go = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+      go(true); await new Promise(f => setTimeout(f, 1900)); go(false); const good = localStorage.getItem('kk-bgm-last');
+      BGM.el.play().catch(() => {}); go(true); await new Promise(f => setTimeout(f, 1600)); BGM.el.pause(); await new Promise(f => setTimeout(f, 100)); go(false); return [good, localStorage.getItem('kk-bgm-last'), began]; });
+    const round = await p.evaluate(async () => {   // back at the same place after a whole round of the loop / really standing still
+      const go = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+      const el = BGM.el, W = t => new Promise(f => setTimeout(f, t)), out = []; let pos = 1;
+      if (el.paused) await el.play(); await W(200);
+      Object.defineProperty(el, 'currentTime', { get: () => pos, configurable: true });
+      for (const steps of [[2, 1], [1, 1]]) { localStorage.setItem('kk-bgm-last', 'x'); pos = 1; go(true); for (const x of steps) { await W(800); pos = x; el.dispatchEvent(new Event('timeupdate')); } go(false); out.push(localStorage.getItem('kk-bgm-last')); await W(100); }
+      delete el.currentTime; return out; });
+    check(/lief weiter/.test(round[0]) && /still, /.test(round[1]), 'eine volle Runde des Stücks gilt als weitergelaufen, Stillstand nicht (' + round.join(' / ') + ')');
+    check(/lief weiter/.test(said[0]) && /still, /.test(said[1]), 'Einstellungen sagen, ob die Musik im Hintergrund weiterlief (' + said.join(' / ') + ')');
+  } finally { await strict.close(); await page.evaluate(() => { window.kkWait = false; }); }
+  }
   if (part(4)) {   // Petrols Anführer
   console.log('Petrols Anführer');
   await page.goto(base + '?normal&karte=insel');
@@ -1128,7 +1190,7 @@ async function main() {
     // three pages share one browser and only one is in front: Chrome slows the others' timers down to about once a
     // minute after a few minutes in the background, and PeerJS sends through timers. A real player's page is in front.
     const mpBrowser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
-      '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling'] });
+      '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling'] });
     // Loading is slow here: the pages already open keep rendering in software and share one graphics process with
     // the page being loaded. Measured: 6 s for the first page, 31 s for the second, 126 s for the third.
     const mkPage = async (name, extra) => { const c = await mpBrowser.newContext({ viewport: { width: 640, height: 360 } }); const p = await c.newPage(); p.setDefaultTimeout(60000);
