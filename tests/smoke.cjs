@@ -1013,6 +1013,9 @@ async function main() {
   }
   if (part(4)) {   // Tippe zum Starten
   console.log('Tippe zum Starten');
+  // the main page must not keep drawing meanwhile: without a graphics card both share the processor, and on GitHub the
+  // start screen then took more than 90 s
+  await page.evaluate(() => { window.kkWait = true; });
   const strict = await browser.newContext({ viewport: { width: 640, height: 360 } });
   try {
     const p = await strict.newPage(); p.setDefaultTimeout(process.env.CI ? 90000 : 60000);
@@ -1034,9 +1037,9 @@ async function main() {
     await p.goto(base + '?normal&karte=insel');
     await p.waitForSelector('#tapStart', { state: 'visible' });
     // a touch that does not count as a tap must not be taken for one: neither the start screen nor the sound file react
-    const early = await p.evaluate(async () => { window.dispatchEvent(new Event('touchend')); await new Promise(f => setTimeout(f, 300)); return [BGM.unlocked, state, document.documentElement.classList.contains('tap'), !AC || AC.state !== 'running', window.__tries.join('+')]; });
+    const early = await p.evaluate(async () => { window.dispatchEvent(new Event('touchend')); await new Promise(f => setTimeout(f, 300)); return [BGM.unlocked, state, document.documentElement.classList.contains('tap'), !AC || AC.state !== 'running', window.__tries.join('+'), window.kkWait === true]; });
     // asked with a muted file, iOS would say yes to anything (that was the bug)
-    check(!early[0] && early[1] === 'menu' && early[2] && early[3] && early[4] === 'hörbar' && !await p.isVisible('#playBtn'), 'Ladebild endet mit „Tippe zum Starten“, eine Berührung ohne echten Tipp gibt den Ton nicht frei (' + early.join() + ')');
+    check(!early[0] && early[1] === 'menu' && early[2] && early[3] && early[4] === 'hörbar' && early[5] && !await p.isVisible('#playBtn'), 'Ladebild endet mit „Tippe zum Starten“, dahinter wird nichts gezeichnet, eine Berührung ohne echten Tipp gibt den Ton nicht frei (' + early.join() + ')');
     await p.mouse.click(320, 60);
     await p.waitForSelector('#playBtn', { state: 'visible' });
     check(await p.waitForFunction(() => AC && AC.state === 'running' && BGM.unlocked && music && /^menu/.test(music.playing || ''), null, { timeout: 15000 }).then(() => true, () => false), 'ein Tipp irgendwohin: Menü da, Titelmusik läuft, Musik im Hintergrund freigegeben');
@@ -1063,7 +1066,7 @@ async function main() {
       delete el.currentTime; return out; });
     check(/lief weiter/.test(round[0]) && /still, /.test(round[1]), 'eine volle Runde des Stücks gilt als weitergelaufen, Stillstand nicht (' + round.join(' / ') + ')');
     check(/lief weiter/.test(said[0]) && /still, /.test(said[1]), 'Einstellungen sagen, ob die Musik im Hintergrund weiterlief (' + said.join(' / ') + ')');
-  } finally { await strict.close(); }
+  } finally { await strict.close(); await page.evaluate(() => { window.kkWait = false; }); }
   }
   if (part(4)) {   // Petrols Anführer
   console.log('Petrols Anführer');

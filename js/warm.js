@@ -68,9 +68,10 @@ const WARM={done:false,ms:0,keep:[]};
     });
   }
   function gate(on){
+    window.kkWait=true;   // nothing to see behind the screen: do not draw until the tap
     const box=document.querySelector('#loading'),b=document.querySelector('#tapStart');
     document.querySelector('#loadText').hidden=true;b.hidden=false;document.documentElement.classList.add('tap');b.focus({preventScroll:true});
-    const tap=()=>{box.removeEventListener('click',tap);document.documentElement.classList.remove('tap');b.hidden=true;document.querySelector('#loadText').hidden=false;on();};
+    const tap=()=>{window.kkWait=false;box.removeEventListener('click',tap);document.documentElement.classList.remove('tap');b.hidden=true;document.querySelector('#loadText').hidden=false;on();};
     box.addEventListener('click',tap);   // a click, not pointerdown: only a completed tap counts on the iPhone (Enter and Space click the button)
   }
   requestAnimationFrame(()=>setTimeout(ready,0));   // the loading screen is on the glass before the heavy work begins
