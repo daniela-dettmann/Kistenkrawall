@@ -73,9 +73,9 @@ if(STREET.on)(function(){
     a=mix(a,${SNOWC}*(0.93+0.07*n3.b),clamp(sn,0.0,1.0));low=(1.0-gr)*(1.0-smoothstep(0.25,0.6,sn));fk=low;`:''}`
   :`
     // market: old cobblestones, dark with damp; the dusting of snow comes from the ground colours (world.js)
-    vec4 cb=texture2D(uCob,p*0.5);float sw=smoothstep(0.66,0.84,vColor.b);
+    vec4 cb=texture2D(uCob,p*0.5);float sw=smoothstep(0.64,0.86,vColor.b+(n3.b-0.5)*0.20+(n2.g-0.5)*0.10);
     a=mix(vec3(0.60,0.55,0.49),vec3(0.50,0.50,0.50),cb.b)*(0.30+0.85*cb.r)*(0.72+0.4*vColor.r);
-    a=mix(a,${SNOWC}*0.96,clamp(sw*(1.25-0.75*(1.0-cb.g)),0.0,1.0));cobK=1.0-0.75*sw;low=1.0-smoothstep(0.1,0.45,sw);fk=1.0-0.8*sw;`;
+    a=mix(a,vec3(0.86,0.89,0.95)*(0.90+0.16*n3.r),smoothstep(0.05,0.75,sw*1.35-0.38*cb.r*(1.0-0.6*sw)));cobK=1.0-0.75*sw;low=1.0-smoothstep(0.1,0.45,sw);fk=1.0-0.8*sw;`;
 
   scene.traverse(o=>{
     if(!o.isMesh||!o.material||o.material.map!==TX.ground||!o.geometry.attributes.color)return;

@@ -42,7 +42,7 @@ if(XMAS)(function(){
   const ORN=[0xd42b2b,0xffc93c,0x2f6fd6,0x1f9a4a,0xe8e8f0,0xc23bd4];
   const shiny=c=>new THREE.MeshPhongMaterial({color:c,specular:0xffffff,shininess:110});
   const matte=c=>new THREE.MeshLambertMaterial({color:c});
-  const snowMat=new THREE.MeshLambertMaterial({color:WHITE,emissive:0x1a2230});
+  const snowMat=new THREE.MeshLambertMaterial({color:0xdde5f0,emissive:0x1a2230});
   const add=(parent,geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;};
   function stripeTex(a,b,n){return canvasTex(64,(g,S)=>{g.fillStyle=a;g.fillRect(0,0,S,S);g.fillStyle=b;const w=S/n;for(let i=-n;i<n*2;i+=2){g.beginPath();g.moveTo(i*w,0);g.lineTo(i*w+w,0);g.lineTo(i*w+w+S,S);g.lineTo(i*w+S,S);g.fill();}});}
   const candy=new THREE.MeshPhongMaterial({map:stripeTex('#ffffff','#d42b2b',4),shininess:60,specular:0x666666});
@@ -59,7 +59,7 @@ if(XMAS)(function(){
   if(XSNOW&&!MOUNTAIN){
     MOOD.sun=[new THREE.Color(0xfff6ec),new THREE.Color(0xffd6c2)];
     MOOD.sky=[new THREE.Color(0xdfeaff),new THREE.Color(0xd9d4ee)];
-    MOOD.hor=[new THREE.Color(0xe6edf5),new THREE.Color(0xe9c4b4)];
+    MOOD.hor=[new THREE.Color(0xd3dfec),new THREE.Color(0xe9c4b4)];
     MOOD.top=[new THREE.Color(0x5d8fc9),new THREE.Color(0x56679c)];
     hemi.groundColor.set(0x8ea2c4);
   }
@@ -67,13 +67,16 @@ if(XMAS)(function(){
   scene.traverse(o=>{
     if(!o.isMesh)return;
     if(XSNOW&&!MOUNTAIN&&!MARKET&&o.material&&o.material.map===TX.ground&&o.geometry.attributes.color){   // the market keeps its cobblestones (world.js)
-      const p=o.geometry.attributes.position,col=o.geometry.attributes.color,snow=new THREE.Color(0xffffff),dirt=new THREE.Color(0xa99a86),deep=new THREE.Color(0xf4f8ff),c=new THREE.Color();
+      const p=o.geometry.attributes.position,col=o.geometry.attributes.color,snow=new THREE.Color(0xffffff),dirt=new THREE.Color(0xa7a9ac),deep=new THREE.Color(0xf4f8ff),c=new THREE.Color(),tmpG=new THREE.Color();
       for(let i=0;i<p.count;i++){
-        const x=p.getX(i),z=p.getZ(i),h=p.getY(i);if(h<-1.05)continue;   // keep beach sand under water
+        const x=p.getX(i),z=p.getZ(i),h=p.getY(i);
+        // sand stays free only at the river and the sea; a hollow inland lies just as low but is full of snow
+        const shore=Math.max(smooth((BANK+3.4-Math.abs(z))/1.8),smooth((Math.max(Math.abs(x),Math.abs(z))-49)/3)),sand=shore*smooth((-0.5-h)/0.35);if(h<-1.05&&sand>0.98)continue;
         c.setRGB(col.getX(i),col.getY(i),col.getZ(i));
         // thin snow: the ground shows through as a cool grey green; deep snow: pure white with a touch of blue in the shade
-        const path=pathDist(x,z),sc=snowCover(x,z),k=h<-0.6?0.4:0.62+0.37*sc;
-        c.lerp(snow,k);if(sc>0.75)c.lerp(deep,(sc-0.75)*1.2);if(path<2.0)c.lerp(dirt,(1-path/2)*0.3);
+        const path=pathDist(x,z),sc=snowCover(x,z),k=(0.80+0.19*sc)*(1-sand)+(h<-1.05?0:0.4)*sand;
+        {const g=(c.r+c.g+c.b)/3;c.lerp(tmpG.setRGB(g*0.98,g*0.99,g*1.02),0.94*(1-sand));}   // under a thin layer everything looks grey, not green or sandy
+        c.lerp(snow,k);if(sc>0.75)c.lerp(deep,(sc-0.75)*1.2);if(path<2.0)c.lerp(dirt,(1-path/2)*0.38);   // trodden snow: greyer, not sandy
         col.setXYZ(i,c.r,c.g,c.b);
       }
       col.needsUpdate=true;
@@ -81,8 +84,13 @@ if(XMAS)(function(){
     if(!VOLCANO&&o.material&&o.position.y===-1.65&&o.material.transparent){o.material.color.set(0x4f9fc9);}
   });
   // grass: frosted where the snow is deep, still green where it is thin (and shorter in deep snow, it is half buried)
-  scene.traverse(o=>{if(o.isInstancedMesh&&o.count>2000){const c=new THREE.Color(),m=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.decompose(P,Q,S);const sc=snowCover(P.x,P.z);o.getColorAt(i,c);c.lerp(new THREE.Color(0xeef4fa),0.55+0.4*sc);o.setColorAt(i,c);S.y*=1-0.45*sc;m.compose(P,Q,S);o.setMatrixAt(i,m);}o.instanceColor.needsUpdate=true;o.instanceMatrix.needsUpdate=true;}
-    else if(o.isInstancedMesh&&o.count>200&&o.count<=2000&&o.geometry.type==='IcosahedronGeometry'){const c=new THREE.Color();for(let i=0;i<o.count;i++)o.setColorAt(i,c.set(ORN[i%ORN.length]));o.instanceColor.needsUpdate=true;}});
+  scene.traverse(o=>{if(o.isInstancedMesh&&o.count>2000){const c=new THREE.Color(),m=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();let keep=0;for(let i=0,n=o.count;i<n;i++){o.getMatrixAt(i,m);m.decompose(P,Q,S);const sc=snowCover(P.x,P.z);o.getColorAt(i,c);
+      // only where the snow is thin do tufts still stick out, dry and dark; elsewhere it covers them
+      const hs=Math.sin(P.x*127.1+P.z*311.7)*43758.5453;if(hs-Math.floor(hs)>0.62-0.85*sc)continue;
+      c.lerp(new THREE.Color(0x8a7650),0.7).multiplyScalar(0.78);o.setColorAt(keep,c);S.multiplyScalar(0.85);S.y*=1-0.35*sc;m.compose(P,Q,S);o.setMatrixAt(keep++,m);}o.count=keep;o.instanceColor.needsUpdate=true;o.instanceMatrix.needsUpdate=true;}
+    else if(o.isInstancedMesh&&o.count>200&&o.count<=2000&&o.geometry.type==='IcosahedronGeometry'){const c=new THREE.Color();for(let i=0;i<o.count;i++)o.setColorAt(i,c.set(ORN[i%ORN.length]));o.instanceColor.needsUpdate=true;
+      // these were the summer flowers: a few lost baubles lying in the snow, not hundreds hovering above it
+      o.count=Math.min(o.count,45);const m=new THREE.Matrix4();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.elements[13]-=0.19;o.setMatrixAt(i,m);}o.instanceMatrix.needsUpdate=true;}});
   bagMat.color.set(0xf2f6ff);bagMat.emissive=new THREE.Color(0x141c26);
   rockMat.color.set(0xc9ccd2);
 

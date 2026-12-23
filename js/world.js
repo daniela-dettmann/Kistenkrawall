@@ -65,9 +65,12 @@ function urbanColor(x,z){
     const k=Math.sin(x*2.7+Math.sin(z*1.9)*1.3)*Math.sin(z*2.3-Math.sin(x*1.7));
     const c=stone.clone().lerp(dark,0.5+0.3*k);
     const r=Math.hypot(x,z);if(r>3&&r<12.8)c.lerp(ring,0.3+0.15*Math.sin(Math.atan2(z,x)*24));   // a ring of lighter paving round the tree
-    let sn=smooth((Math.max(Math.abs(x),Math.abs(z))-47)/5);
-    for(const b of URB.boxes){const d=Math.max(b.x0-x,x-b.x1,b.z0-z,z-b.z1);if(d<2)sn=Math.max(sn,0.8*smooth((1.5-d)/1.3));}
-    sn=Math.max(sn,0.45*smooth(Math.sin(x*0.37+z*0.21)*Math.cos(z*0.29-x*0.13)-0.2));
+    // snow lies over the whole square: thin where people walk (round the tree, down the middle), so the stones show, deep at the edge, the stalls and the tree
+    let sn=0.50+0.58*smooth((NAT.noise3(x*0.13+5,1.7,z*0.13)-0.28)/0.42);
+    if(r>4.5&&r<12.5)sn-=0.20;else if(Math.abs(x)<2.4)sn-=0.16*smooth((2.4-Math.abs(x))/1.2);
+    if(r<5)sn=Math.max(sn,0.95*smooth((5-r)/1.2));
+    sn=Math.max(sn,smooth((Math.max(Math.abs(x),Math.abs(z))-43)/6));
+    for(const b of URB.boxes){const d=Math.max(b.x0-x,x-b.x1,b.z0-z,z-b.z1);if(d<2.6)sn=Math.max(sn,smooth((2.6-d)/1.6));}
     return c.lerp(snow,clamp(sn,0,1));
   }
   if(DESERT){   // warm sand, wind ripples, packed paths, stone slabs round the pyramid, green at the oases

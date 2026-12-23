@@ -115,6 +115,9 @@ const DN={
     sky.material.uniforms.sunDir.value.copy(SUN_OFF).normalize();
     const dim=1-s*(W.storm?0.6:0.32)*(kind==='dunst'?0.5:1);   // a storm darkens sky and light noticeably
     sun.color.lerp(D_SUN,dusk*0.75).lerp(N_SUN,night);sun.intensity=sun.intensity*(day+night*0.34)*dim+W.flash*1.4;
+    // snow throws back nearly all light: by day everything came out equally white, without any shape. Less sky light and a
+    // little less sun bring back slopes, drifts and blue shadows; at night nothing changes.
+    if(MOUNTAIN||XSNOW){sun.intensity*=1-0.13*day;hemi.intensity*=1-0.27*day;if(SNOW.light)SNOW.light(day);}
     hemi.color.lerp(N_HEMI,night*0.85);hemi.intensity=hemi.intensity*(day+night*(VOLCANO?0.8:0.6))*dim+W.flash*0.9;
     /* sky and haze */
     tmp.copy(scene.fog.color).lerp(D_HOR,dusk*0.6).lerp(N_HOR,night);

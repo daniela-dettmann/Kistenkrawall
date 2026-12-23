@@ -391,6 +391,16 @@ function updateCamera(dt){
     if(best){pickRing.visible=true;pickRing.position.set(best.x,hgt(best.x,best.z)+0.06,best.z);pickRing.rotation.z=gameT*2;pickRing.scale.setScalar(1+Math.sin(gameT*8)*0.08);}
   }
 }
+// speech bubbles never hide behind the panels: pushed below the bar at the top, kept inside the screen and beside the map and the camera button
+let hudTop=0,hudTopT=-1e9,hudL=null,hudR=null;
+function placeSay(t,x,y,w){
+  if(performance.now()-hudTopT>800){hudTopT=performance.now();hudTop=0;const box=q=>{const e=$(q),b=e&&e.getClientRects().length?e.getBoundingClientRect():null;return b&&b.height>0?b:null;};
+    for(const q of ['#top','#status']){const b=box(q);if(b)hudTop=Math.max(hudTop,b.bottom);}hudL=box('#toggles');hudR=box('#mm');}
+  const b=t.say.offsetHeight||28,half=(t.say.offsetWidth||120)/2+8,dy=Math.max(0,hudTop+6+b+14-y),top=y+dy-14-b;
+  let l=half,r=w-half;if(hudL&&top<hudL.bottom)l+=hudL.right;if(hudR&&top<hudR.bottom)r-=w-hudR.left;if(r<l){l=half;r=Math.max(half,w-half);}
+  const dx=clamp(x,l,r)-x;
+  t.say.style.transform=`translate(calc(-50% + ${dx.toFixed(1)}px),${dy.toFixed(1)}px)`;t.say.classList.toggle('off',dy>0||Math.abs(dx)>half-16);
+}
 const pickRing=new THREE.Mesh(new THREE.RingGeometry(0.78,0.95,4),M.pick);pickRing.rotation.x=-Math.PI/2;pickRing.visible=false;scene.add(pickRing);
 function updateTags(){
   const w=innerWidth,h=innerHeight;
@@ -400,6 +410,7 @@ function updateTags(){
     if(v3.z>1||Math.abs(v3.x)>1.2||Math.abs(v3.y)>1.2||state==='menu'){t.el.style.display='none';continue;}
     t.el.style.display='';
     t.el.style.transform=`translate(${((v3.x*.5+.5)*w).toFixed(1)}px,${((-v3.y*.5+.5)*h).toFixed(1)}px)`;
+    if(!t.say.hidden)placeSay(t,(v3.x*.5+.5)*w,(-v3.y*.5+.5)*h,w);
     const show=u.hp<u.maxHp||u===player||isVeh(u),pct=u.hp/u.maxHp*100;
     t.hpb.hidden=!show;if(show){t.fill.style.width=pct+'%';t.fill.style.background=u.team?'#3ee0d1':(pct<35?'#ff5a4f':'#7ddc5a');}
   }

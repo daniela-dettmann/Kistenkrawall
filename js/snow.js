@@ -9,7 +9,7 @@
      wird leicht gebremst (auf 82 %), und es staubt.
    - Schneehauben auf Kisten, Felsen und Sandsäcken. Leichter Schneestaub an den Füßen beim Laufen. */
 'use strict';
-const SNOW={on:MOUNTAIN||XSNOW,drifts:[],stamps:0,slow:0.82};
+const SNOW={on:MOUNTAIN||XSNOW,drifts:[],stamps:0,slow:0.82,day:{value:1}};
 // settings › Grafik › „Spuren im Schnee“ (also the ash prints on the volcano, look.js)
 SNOW.trails=(function(){try{return localStorage.getItem('kk-trails')!=='0';}catch(e){return true;}})();
 if(SNOW.on)(function(){
@@ -63,15 +63,17 @@ if(SNOW.on)(function(){
   scene.traverse(o=>{
     if(!o.isMesh||!o.material||o.material.map!==TX.ground||!o.geometry.attributes.color)return;
     gfxChain(o.material,sh=>{
-      Object.assign(sh.uniforms,U);
-      sh.fragmentShader='uniform sampler2D uTrail;uniform float uTrailH;uniform float uTrailPx;\n'+sh.fragmentShader
+      Object.assign(sh.uniforms,U);sh.uniforms.uSnowDay=SNOW.day;
+      sh.fragmentShader='uniform sampler2D uTrail;uniform float uTrailH;uniform float uTrailPx;uniform float uSnowDay;\n'+sh.fragmentShader
         .replace('#include <map_fragment>',`#include <map_fragment>
           vec2 kkTU=vKkG.xz/(2.0*uTrailH)+0.5;
           float kkT=texture2D(uTrail,kkTU).r;
           float kkTb=(texture2D(uTrail,kkTU+vec2(uTrailPx*2.5,0.0)).r+texture2D(uTrail,kkTU-vec2(uTrailPx*2.5,0.0)).r
                      +texture2D(uTrail,kkTU+vec2(0.0,uTrailPx*2.5)).r+texture2D(uTrail,kkTU-vec2(0.0,uTrailPx*2.5)).r)*0.25;
-          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.66,0.73,0.85),clamp(kkT*1.6,0.0,1.0)*0.9);
-          diffuseColor.rgb+=vec3(0.14,0.14,0.15)*clamp((kkTb-kkT)*2.0,0.0,1.0);`)
+          ${MARKET?'':`{float w1=sin(vKkG.x*0.55+sin(vKkG.z*0.31)*1.7)*sin(vKkG.z*0.47-sin(vKkG.x*0.23)*1.9),w2=sin(vKkG.x*2.1+vKkG.z*0.9+w1*2.0);   // wind-packed and fresh snow
+            diffuseColor.rgb*=mix(vec3(1.0),vec3(0.835,0.865,0.915),uSnowDay)*(1.0+0.035*w1+0.018*w2);}`}
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.66,0.73,0.85),clamp(kkT*1.6,0.0,1.0)*0.9${MARKET?'*smoothstep(0.45,0.75,vColor.b)':''});
+          diffuseColor.rgb+=vec3(0.14,0.14,0.15)*clamp((kkTb-kkT)*2.0,0.0,1.0)${MARKET?'*smoothstep(0.45,0.75,vColor.b)':''};`)
         .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
           {float kkX=texture2D(uTrail,kkTU+vec2(uTrailPx,0.0)).r-texture2D(uTrail,kkTU-vec2(uTrailPx,0.0)).r;
            float kkZ=texture2D(uTrail,kkTU+vec2(0.0,uTrailPx)).r-texture2D(uTrail,kkTU-vec2(0.0,uTrailPx)).r;
@@ -83,7 +85,7 @@ if(SNOW.on)(function(){
   // a soft hump instead of a half sphere: it meets the ground flat, so there is no hard white rim that reads as a disc
   const domeG=new THREE.LatheGeometry([...Array(9)].map((_,i)=>{const r=1-i/8;return new THREE.Vector2(Math.max(r,0.0001),(1-r*r)*(1-r*r));}),18);
   domeG.computeVertexNormals();
-  const snowMat2=new THREE.MeshPhongMaterial({color:new THREE.Color(snowCol).multiplyScalar(0.93),map:TX.ground,specular:0x111111,shininess:8});
+  const snowMat2=new THREE.MeshPhongMaterial({color:new THREE.Color(snowCol).multiply(new THREE.Color(...(MARKET?[0.86,0.885,0.93]:[0.755,0.775,0.815]))),map:TX.ground,specular:0x111111,shininess:8});
   const domes=[],add=(x,y,z,sx,sy,sz,ry,drift)=>{domes.push({x,y,z,sx,sy,sz,ry});if(drift)SNOW.drifts.push({x,z,r:Math.max(sx,sz)*0.85});};
   const ok=(x,z)=>Math.abs(x)<LIM&&Math.abs(z)<LIM&&hgtRaw(x,z)>-0.6&&urbanFree(x,z,2)&&!onBridge(x,z)&&!onPlatform(x,z)&&pathDist(x,z)>1.6&&!pads.some(p=>Math.hypot(p.x-x,p.z-z)<2.6);
   for(const b of obstacles){
@@ -113,10 +115,18 @@ if(SNOW.on)(function(){
     if(around-h>0.22&&ok(x,z)&&BASES.every(B=>Math.hypot(B.x-x,B.z-z)>10)&&obstacles.every(o=>Math.hypot(o.x-x,o.z-z)>o.r+1.5)){
       const r=1.6+((x*7+z*13)%7+7)%7*0.12;add(x,h-0.06,z,r,0.36,r*0.8,(x+z)*0.3,true);hollow++;}
   }
+  if(MARKET){
+    // shovelled aside on the square: heaps at the corners of the stalls, round the lamp posts, along the fence and under the tree. Only to look at, they slow nobody down.
+    domes.length=0;SNOW.drifts.length=0;let k=0;const j=n=>{const s=Math.sin(++k*12.9898+n*78.233)*43758.5453;return s-Math.floor(s);},heap=(x,z,r,h)=>domes.push({x,y:hgt(x,z)-0.04,z,sx:r*(0.85+0.4*j(1)),sy:h*(0.8+0.5*j(2)),sz:r*(0.7+0.4*j(3)),ry:j(4)*3});
+    for(const b of URB.boxes){if(b.k==='tree')continue;for(const [x,z] of [[b.x0,b.z0],[b.x1,b.z0],[b.x0,b.z1],[b.x1,b.z1]])if(j(5)<0.8)heap(x+(j(6)-0.5)*0.5,z+(j(7)-0.5)*0.5,0.95,0.42);}
+    for(const q of URB.posts||[])heap(q.x,q.z,0.7,0.2);
+    for(let i=0;i<12;i++){const a=i/12*TAU;heap(Math.cos(a)*3.5,Math.sin(a)*3.5,1.0,0.2);}
+    for(let t=-48;t<=48;t+=5.3)for(const s of [-1,1]){heap(t+j(8)*2,s*(LIM+0.7),2.2,0.5);heap(s*(LIM+0.7),t+j(9)*2,1.7,0.5);}
+  }
   const dm=new THREE.InstancedMesh(domeG,snowMat2,domes.length),dd=new THREE.Object3D();
   domes.forEach((d,i)=>{dd.position.set(d.x,d.y,d.z);dd.rotation.set(0,d.ry,0);dd.scale.set(d.sx,d.sy,d.sz);dd.updateMatrix();dm.setMatrixAt(i,dd.matrix);});
   dm.receiveShadow=true;dm.castShadow=false;scene.add(dm);SNOW.domes=dm;
-  if(MARKET){dm.visible=false;SNOW.drifts.length=0;}   // the market square is swept: no snow mounds on the cobblestones
+  {const D=snowMat2.color.clone(),N=new THREE.Color(snowCol).multiplyScalar(0.93);SNOW.light=d=>{SNOW.day.value=d;if(!MARKET)snowMat2.color.copy(N).lerp(D,d);};}   // the darker tone only by day, at night snow stays as bright as it was
   // crates: a snow cap, only on the top layer of a stack
   const capG=new THREE.SphereGeometry(1,20,6,0,TAU,0,Math.PI/2);   // a soft square pillow
   {const P=capG.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),r=Math.hypot(x,z)||1,a=Math.abs(x/r),b=Math.abs(z/r),k=0.5/Math.pow(Math.max(1e-6,a**5+b**5),0.2),e=Math.sqrt(r);

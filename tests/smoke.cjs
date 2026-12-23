@@ -419,6 +419,26 @@ async function main() {
   check(await page.evaluate(() => crates.length > 0 && crates.every(c => c.bow)), 'Kisten mit Geschenkschleife');
   check(await page.evaluate(() => { const v = []; for (let x = -40; x <= 40; x += 4) for (let z = -40; z <= 40; z += 4) v.push(snowCover(x, z)); return SNOW.deep > 8 && v.some(a => a < 0.2) && v.some(a => a > 0.8); }),
     'Schnee liegt ungleich: dünne Stellen und tiefe Schneefelder mit Verwehungen');
+  check(await page.evaluate(() => {
+    // by day snow keeps some tone instead of burning out, at night its light and colour stay as they were; tufts and baubles are few; hollows inland hold snow, not sand
+    const f = DN.fixed, p = DN.phase, at = q => { DN.fixed = q; DN.phase = q; for (let i = 0; i < 4; i++) updateMood(0.05); return [SNOW.day.value, SNOW.domes.material.color.r]; };
+    const n = at(0), d = at(0.5); DN.fixed = f; DN.phase = p; updateMood(0.05);
+    const grass = scene.children.find(o => o.name === 'kkGrass'), balls = scene.children.find(o => o.name === 'kkFlowers');
+    const g = scene.children.find(o => o.material && o.material.map === TX.ground && o.geometry.attributes.color && o.geometry.attributes.position.count > 9000), P = g.geometry.attributes.position, C = g.geometry.attributes.color;
+    let sandy = 0, low = 0; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); if (P.getY(i) > -0.8 || Math.abs(z) < 11 || Math.max(Math.abs(x), Math.abs(z)) > 44) continue; low++; if (C.getX(i) - C.getZ(i) > 0.06) sandy++; }
+    const ok = d[0] === 1 && n[0] < 0.05 && n[1] > d[1] + 0.1 && grass.count > 300 && grass.count < 3500 && balls.count <= 45 && low > 20 && sandy === 0;
+    if (!ok) console.log('Schnee am Tag: ' + JSON.stringify({ n, d, grass: grass.count, balls: balls.count, low, sandy }));
+    return ok;
+  }), 'Schnee am Tag nicht überstrahlt und nachts wie bisher, wenige Grasbüschel und Kugeln, kein Sand in Senken');
+  check(await page.evaluate(() => {
+    // a speech bubble above a robot at the upper edge of the picture is pushed below the bar, one at the side stays inside the screen
+    const t = makeTag(), bar = document.querySelector('#top').getBoundingClientRect().bottom, mm = document.querySelector('#mm').getBoundingClientRect(), r = [];
+    t.say.textContent = 'Nicht schütteln, da ist Glas drin!'; t.say.hidden = false;
+    for (const [x, y] of [[innerWidth / 2, 20], [6, innerHeight / 2], [innerWidth - 6, innerHeight / 2], [innerWidth - 60, mm.top + 40], [innerWidth / 2, innerHeight * 0.6]]) {
+      t.el.style.transform = `translate(${x}px,${y}px)`; placeSay(t, x, y, innerWidth); const b = t.say.getBoundingClientRect(); r.push(b.top >= bar && b.left >= 0 && b.right <= innerWidth + 1 && (b.right <= mm.left || b.top >= mm.bottom || b.bottom <= mm.top)); }
+    const plain = !t.say.classList.contains('off'); t.el.remove(); if (!r.every(Boolean) || !plain) console.log('Sprechblase: ' + JSON.stringify({ r, plain }));
+    return r.every(Boolean) && plain;
+  }), 'Sprechblasen bleiben unter der Leiste oben und ganz im Bild');
   await page.evaluate(() => { const t = spawnUnit(0, player.x + 3, player.z, 'fahrzeug', 'tank'); pause(true); });
   await page.click('#attackNowBtn', { force: true });
   await page.waitForTimeout(400);
@@ -909,7 +929,7 @@ async function main() {
     return L.count > 300 && !bad.length && URB.strings.length >= 20 && !loose.length && URB.stringLights.count > 200 && URB.posts.length === 8 && !!URB.halo && !!URB.garland;
   }), 'Weihnachtsmarkt: keine Lichterkette hängt frei in der Luft (Spirale auf den Zweigen, Ketten an Buden, Baumspitze und Laternen)');
   check(await page.evaluate(() => {
-    // the look after dusk: lanterns, stall interiors and windows glow, the halos appear; the round starts at dusk; cobblestones, no snow mounds
+    // the look after dusk: lanterns, stall interiors and windows glow, the halos appear; the round starts at dusk; snow heaps to look at, they slow nobody down
     // updateMood runs the market before the day/night step, so step first, then let the market read the new light
     DN.fixed = 0.42; DN.phase = 0.42; for (let i = 0; i < 4; i++) { DN.step(0.05); updateMood(0.05); } const dayOp = URB.halo.material.opacity;
     DN.fixed = 0.9; DN.phase = 0.9; for (let i = 0; i < 4; i++) { DN.step(0.05); updateMood(0.05); } const nightOp = URB.halo.material.opacity;
@@ -917,8 +937,12 @@ async function main() {
     DN.fixed = null; const tod = DN.tod, gt = gameT; DN.tod = 'tag'; gameT = 200; for (let i = 0; i < 80; i++) DN.step(0.1);
     const evening = Math.abs(DN.phase - DN.EVENING) < 0.01 && DN.night > 0.3 && document.querySelector('#todSeg [data-t="tag"]').disabled;
     DN.tod = tod; gameT = gt;
-    return dayOp < 0.05 && nightOp > 0.6 && evening && !SNOW.domes.visible && !SNOW.drifts.length;
-  }), 'Weihnachtsmarkt: immer Abend (Tageszeit nicht wählbar), Laternen und Fenster leuchten, Kopfsteinpflaster ohne Schneehügel');
+    // snow over most of the square, but stones show in places
+    const g = scene.children.find(o => o.material && o.material.map === TX.ground && o.geometry.attributes.color && o.geometry.attributes.position.count > 9000), P = g.geometry.attributes.position, C = g.geometry.attributes.color;
+    let all = 0, white = 0, bare = 0; for (let i = 0; i < P.count; i++) if (Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < 42) { all++; const b = C.getZ(i); if (b > 0.7) white++; if (b < 0.62) bare++; }
+    if (!(white / all > 0.5 && bare / all > 0.01)) console.log('Schneedecke: ' + (white / all).toFixed(2) + ' / ' + (bare / all).toFixed(2));
+    return white / all > 0.5 && bare / all > 0.01 && dayOp < 0.05 && nightOp > 0.6 && evening && SNOW.domes.visible && SNOW.domes.count > 60 && !SNOW.drifts.length;
+  }), 'Weihnachtsmarkt: immer Abend (Tageszeit nicht wählbar), Laternen und Fenster leuchten, Schneedecke mit durchscheinendem Pflaster, Schneehaufen bremsen nicht');
   await page.evaluate(() => pause(true));
   // outside the season: no map card, a saved round on the market is still played to the end (with a hint), a new game goes to the island
   await page.goto(base + '?normal&karte=insel');
