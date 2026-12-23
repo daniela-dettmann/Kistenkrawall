@@ -1,10 +1,11 @@
-/* Kistenkrawall: Wasser (Insel, Vulkan-Meer, Weihnachtsedition). Ein Shader auf dem vorhandenen Wassermaterial,
-   kein zweites Bild für Spiegelungen.
+/* Kistenkrawall: Wasser (Insel, Dschungel, Vulkan-Meer, Weihnachtsedition). Ein Shader auf dem vorhandenen
+   Wassermaterial; auf „Hoch“ spiegelt sich darin die Umgebung (Bild aus mirror.js), auf „Niedrig“ nur die Himmelsfarbe.
    - Tiefenfarbe: tief dunkelblau, flach türkis. Grundlage ist eine Karte, die beim Laden einmal berechnet wird:
      Rot = Abstand zur Küste (bis 16 Einheiten), Grün = Wassertiefe.
    - Uferschaum: weißer, wabernder Rand, wo der Abstand gegen null geht, dazu eine zweite, schwächere Linie, die pulsiert.
    - Wellen: zwei gegeneinander laufende, gekachelte Normalen-Texturen.
-   - Himmelsspiegelung (Fresnel) und Sonnenglitzern folgen Himmelsfarbe und Sonnenstand der Tageszeit.
+   - Spiegelung nach Blickwinkel (Fresnel): flach gesehen spiegelt das Wasser, von oben sieht man hinein
+   - Himmelsspiegelung und Sonnenglitzern folgen Himmelsfarbe und Sonnenstand der Tageszeit.
    - Spritzer: Tropfen und Schaumring, wenn etwas ins Wasser fällt.
    Auf „Grafik: Niedrig“ ohne Glitzern und ohne zweite Schaumlinie. */
 'use strict';
@@ -44,44 +45,56 @@ const WATER={q:{value:1},dist:null};
   const xm=typeof XMAS!=='undefined'&&XMAS;
   const U={
     uDist:{value:distTex},uNrm:{value:nrmTex},
-    uDeep:{value:new THREE.Color(JUNGLE?0x14302a:VOLCANO?0x0a2234:xm?0x123f66:0x0d3a66)},
-    uShallow:{value:new THREE.Color(JUNGLE?0x3f6e4c:VOLCANO?0x24606a:xm?0x5cc4d2:0x34c2b8)},
+    uDeep:{value:new THREE.Color(JUNGLE?0x1a2a1c:VOLCANO?0x0a1c28:xm?0x0f2f42:0x0e3442)},
+    uShallow:{value:new THREE.Color(JUNGLE?0x566a44:VOLCANO?0x2c5258:xm?0x5a8f98:0x4a8a80)},
     uSkyHor:sky.material.uniforms.hor,uSkyTop:sky.material.uniforms.top,uSunDir:sky.material.uniforms.sunDir,
-    uDay:typeof LOOK!=='undefined'?LOOK.day:{value:1},uQ:WATER.q
+    uDay:typeof LOOK!=='undefined'?LOOK.day:{value:1},uQ:WATER.q,
+    uMirOn:MIRROR.on,uMir:MIRROR.tex,uMirM:MIRROR.mat
   };
   wm.specular.set(0x3a3a3a);wm.shininess=60;
   gfxChain(wm,sh=>{
     Object.assign(sh.uniforms,U);sh.uniforms.uTime=timeU;
-    sh.vertexShader='varying vec2 vKkW;\n'+sh.vertexShader.replace('#include <project_vertex>','vKkW=(modelMatrix*vec4(transformed,1.0)).xz;\n#include <project_vertex>');
-    sh.fragmentShader=`uniform sampler2D uDist;uniform sampler2D uNrm;uniform vec3 uDeep;uniform vec3 uShallow;uniform vec3 uSkyHor;uniform vec3 uSkyTop;uniform vec3 uSunDir;uniform float uDay;uniform float uQ;uniform float uTime;varying vec2 vKkW;\n`+sh.fragmentShader
+    sh.vertexShader='varying vec2 vKkW;uniform mat4 uMirM;varying vec4 vKkM;\n'+sh.vertexShader.replace('#include <project_vertex>','vKkW=(modelMatrix*vec4(transformed,1.0)).xz;vKkM=uMirM*vec4(vKkW.x,-1.65,vKkW.y,1.0);\n#include <project_vertex>');
+    sh.fragmentShader=`uniform sampler2D uDist;uniform sampler2D uNrm;uniform vec3 uDeep;uniform vec3 uShallow;uniform vec3 uSkyHor;uniform vec3 uSkyTop;uniform vec3 uSunDir;uniform float uDay;uniform float uQ;uniform float uTime;uniform float uMirOn;uniform sampler2D uMir;varying vec4 vKkM;varying vec2 vKkW;vec2 kkP;\n`+sh.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec2 kkU=vKkW/172.0+0.5;
         vec4 kkT=(kkU.x<0.0||kkU.x>1.0||kkU.y<0.0||kkU.y>1.0)?vec4(1.0,1.0,0.0,1.0):texture2D(uDist,kkU);
         float kkDist=kkT.r*16.0,kkDepth=kkT.g*3.2;
         float kkDeepF=clamp(smoothstep(0.3,7.0,kkDist)*0.6+smoothstep(0.15,2.2,kkDepth)*0.4,0.0,1.0);
         diffuseColor.rgb=mix(uShallow,uDeep,kkDeepF);
-        diffuseColor.a=mix(0.72,0.94,kkDeepF);`)
+        diffuseColor.a=mix(0.45,0.96,smoothstep(0.0,0.55,kkDeepF));`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         {vec2 kkA=texture2D(uNrm,vKkW*0.09+vec2(uTime*0.020,uTime*0.013)).xy*2.0-1.0;
          vec2 kkB=texture2D(uNrm,vKkW*0.13+vec2(-uTime*0.017,uTime*0.022)).xy*2.0-1.0;
-         vec2 kkP=(kkA+kkB)*0.32;
+         vec2 kkC=texture2D(uNrm,vKkW*0.031+vec2(uTime*0.006,-uTime*0.008)).xy*2.0-1.0;   // slow, long swell
+         float kkFar=1.0-0.75*smoothstep(12.0,90.0,length(vViewPosition));   // ripples smaller than a pixel only flicker
+         kkP=((kkA+kkB)*0.20+kkC*0.16)*kkFar;
          normal=normalize((viewMatrix*vec4(normalize(vec3(-kkP.x,1.0,-kkP.y)),0.0)).xyz);}`)
       .replace('#include <tonemapping_fragment>',`
         {vec3 kkV=normalize(vViewPosition);
-         float kkF=pow(1.0-clamp(dot(normal,kkV),0.0,1.0),3.0);
-         gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uSkyHor,uSkyTop,0.35),kkF*0.6);
+         float kkF=clamp(0.10+0.90*pow(1.0-clamp(dot(normal,kkV),0.0,1.0),2.6),0.0,1.0);
+         vec3 kkSky=mix(uSkyHor,uSkyTop,0.45);
+         if(uMirOn>0.5){vec2 kkUv=vKkM.xy/vKkM.w+vec2(kkP.x*0.09,kkP.y*0.16+0.004);
+           vec3 kkR=texture2D(uMir,kkUv).rgb;
+           kkR=kkR*0.5+(texture2D(uMir,kkUv+vec2(0.0,0.006)).rgb+texture2D(uMir,kkUv-vec2(0.0,0.006)).rgb)*0.25;   // waves stretch a reflection upwards
+           kkSky=kkR;}
+         gl_FragColor.rgb=mix(gl_FragColor.rgb,kkSky*vec3(0.94,0.97,0.98),kkF*0.92);
+         gl_FragColor.a=max(gl_FragColor.a,kkF);
          vec3 kkS=normalize((viewMatrix*vec4(uSunDir,0.0)).xyz);
          float kkG=pow(max(dot(normal,normalize(kkS+kkV)),0.0),110.0);
          gl_FragColor.rgb+=vec3(1.0,0.93,0.78)*kkG*0.85*uDay*uQ;
          float kkN=texture2D(uNrm,vKkW*0.21+vec2(uTime*0.03,-uTime*0.02)).b;
-         float kkFoam=1.0-smoothstep(0.15,0.85,kkDist+(kkN-0.5)*0.8+sin(uTime*1.4+vKkW.x*0.3+vKkW.y*0.2)*0.08);
+         float kkFoam=1.0-smoothstep(0.05,0.55,kkDist+(kkN-0.5)*1.1+sin(uTime*1.4+vKkW.x*0.3+vKkW.y*0.2)*0.08);
          float kkL2=(1.0-smoothstep(0.0,0.22,abs(kkDist-(1.55+0.25*sin(uTime*0.9))-(kkN-0.5)*0.5)))*(0.45+0.25*sin(uTime*1.7))*uQ;
-         float kkFo=clamp(kkFoam+kkL2*0.6,0.0,1.0);
+         float kkFo=clamp(kkFoam*smoothstep(0.30,0.62,kkN)+kkL2*0.22,0.0,1.0);   // foam breaks up into patches
          gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.95,0.98,1.0)*(0.55+0.45*uDay),kkFo*0.85);
          gl_FragColor.a=max(gl_FragColor.a,kkFo);}
         #include <tonemapping_fragment>`);
   },'water');
-  GFX.water={mat:wm,uniforms:U};
+  GFX.water={mat:wm,uniforms:U};MIRROR.water=true;
+  // not in the mirror: the water itself and everything too small to be recognised there
+  scene.traverse(o=>{if(o.material===wm||(o.isInstancedMesh&&(o.name==='kkGrass'||o.name==='kkFlowers'||o.name==='kkPebbles'||o.geometry.type==='CircleGeometry'||o.geometry.type==='SphereGeometry'))||(o.material&&o.material.transparent&&/^(Ring|Circle)Geometry$/.test(o.geometry.type))||o===GFX.contact||o.isPoints&&o!==DN.lights.stars)MIRROR.hide(o);});
+  for(const b of birds)b.g.traverse(o=>{if(o.isMesh)MIRROR.hide(o);});   // specks high up, three draw calls each
 
   /* Splash: a ring of foam, a few drops that fly up and fall back, a little spray */
   const ringG=new THREE.RingGeometry(0.7,1,24).rotateX(-Math.PI/2),dropG=new THREE.BoxGeometry(0.08,0.08,0.08),dropM=new THREE.MeshBasicMaterial({color:0xf2f8ff});

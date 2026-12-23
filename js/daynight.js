@@ -59,7 +59,7 @@ const DN={
   wGeo.setAttribute('position',new THREE.BufferAttribute(wp,3));
   const wPts=new THREE.Points(wGeo,new THREE.PointsMaterial(KIND==='regen'
     ?{color:0xd6e6f8,size:0.17,transparent:true,opacity:0,depthWrite:false}
-    :{color:0x3a3432,size:0.2,transparent:true,opacity:0,depthWrite:false}));
+    :{map:NAT.dotTex,color:0x3a3432,size:0.22,transparent:true,opacity:0,depthWrite:false}));
   wPts.frustumCulled=false;wPts.visible=false;scene.add(wPts);
   const baseFog={near:scene.fog.near,far:scene.fog.far};
 
@@ -126,6 +126,10 @@ const DN={
     scene.fog.near=baseFog.near*(1-s*fogK);scene.fog.far=baseFog.far*(1-s*fogK*0.75);
     stars.visible=night>0.02;stars.material.opacity=night*(1-s*0.8);
     window.wxWind=1+(kind==='sand'?s*2.4:kind==='schnee'?s*(W.storm?3.4:1.2):s*0.8);   // mountain.js and xmas.js blow their snow harder
+
+    /* clouds: a fair sky by day, closed and dark in bad weather; the sun's colour lights them */
+    {const u=sky.material.uniforms;u.time.value=gameT;u.cover.value=MOON?0:Math.min(0.95,(DESERT?0.38:MOUNTAIN||XSNOW?0.52:JUNGLE?0.54:0.5)+s*0.42);
+     u.cloudLit.value=MOON?0:(1-night*0.86)*(1-s*(W.storm?0.55:0.35))+W.flash*0.5;u.sunCol.value.copy(sun.color);}
 
     /* weather particles */
     wPts.visible=s>0.02&&WN>0&&kind==='asche';

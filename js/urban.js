@@ -134,8 +134,7 @@ if(URBAN)(function(){
       const col=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.35,1.8,10),M.metal);col.position.set(0,1.5,0);scene.add(col);STATIC_ROOTS.push(col);
     }else{
       const tr=new THREE.Group();tr.position.set(0,0.32,0);
-      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,1.2,8),trunkMat);trunk.position.y=0.6;tr.add(trunk);
-      for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(2.4-i*0.5,2.2,10),pineMat[0]);c.position.y=1.8+i*1.4;tr.add(c);}
+      tr.add(NAT.firGroup(7.4,2.5));
       const star=new THREE.Mesh(new THREE.OctahedronGeometry(0.45,0),new THREE.MeshBasicMaterial({color:0xffe27a}));star.position.y=7.6;tr.add(star);
       for(let i=0;i<40;i++){const a=i*2.4,y=1.6+(i%20)/20*5.2,r=2.3-(y-1.6)*0.36;lightPts.push([Math.cos(a)*r,0.32+y,Math.sin(a)*r]);}
       tr.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(tr);
@@ -266,7 +265,6 @@ if(URBAN)(function(){
       for(const s of [-1,1]){const pl=new THREE.Mesh(sizedBox(0.7,CEIL,0.9,1.2),ruinMat);pl.position.set(x+(ry?0:s*(w-0.35)),base+CEIL/2,z+(ry?s*(w-0.35):0));pl.castShadow=true;scene.add(pl);STATIC_ROOTS.push(pl);}
     }
     /* ----- ruins, rocks ----- */
-    const rockMat2=new THREE.MeshPhongMaterial({color:0xb48a5c,flatShading:true,shininess:4});
     for(const b of URB.boxes){
       const w=b.x1-b.x0,d=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,y=hgt(cx,cz);
       if(b.k==='wall'){const m=new THREE.Mesh(sizedBox(w,b.h,d,1.2),ruinMat);m.position.set(cx,y+b.h/2-0.1,cz);m.castShadow=m.receiveShadow=true;scene.add(m);STATIC_ROOTS.push(m);
@@ -276,15 +274,15 @@ if(URBAN)(function(){
         if(X)for(let i=0;i<14;i++){const a=i*0.9,yy=0.4+i*(b.h-0.6)/14;lightPts.push([cx+Math.cos(a)*0.58,y+yy,cz+Math.sin(a)*0.58]);}}
       else if(b.k==='fallen'){for(let i=0;i<3;i++){const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,d/3-0.1,12),ruinMat);seg.rotation.x=Math.PI/2;seg.rotation.z=(i-1)*0.05;
         seg.position.set(cx+(i-1)*0.08,y+0.55,b.z0+d*(i+0.5)/3);seg.castShadow=true;scene.add(seg);STATIC_ROOTS.push(seg);}}
-      else if(b.k==='rock'){for(let i=0;i<3;i++){const s=Math.max(w,d)/3.2,m=new THREE.Mesh(new THREE.DodecahedronGeometry(s*(0.9+i*0.15),0),rockMat2);
+      else if(b.k==='rock'){for(let i=0;i<3;i++){const s=Math.max(w,d)/3.2,m=new THREE.Mesh(NAT.rock(s*(1.0+i*0.15),5,[1.12,0.86,0.60]),NAT.rockMat);
         const t=(i+0.5)/3;m.position.set(w>d?b.x0+w*t:cx,y+s*0.55,w>d?cz:b.z0+d*t);m.scale.set(w>d?1:Math.min(1,w/s/1.8),b.h/s/1.6,w>d?Math.min(1,d/s/1.8):1);m.rotation.y=i*1.3;m.castShadow=m.receiveShadow=true;scene.add(m);STATIC_ROOTS.push(m);}}
     }
     // loose blocks in the sand near the ruins (low, only something to look at)
     for(const s of [1,-1])for(const [x,z,k] of [[39,7,0.7],[47,-3,0.5],[34,-6,0.6],[40,-11,0.45]]){const m=new THREE.Mesh(sizedBox(k*2,k,k*1.4,1.2),ruinMat);m.position.set(s*x,hgt(s*x,s*z)+k/2-0.1,s*z);m.rotation.y=x*0.3;m.castShadow=true;scene.add(m);STATIC_ROOTS.push(m);}
     /* ----- oases: ponds, palms, reeds ----- */
     const waterM=new THREE.MeshPhongMaterial({color:0x3f9fc0,specular:0xfff2d0,shininess:110,transparent:true,opacity:0.9});
-    const trunkM=new THREE.MeshLambertMaterial({color:0x8a6a44}),frondM=new THREE.MeshLambertMaterial({color:0x4f8f3a,side:THREE.DoubleSide});
-    const frondG=new THREE.PlaneGeometry(0.7,2.6,1,3);{const p=frondG.attributes.position;for(let i=0;i<p.count;i++){const yy=p.getY(i)+1.3;p.setZ(i,-0.08*yy*yy);p.setX(i,p.getX(i)*(1-yy/3.2));}frondG.translate(0,1.3,0);frondG.rotateX(-Math.PI/2+0.35);frondG.computeVertexNormals();}
+    const trunkM=texMat(0xa08a68,TX.bark,0.1,{shininess:4}),frondM=NAT.frondMat(0x9ab85e);
+    const frondG=new THREE.PlaneGeometry(1.3,2.8,2,4);{const p=frondG.attributes.position;for(let i=0;i<p.count;i++){const yy=p.getY(i)+1.3;p.setZ(i,-0.11*yy*yy-Math.abs(p.getX(i))*0.35);}frondG.translate(0,1.3,0);frondG.rotateX(-Math.PI/2+0.35);frondG.computeVertexNormals();}
     function palm(x,z,s){
       const g=new THREE.Group(),y=hgt(x,z),lean=srand()*TAU,tilt=0.12+srand()*0.12;g.position.set(x,y-0.05,z);
       let px=0,py=0,pz=0;
@@ -348,12 +346,12 @@ if(URBAN)(function(){
     for(const [x,z,s] of [[-72,-70,22],[76,68,28],[58,-80,16]]){   // far pyramids, beyond reach
       const m=new THREE.Mesh(new THREE.ConeGeometry(s*0.72,s*0.62,4),new THREE.MeshLambertMaterial({color:0xd9bc86,map:stoneTex}));m.rotation.y=Math.PI/4;m.position.set(x,hgt(x,z)+s*0.31-0.3,z);m.receiveShadow=true;scene.add(m);STATIC_ROOTS.push(m);
     }
-    {const shrub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42,0),new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:3}),90),d=new THREE.Object3D(),c=new THREE.Color();let n=0;
+    {const shrub=new THREE.InstancedMesh(NAT.bush(),NAT.bushMat,90),d=new THREE.Object3D(),c=new THREE.Color();let n=0;
      for(let k=0;k<900&&n<90;k++){const x=(srand()*2-1)*50,z=(srand()*2-1)*50;
        if(!urbanFree(x,z,1.5)||inPyramid(x,z,2)||BASES.some(b=>Math.hypot(b.x-x,b.z-z)<10)||obstacles.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1.5)||URB.zones.flat().concat(URB.gold).some(r=>x>r.x0-2&&x<r.x1+2&&z>r.z0-2&&z<r.z1+2))continue;
-       d.position.set(x,hgt(x,z)+0.18,z);d.rotation.set(srand(),srand()*3,srand());const s=0.6+srand()*0.9;d.scale.set(s*1.3,s*0.7,s*1.3);d.updateMatrix();shrub.setMatrixAt(n,d.matrix);
+       d.position.set(x,hgt(x,z)-0.06,z);srand();d.rotation.set(0,srand()*3,0);srand();const s=0.5+srand()*0.6;d.scale.set(s*1.2,s*0.8,s*1.2);d.updateMatrix();shrub.setMatrixAt(n,d.matrix);
        shrub.setColorAt(n,c.setHSL(0.11+srand()*0.06,0.32,0.32+srand()*0.14));n++;}
-     shrub.count=n;shrub.castShadow=true;shrub.receiveShadow=true;scene.add(shrub);}
+     shrub.customDepthMaterial=NAT.bushMat.userData.kkDepth;shrub.count=n;shrub.castShadow=true;shrub.receiveShadow=true;scene.add(shrub);}
     /* ----- a camel caravan walking along the horizon (instead of the seagulls) ----- */
     for(const b of birds)b.g.visible=false;
     const camM=new THREE.MeshLambertMaterial({color:0xb98b55}),camD=new THREE.MeshLambertMaterial({color:0x8a6236});
@@ -427,12 +425,11 @@ if(URBAN)(function(){
       const fr=new THREE.Mesh(new THREE.TorusGeometry(3.5,0.35,8,20,Math.PI),ribM);fr.rotation.y=Math.PI/2;fr.position.set(16,hgt(16,s*36.2),s*36.2);scene.add(fr);STATIC_ROOTS.push(fr);
       const sign=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.6,2.4),new THREE.MeshBasicMaterial({color:0xffc928}));sign.position.set(15.8,hgt(16,s*36.2)+3.2,s*36.2);scene.add(sign);STATIC_ROOTS.push(sign);}
     /* ----- boulders ----- */
-    const rockM=new THREE.MeshPhongMaterial({color:0x8a8884,flatShading:true,shininess:4});
     for(const b of URB.boxes){if(b.k!=='boulder')continue;
-      const w=b.x1-b.x0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,m=new THREE.Mesh(new THREE.DodecahedronGeometry(w*0.62,1),rockM);
+      const w=b.x1-b.x0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,m=new THREE.Mesh(NAT.rock(w*0.68,6,[0.84,0.83,0.81]),NAT.rockMat);
       m.position.set(cx,hgt(cx,cz)+b.h*0.38,cz);m.scale.set(1,b.h/(w*1.1),0.95);m.rotation.y=cx;m.castShadow=m.receiveShadow=true;scene.add(m);STATIC_ROOTS.push(m);}
     // loose stones everywhere (low, only to look at)
-    {const st=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.35,0),rockM,140),d=new THREE.Object3D();let n=0;
+    {const st=new THREE.InstancedMesh(NAT.rock(0.36,3,[0.84,0.83,0.81]),NAT.rockMat,140),d=new THREE.Object3D();let n=0;
      for(let k=0;k<1200&&n<140;k++){const x=(srand()*2-1)*50,z=(srand()*2-1)*50;
        if(!urbanFree(x,z,1.5)||inTube(x,z,1.5)||BASES.some(b=>Math.hypot(b.x-x,b.z-z)<9)||obstacles.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1)||URB.zones.flat().concat(URB.gold).some(r=>x>r.x0-2&&x<r.x1+2&&z>r.z0-2&&z<r.z1+2))continue;
        d.position.set(x,hgt(x,z)+0.1,z);d.rotation.set(srand()*3,srand()*3,srand()*3);d.scale.setScalar(0.4+srand()*1.4);d.updateMatrix();st.setMatrixAt(n++,d.matrix);}

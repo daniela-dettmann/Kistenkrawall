@@ -178,7 +178,7 @@ if(JUNGLE)(function(){
     // a crown of rounded leaf clumps in two layers
     const nC=simple?3:5;
     for(let i=0;i<nC;i++){const a=i/nC*TAU*1.7+srand(),rr=i?(1.3+srand()*1.1)*s:0,cr=(i?1.7:2.5)*s*(0.9+srand()*0.35);
-      const c=new THREE.Mesh(new THREE.IcosahedronGeometry(cr,simple?0:1),i%2?cm:crownM[(crownM.indexOf(cm)+1)%crownM.length]);c.position.set(Math.cos(a)*rr,H+(i?(i%3-1)*0.6:0.5)*s,Math.sin(a)*rr);c.scale.y=0.62;c.rotation.y=srand()*3;g.add(c);}
+      const c=new THREE.Mesh(NAT.clump(cr,simple?14:i?24:34,crownM.indexOf(cm)+(i%2?0:1)),NAT.leafMat);c.position.set(Math.cos(a)*rr,H+(i?(i%3-1)*0.6:0.5)*s,Math.sin(a)*rr);c.rotation.y=srand()*3;g.add(c);}
     if(!simple){
       for(let i=0;i<2;i++){const a=srand()*TAU,b=new THREE.Mesh(new THREE.CylinderGeometry(0.06*s,0.12*s,2.2*s,5),barkM);b.position.set(Math.cos(a)*0.7*s,H*0.82,Math.sin(a)*0.7*s);b.rotation.set(Math.sin(a)*0.9,0,-Math.cos(a)*0.9);g.add(b);}
       const nl=1+Math.floor(srand()*3);
@@ -201,8 +201,8 @@ if(JUNGLE)(function(){
   }
   URB.trees=nt;
   // small palms between the big trees (thin trunks, still something to walk round)
-  {const frondM=new THREE.MeshLambertMaterial({color:0x3f7f34,side:THREE.DoubleSide}),pTrunk=texMat(0x7a6a4a,TX.bark,0.08,{shininess:4});
-   const frondG=new THREE.PlaneGeometry(0.6,2.2,1,3);{const p=frondG.attributes.position;for(let i=0;i<p.count;i++){const yy=p.getY(i)+1.1;p.setZ(i,-0.1*yy*yy);p.setX(i,p.getX(i)*(1-yy/2.7));}frondG.translate(0,1.1,0);frondG.rotateX(-Math.PI/2+0.45);frondG.computeVertexNormals();}
+  {const frondM=NAT.frondMat(0x86b05e),pTrunk=texMat(0x7a6a4a,TX.bark,0.08,{shininess:4});
+   const frondG=new THREE.PlaneGeometry(1.15,2.4,2,4);{const p=frondG.attributes.position;for(let i=0;i<p.count;i++){const yy=p.getY(i)+1.1;p.setZ(i,-0.13*yy*yy-Math.abs(p.getX(i))*0.35);}frondG.translate(0,1.1,0);frondG.rotateX(-Math.PI/2+0.45);frondG.computeVertexNormals();}
    let np=0;
    for(let k=0;k<6000&&np<70;k++){const x=(srand()*2-1)*(LIM-1.5),z=(srand()*2-1)*(LIM-1.5);
      if(!clearOf(x,z,0)||pathDist(x,z)<3.4||riverDepth(x,z)>-2.2||Math.hypot(x,z)<23||!urbanFree(x,z,2)||onJBridge(x,z,3)||placed.some(p=>Math.hypot(p.x-x,p.z-z)<2.6))continue;
@@ -212,13 +212,13 @@ if(JUNGLE)(function(){
      for(let i=0;i<7;i++){const f=new THREE.Mesh(frondG,frondM);f.position.y=H;f.rotation.y=i/7*TAU+srand()*0.4;f.scale.setScalar(s*(0.85+srand()*0.3));g.add(f);}
      add(g);obstacles.push({x,z,r:0.32});np++;}}
   // bushes fill the forest between the trunks (only to look at; the trunks are the obstacles)
-  {const bush=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.85,0),texMat(0xffffff,TX.leaf,0.06,{flatShading:true,shininess:6}),700);bush.name='kkJBush';
+  {const bush=new THREE.InstancedMesh(NAT.bush(),NAT.bushMat,700);bush.name='kkJBush';bush.customDepthMaterial=NAT.bushMat.userData.kkDepth;
    const d=new THREE.Object3D(),c=new THREE.Color();let n=0;
    for(let k=0;k<20000&&n<700;k++){const x=(srand()*2-1)*(LIM+10),z=(srand()*2-1)*(LIM+10);
      if(!clearOf(x,z,-1)||pathDist(x,z)<2.8||riverDepth(x,z)>-1.2||Math.hypot(x,z)<22||!urbanFree(x,z,1.2)||onJBridge(x,z,2))continue;
      if(URB.zones.flat().concat(URB.gold).some(r=>x>r.x0-2.5&&x<r.x1+2.5&&z>r.z0-2.5&&z<r.z1+2.5))continue;
-     d.position.set(x,hgt(x,z)+0.2,z);d.rotation.set(srand(),srand()*3,0);const s=0.7+srand()*1.1;d.scale.set(s*1.3,s*0.8,s*1.2);d.updateMatrix();
-     bush.setMatrixAt(n,d.matrix);bush.setColorAt(n,c.setHSL(0.26+srand()*0.08,0.45,0.2+srand()*0.12));n++;}
+     d.position.set(x,hgt(x,z)-0.08,z);d.rotation.set(srand()*0.2,srand()*3,0);const s=0.8+srand()*1.2;d.scale.set(s*1.3,s*0.8,s*1.2);d.updateMatrix();
+     bush.setMatrixAt(n,d.matrix);bush.setColorAt(n,c.setHSL(0.23+srand()*0.08,0.42,0.33+srand()*0.15));n++;}
    bush.count=n;bush.castShadow=true;bush.receiveShadow=true;scene.add(bush);}
   // beyond the edge of the field: more forest, simpler, nothing to bump into
   for(let k=0;k<4000&&placed.length<nt+130;k++){
@@ -228,10 +228,16 @@ if(JUNGLE)(function(){
     placed.push({x,z});jtree(x,z,1+srand()*0.5,false,true);
   }
   // canopy on the horizon, pre-hazed (no fog of its own), so the forest seems to go on and on
-  {const hz=new THREE.Color(0xd6dfbf),haze=(c,k)=>new THREE.Color(c).lerp(hz,k),geo=new THREE.IcosahedronGeometry(1,1);
-   for(let i=0;i<44;i++){const a=i/44*TAU+srand()*0.1,r=100+srand()*50,k=clamp((r-90)/80,0.3,0.7),s=10+srand()*9;
-     const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:haze(i%2?0x2f5e2c:0x3b6a30,k),fog:false,flatShading:true}));
-     m.scale.set(s*1.4,s*0.55,s);m.position.set(Math.cos(a)*r,-1+s*0.2,Math.sin(a)*r);m.rotation.y=a;m.userData.kkFar=true;scene.add(m);}}
+  {const hz=new THREE.Color(0xd6dfbf),haze=(c,k)=>new THREE.Color(c).lerp(hz,k),geo=new THREE.IcosahedronGeometry(1,5);
+   {const P=geo.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=0.86+0.34*NAT.noise3(x*3+9,y*3+9,z*3+9)+0.14*NAT.noise3(x*9+9,y*9+9,z*9+9);P.setXYZ(i,x*k,y*k,z*k);}geo.computeVertexNormals();}
+   // all hills in one mesh, their hazed colours in the vertices
+   const pos=[],col=[],nor=[],nv=new THREE.Vector3(),P0=geo.attributes.position,q=new THREE.Color();
+   for(let i=0;i<44;i++){const a=i/44*TAU+srand()*0.1,r=100+srand()*50,k=clamp((r-90)/80,0.3,0.7),s=10+srand()*9,c=Math.cos(a),e=Math.sin(a);
+     for(let j=0;j<P0.count;j++){const x=P0.getX(j)*s*1.4,y=P0.getY(j)*s*0.55,z=P0.getZ(j)*s;pos.push(c*r+x*c+z*e,-1+s*0.2+y,e*r-x*e+z*c);
+       nv.set(x/1.96,y/0.3,z).normalize();nor.push(nv.x*c+nv.z*e,nv.y,-nv.x*e+nv.z*c);   // round, not faceted
+       q.copy(haze(i%2?0x2f5e2c:0x3b6a30,k));col.push(q.r,q.g,q.b);}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,fog:false}));m.userData.kkFar=true;scene.add(m);}
 
   /* ---------- undergrowth: ferns and giant leaves (instanced) ---------- */
   {

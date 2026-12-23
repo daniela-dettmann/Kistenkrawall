@@ -71,9 +71,9 @@ function drawMap(){
 }
 
 /* ---------- Atmosphere & life ---------- */
-/* Light mood: warm golden afternoon during the rest phase, a deeper orange evening glow while a wave rolls in */
-const MOOD={hor:[new THREE.Color(0xf2dfbf),new THREE.Color(0xf0b98f)],top:[new THREE.Color(0x4b8fcf),new THREE.Color(0x5874b4)],
-  sun:[new THREE.Color(0xffdcaa),new THREE.Color(0xffad72)],sky:[new THREE.Color(0xfff0d8),new THREE.Color(0xffd3b8)]};
+/* Light mood: a clear day with a pale blue haze during the rest phase, a deeper orange evening glow while a wave rolls in */
+const MOOD={hor:[new THREE.Color(0xd3e0e8),new THREE.Color(0xe6c3a6)],top:[new THREE.Color(0x3a76bb),new THREE.Color(0x5874b4)],
+  sun:[new THREE.Color(0xfff0d6),new THREE.Color(0xffc490)],sky:[new THREE.Color(0xcfe0f2),new THREE.Color(0xdcd0d0)]};
 let mood=0;const moodC=new THREE.Color();
 function updateMood(dt){
   const want=state!=='menu'&&waveT>0&&peaceT<=0?1:0;mood+=(want-mood)*Math.min(1,dt*0.5);
@@ -189,7 +189,7 @@ const motes=(function(){
   const N=140,g=new THREE.BufferGeometry(),p=new Float32Array(N*3);
   for(let i=0;i<N;i++){p[i*3]=(Math.random()*2-1)*14;p[i*3+1]=Math.random()*5;p[i*3+2]=(Math.random()*2-1)*14;}
   g.setAttribute('position',new THREE.BufferAttribute(p,3));
-  const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xfff1c8,size:0.085,transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending}));
+  const m=new THREE.Points(g,new THREE.PointsMaterial({map:NAT.dotTex,color:0xfff1c8,size:0.085,transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending}));
   m.frustumCulled=false;scene.add(m);return m;
 })();
 function updateMotes(dt){

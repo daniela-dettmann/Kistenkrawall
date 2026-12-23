@@ -5,7 +5,7 @@ function puffs(x,y,z,n,color,opts){
   opts=opts||{};
   for(let i=0;i<n;i++){
     if(parts.length>280)return;
-    const m=new THREE.Mesh(G.puff,new THREE.MeshLambertMaterial({color,transparent:true,opacity:opts.op||.9,depthWrite:false}));
+    const m=NAT.smoke(color,opts.op||.9);
     m.position.set(x,y,z);const s=rand(.4,.9)*(opts.size||1);m.scale.setScalar(s);m.rotation.set(rand(0,3),rand(0,3),0);scene.add(m);
     const sp=opts.spread||2;
     parts.push({m,vx:rand(-sp,sp),vy:rand(1,3.5)*(opts.up||1),vz:rand(-sp,sp),life:rand(.5,.9)*(opts.life||1),max:.9*(opts.life||1),grav:2,grow:opts.grow||1,op:opts.op||.9});

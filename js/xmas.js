@@ -91,6 +91,12 @@ if(XMAS)(function(){
   scene.updateMatrixWorld(true);
   scene.traverse(o=>{
     if(!o.isMesh)return;
+    if(o.userData.kkPine){   // the firs of nature.js: baubles on the tips of the branches, a star on top
+      const {H,R,y0}=o.userData.kkPine,n=Math.round(14+R*8);
+      for(let i=0;i<n;i++){const t=Math.pow(i/n,1.25)*0.9,a=i*2.4+srand()*0.4,r=R*Math.pow(1-t,0.82)*0.97;
+        tmp.set(Math.cos(a)*r,y0+(H*0.95-y0)*t-r*0.22,Math.sin(a)*r);o.localToWorld(tmp);balls.push({p:tmp.clone(),c:ORN[Math.floor(srand()*ORN.length)],s:V(1,1,1).multiplyScalar(0.8+srand()*0.5)});}
+      tmp.set(0,H*1.02,0);o.localToWorld(tmp);stars.push({p:tmp.clone(),s:V(1,1,1).multiplyScalar(0.26),ry:srand()*3});
+    }
     if(pineMat.includes(o.material)&&o.geometry.type==='ConeGeometry'){
       const pr=o.geometry.parameters,r=pr.radius,h=pr.height;
       const n=Math.max(4,Math.round(r*5));
@@ -105,13 +111,13 @@ if(XMAS)(function(){
       // a little snow on the branches
       tmp.set(0,-0.18*h,0);o.localToWorld(tmp);caps.push({p:tmp.clone(),s:V(r*0.9,0.12,r*0.9)});
     }
-    if(leafPal.includes(o.material)){
+    if(leafPal.includes(o.material)&&o.geometry.parameters){
       const r=o.geometry.parameters.radius;
       tmp.set(0,r*0.55,0);o.localToWorld(tmp);
       caps.push({p:tmp.clone(),s:V(r*0.86,r*0.34,r*0.86),ry:srand()*3});
     }
   });
-  instanced(new THREE.SphereGeometry(0.11,7,5),new THREE.MeshPhongMaterial({color:0xffffff,specular:0xffffff,shininess:120}),balls);
+  instanced(new THREE.SphereGeometry(0.11,6,4),new THREE.MeshPhongMaterial({color:0xffffff,specular:0xffffff,shininess:120}),balls);
   instanced(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:GOLD}),stars);
   {const capMat=snowMat.clone();capMat.userData.sway=true;instanced(new THREE.IcosahedronGeometry(1,0),capMat,caps);}   // snow on the crowns sways with them (look.js)
 
@@ -290,7 +296,7 @@ if(XMAS)(function(){
   snowGeo=new THREE.BufferGeometry(),sp=new Float32Array(SN*3);
   for(let i=0;i<SN;i++){sp[i*3]=rand(-40,40);sp[i*3+1]=rand(0,30);sp[i*3+2]=rand(-40,40);}
   snowGeo.setAttribute('position',new THREE.BufferAttribute(sp,3));
-  const flakes=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:0.16,transparent:true,opacity:0.85,depthWrite:false}));
+  const flakes=new THREE.Points(snowGeo,new THREE.PointsMaterial({map:NAT.dotTex,color:0xffffff,size:0.17,transparent:true,opacity:0.85,depthWrite:false}));
   flakes.frustumCulled=false;scene.add(flakes);
 
   const floes=[];

@@ -20,9 +20,9 @@ if(VOLCANO)(function(){
     r.addColorStop(0,'rgba(255,190,90,.95)');r.addColorStop(.4,'rgba(255,110,30,.45)');r.addColorStop(1,'rgba(255,80,10,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));
   glow.position.set(0,topY+2.8,0);glow.scale.setScalar(9);scene.add(glow);
-  const smokeG=new THREE.IcosahedronGeometry(1,1),smoke=[];
+  const smoke=[];
   for(let i=0;i<12;i++){
-    const m=new THREE.Mesh(smokeG,new THREE.MeshLambertMaterial({color:0x4a4543,transparent:true,opacity:0.5,depthWrite:false}));
+    const m=NAT.smoke(0x5a5350,0.5,2.6);
     scene.add(m);smoke.push({m,t:i/12});
   }
 

@@ -70,12 +70,12 @@ if(SNOW.on)(function(){
           float kkT=texture2D(uTrail,kkTU).r;
           float kkTb=(texture2D(uTrail,kkTU+vec2(uTrailPx*2.5,0.0)).r+texture2D(uTrail,kkTU-vec2(uTrailPx*2.5,0.0)).r
                      +texture2D(uTrail,kkTU+vec2(0.0,uTrailPx*2.5)).r+texture2D(uTrail,kkTU-vec2(0.0,uTrailPx*2.5)).r)*0.25;
-          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.42,0.52,0.72),clamp(kkT*1.6,0.0,1.0)*0.9);
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.66,0.73,0.85),clamp(kkT*1.6,0.0,1.0)*0.9);
           diffuseColor.rgb+=vec3(0.14,0.14,0.15)*clamp((kkTb-kkT)*2.0,0.0,1.0);`)
         .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
           {float kkX=texture2D(uTrail,kkTU+vec2(uTrailPx,0.0)).r-texture2D(uTrail,kkTU-vec2(uTrailPx,0.0)).r;
            float kkZ=texture2D(uTrail,kkTU+vec2(0.0,uTrailPx)).r-texture2D(uTrail,kkTU-vec2(0.0,uTrailPx)).r;
-           normal=normalize(normal+(viewMatrix*vec4(kkX*4.0,0.0,kkZ*4.0,0.0)).xyz);}`);
+           normal=normalize(normal+(viewMatrix*vec4(kkX*2.4,0.0,kkZ*2.4,0.0)).xyz);}`);
     },'trail');
   });
 
@@ -83,7 +83,7 @@ if(SNOW.on)(function(){
   // a soft hump instead of a half sphere: it meets the ground flat, so there is no hard white rim that reads as a disc
   const domeG=new THREE.LatheGeometry([...Array(9)].map((_,i)=>{const r=1-i/8;return new THREE.Vector2(Math.max(r,0.0001),(1-r*r)*(1-r*r));}),18);
   domeG.computeVertexNormals();
-  const snowMat2=new THREE.MeshPhongMaterial({color:snowCol,map:TX.ground,specular:0x111111,shininess:8});
+  const snowMat2=new THREE.MeshPhongMaterial({color:new THREE.Color(snowCol).multiplyScalar(0.93),map:TX.ground,specular:0x111111,shininess:8});
   const domes=[],add=(x,y,z,sx,sy,sz,ry,drift)=>{domes.push({x,y,z,sx,sy,sz,ry});if(drift)SNOW.drifts.push({x,z,r:Math.max(sx,sz)*0.85});};
   const ok=(x,z)=>Math.abs(x)<LIM&&Math.abs(z)<LIM&&hgtRaw(x,z)>-0.6&&urbanFree(x,z,2)&&!onBridge(x,z)&&!onPlatform(x,z)&&pathDist(x,z)>1.6&&!pads.some(p=>Math.hypot(p.x-x,p.z-z)<2.6);
   for(const b of obstacles){

@@ -12,14 +12,19 @@ if(MOUNTAIN)(function(){
 
   /* Peaks on the horizon, pre-hazed so they fade into the distance */
   const hz=new THREE.Color(0xdfe6ee),haze=(c,k)=>new THREE.Color(c).lerp(hz,k);
-  const peakG=new THREE.ConeGeometry(1,1,7),capG=new THREE.ConeGeometry(1,1,7);
-  for(let i=0;i<26;i++){
-    const a=i/26*TAU+srand()*0.2,r=105+srand()*70,k=clamp((r-95)/90,0.3,0.75),s=18+srand()*22,hgt2=s*(1.1+srand()*0.9);
-    const g=new THREE.Group();g.position.set(Math.cos(a)*r,-2,Math.sin(a)*r);g.rotation.y=srand()*3;
-    const m=new THREE.Mesh(peakG,new THREE.MeshLambertMaterial({color:haze(0x6d7685,k),fog:false}));m.scale.set(s,hgt2,s);m.position.y=hgt2/2;g.add(m);
-    const cap=new THREE.Mesh(capG,new THREE.MeshLambertMaterial({color:haze(0xf6f9fc,k*0.7),fog:false}));cap.scale.set(s*0.42,hgt2*0.42,s*0.42);cap.position.y=hgt2*0.79;g.add(cap);
-    g.userData.kkFar=true;scene.add(g);   // weather.js hides them in thick weather (no fog of their own)
-  }
+  // one mesh for the whole range: ridged rock with snow on top, the haze already in the vertex colours
+  {const pos=[],col=[],ix=[],v=new THREE.Vector3(),q=new THREE.Color(),rk=new THREE.Color(0x6d7685),sn=new THREE.Color(0xf6f9fc),cone=new THREE.ConeGeometry(1,1,40,14,true),base=cone.attributes.position,ci=cone.index.array;
+   for(let i=0;i<26;i++){
+     const a=i/26*TAU+srand()*0.2,r=105+srand()*70,k=clamp((r-95)/90,0.3,0.75),s=18+srand()*22,hgt2=s*(1.1+srand()*0.9),ry=srand()*3,o=i*7.3;
+     for(const n of ci)ix.push(n+i*base.count);
+     for(let j=0;j<base.count;j++){
+       v.fromBufferAttribute(base,j);const h=v.y+0.5,rg=1-Math.abs(NAT.noise3(v.x*3+o,h*2.4,v.z*3)*2-1),f=NAT.noise3(v.x*9+o,h*9,v.z*9),w=1+(rg-0.5)*0.9*Math.min(1,(1-h)*2.2+0.15)+(f-0.5)*0.22;
+       const X=v.x*w*s,Z=v.z*w*s,Y=(h+(rg-0.5)*0.16*(1-h)+(f-0.5)*0.05)*hgt2,c=Math.cos(ry),e=Math.sin(ry);
+       pos.push(Math.cos(a)*r+X*c+Z*e,Y-2,Math.sin(a)*r-X*e+Z*c);
+       q.copy(rk).multiplyScalar(0.75+0.5*f).lerp(sn,smooth((h*1.5+(rg-0.5)*0.9+(f-0.5)*0.7-0.42)*2.4)).lerp(hz,k*0.85);col.push(q.r,q.g,q.b);}
+   }
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
+   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,fog:false}));m.userData.kkFar=true;scene.add(m);}   // weather.js hides it in thick weather (no fog of its own)
 
   /* Eagles circle high above instead of seagulls: bigger, brown, slower, gliding */
   {const brown=new THREE.MeshLambertMaterial({color:0x5a4330,side:THREE.DoubleSide}),pale=new THREE.MeshLambertMaterial({color:0xf2efe6,side:THREE.DoubleSide});
@@ -34,7 +39,7 @@ if(MOUNTAIN)(function(){
   const N=900,geo=new THREE.BufferGeometry(),p=new Float32Array(N*3);
   for(let i=0;i<N;i++){p[i*3]=rand(-36,36);p[i*3+1]=rand(0,26);p[i*3+2]=rand(-36,36);}
   geo.setAttribute('position',new THREE.BufferAttribute(p,3));
-  const drift=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffffff,size:0.14,transparent:true,opacity:0.85,depthWrite:false}));
+  const drift=new THREE.Points(geo,new THREE.PointsMaterial({map:NAT.dotTex,color:0xffffff,size:0.15,transparent:true,opacity:0.85,depthWrite:false}));
   drift.frustumCulled=false;scene.add(drift);
   const clouds=[];scene.traverse(o=>{if(o.userData&&o.userData.cloudLayer)clouds.push(o);});
   let last=performance.now(),t=0;
