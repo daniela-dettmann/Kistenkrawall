@@ -128,6 +128,7 @@ const BGM=(()=>{
   function make(){
     el=new Audio();el.loop=true;el.muted=true;el.preload='auto';el.setAttribute('playsinline','');
     el.addEventListener('play',()=>{if('mediaSession' in navigator)navigator.mediaSession.playbackState='playing';});
+    el.addEventListener('timeupdate',()=>{if(away&&away.t!==null&&Math.abs(el.currentTime-away.pos)>0.05){away.pos=el.currentTime;away.moved=performance.now();}});
     el.addEventListener('pause',()=>{if(away&&away.t!==null)away.stop=true;if('mediaSession' in navigator)navigator.mediaSession.playbackState='paused';});
   }
   // inside a tap: start the element once (silently), so that iOS lets it play later without a tap.
@@ -163,15 +164,19 @@ const BGM=(()=>{
     front=!document.hidden;
     if(front)back();else leave();
     if(!el||!unlocked)return;
-    if(!front&&on&&soundOn){sync();el.muted=false;if(el.paused)el.play().catch(e=>{if(away)away.err=e&&e.name;});if(away&&cur)away.t=el.currentTime;}
+    if(!front&&on&&soundOn){sync();el.muted=false;if(el.paused)el.play().catch(e=>{if(away)away.err=e&&e.name;});if(away&&cur)away.t=away.pos=el.currentTime;}
     else{el.muted=true;sync();}
   });
   // what happened the last time the app was left, as one sentence under the switch (kept for the next start)
   let away=null,last='';try{last=localStorage.getItem('kk-bgm-last')||'';}catch(e){}
-  function leave(){away=on&&soundOn&&level()>0&&wantedMusic()?{at:performance.now(),t:null,stop:false,err:'',why:!unlocked?'der Ton war noch nicht freigegeben':!files[wanted()[0]]?'das Stück „'+(NAMES[wanted()[0]]||'')+'“ war noch nicht vorbereitet':''}:null;}
+  function leave(){away=on&&soundOn&&level()>0&&wantedMusic()?{at:performance.now(),t:null,pos:null,moved:0,stop:false,err:'',why:!unlocked?'der Ton war noch nicht freigegeben':!files[wanted()[0]]?'das Stück „'+(NAMES[wanted()[0]]||'')+'“ war noch nicht vorbereitet':''}:null;}
   function back(){
     const a=away;away=null;if(!a||performance.now()-a.at<1500)return;   // too short to tell
-    const ran=a.t!==null&&!a.stop&&el&&!el.paused&&Math.abs(el.currentTime-a.t)>0.3;
+    // The piece loops, so the place alone proves nothing: after a whole round it is the same again. What counts is that it
+    // was still moving shortly before the return; only if the page itself slept meanwhile, the place has to do.
+    const live=a.t!==null&&!a.stop&&el&&!el.paused;let ran=live&&performance.now()-a.moved<3000;
+    if(live&&!ran&&!a.moved){ran=Math.abs(el.currentTime-a.t)>0.3;
+      if(!ran){const d=el.duration,r=(performance.now()-a.at)/1000%d;if(!(d>0)||Math.min(r,d-r)<0.8)return;}}   // cannot tell
     last=ran?'Zuletzt im Hintergrund: Musik lief weiter.':'Zuletzt im Hintergrund: still, '+(a.why||(a.err?'das iPhone hat den Start abgelehnt ('+a.err+')':'die Musik wurde angehalten'))+'.';
     try{localStorage.setItem('kk-bgm-last',last);}catch(e){}info();
   }

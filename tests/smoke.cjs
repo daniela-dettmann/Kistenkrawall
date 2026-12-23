@@ -1048,10 +1048,18 @@ async function main() {
     await p.click('#tapStart', { force: true });
     check(held && await p.waitForFunction(() => state === 'play' && AC && AC.state === 'running' && music && /^ruhe/.test(music.playing || ''), null, { timeout: 15000 }).then(() => true, () => false), 'andere Karte: die Runde wartet auf den Tipp und beginnt dann gleich mit Musik');
     const said = await p.evaluate(async () => {   // the sentence in the settings after the app was in the background
-      const w = BGM.wanted()[0]; BGM.allowInTests = false; await BGM.prepare(w, 2); BGM.sync(); await new Promise(f => setTimeout(f, 400));
+      const w = BGM.wanted()[0]; BGM.allowInTests = false; await BGM.prepare(w, 12); BGM.sync(); await new Promise(f => setTimeout(f, 400));   // long enough not to be back at the start when the app returns
       const go = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
       go(true); await new Promise(f => setTimeout(f, 1900)); go(false); const good = localStorage.getItem('kk-bgm-last');
       BGM.el.play().catch(() => {}); go(true); await new Promise(f => setTimeout(f, 1600)); BGM.el.pause(); await new Promise(f => setTimeout(f, 100)); go(false); return [good, localStorage.getItem('kk-bgm-last')]; });
+    const round = await p.evaluate(async () => {   // back at the same place after a whole round of the loop / really standing still
+      const go = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+      const el = BGM.el, W = t => new Promise(f => setTimeout(f, t)), out = []; let pos = 1;
+      if (el.paused) await el.play(); await W(200);
+      Object.defineProperty(el, 'currentTime', { get: () => pos, configurable: true });
+      for (const steps of [[2, 1], [1, 1]]) { localStorage.setItem('kk-bgm-last', 'x'); pos = 1; go(true); for (const x of steps) { await W(800); pos = x; el.dispatchEvent(new Event('timeupdate')); } go(false); out.push(localStorage.getItem('kk-bgm-last')); await W(100); }
+      delete el.currentTime; return out; });
+    check(/lief weiter/.test(round[0]) && /still, /.test(round[1]), 'eine volle Runde des Stücks gilt als weitergelaufen, Stillstand nicht (' + round.join(' / ') + ')');
     check(/lief weiter/.test(said[0]) && /still, /.test(said[1]), 'Einstellungen sagen, ob die Musik im Hintergrund weiterlief (' + said.join(' / ') + ')');
   } finally { await strict.close(); }
   }
