@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `4265e12` (PR #58: Realistischere Grafik, Teil 3: Blechlinge, Fahrzeuge, Kisten und Licht bei Nacht)
+Stand: 23. Dezember 2026 · Live-Version auf `main`: `def1173` (PR #59: Schnee nachgebessert, Schneedecke auf dem Weihnachtsmarkt, Insel am Tag nicht mehr überstrahlt)
 
 ## Links
 
