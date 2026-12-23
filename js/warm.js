@@ -49,10 +49,29 @@ const WARM={done:false,ms:0,keep:[]};
     if(WARM.done)return;
     try{WARM.run();}catch(e){console.warn(e);}
     window.kkWait=false;try{gfxRender();}catch(e){console.warn(e);}   // the first real picture is ready before the screen lifts
-    WARM.done=true;WARM.ms=performance.now();
-    kkLoading(null);
+    WARM.done=true;WARM.ms=performance.now();window.kkReady=true;
     let go=false;try{go=sessionStorage.getItem('kk-go')==='1';sessionStorage.removeItem('kk-go');}catch(e){}
-    if(go&&state==='menu')startGame();
+    const on=()=>{kkLoading(null);if(go&&state==='menu')startGame();};
+    // Only where the next thing is the main menu or a new round: a resumed round or the multiplayer screen waits for a tap anyway.
+    const ask=soundOn&&state==='menu'&&(go||!document.querySelector('#panelStart').hidden);
+    if(!ask){on();return;}
+    soundAllowed().then(ok=>{if(ok)on();else gate(on);});
+  }
+  /* The iPhone allows sound only after a real tap, and forgets it with every page load (also when the map changes). So the
+     loading screen ends with „Tippe zum Starten“: that tap switches on the music and the sound file for the background. */
+  function soundAllowed(){   // some browsers allow it straight away; then nobody has to tap
+    return new Promise(done=>{
+      let c=null;const end=ok=>{if(!c)return;const k=c;c=null;try{k.close().catch(()=>{});}catch(e){}done(ok);};
+      try{c=new (window.AudioContext||window.webkitAudioContext)();}catch(e){done(true);return;}
+      if(c.state==='running'){end(true);return;}
+      c.onstatechange=()=>{if(c&&c.state==='running')end(true);};setTimeout(()=>end(!!c&&c.state==='running'),150);
+    });
+  }
+  function gate(on){
+    const box=document.querySelector('#loading'),b=document.querySelector('#tapStart');
+    document.querySelector('#loadText').hidden=true;b.hidden=false;document.documentElement.classList.add('tap');b.focus({preventScroll:true});
+    const tap=()=>{box.removeEventListener('click',tap);document.documentElement.classList.remove('tap');b.hidden=true;document.querySelector('#loadText').hidden=false;on();};
+    box.addEventListener('click',tap);   // a click, not pointerdown: only a completed tap counts on the iPhone (Enter and Space click the button)
   }
   requestAnimationFrame(()=>setTimeout(ready,0));   // the loading screen is on the glass before the heavy work begins
 })();

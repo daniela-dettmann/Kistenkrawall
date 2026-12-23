@@ -73,7 +73,9 @@ async function main() {
   setVersion('aaa111');
   const server = await serve();
   const base = 'http://127.0.0.1:' + server.address().port + '/';
-  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // sound without a tap, so that „Tippe zum Starten“ does not stand in front of every page; that screen has its own
+  // test below („Tippe zum Starten“) in a browser that is as strict as the iPhone
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
   await ctx.addInitScript(() => {
     window.__osc = 0;
@@ -1009,6 +1011,50 @@ async function main() {
   check(await page.evaluate(() => MAP === 'insel'), 'Außerhalb der Saison ohne Spielstand: zurück auf der Insel');
   await page.evaluate(() => localStorage.setItem('kk-map', 'insel'));
   }
+  if (part(4)) {   // Tippe zum Starten
+  console.log('Tippe zum Starten');
+  const strict = await browser.newContext({ viewport: { width: 640, height: 360 } });
+  try {
+    const p = await strict.newPage(); p.setDefaultTimeout(process.env.CI ? 90000 : 60000);
+    p.on('pageerror', e => errors.push('Startbild: ' + e.message));
+    // like the iPhone (Chrome keeps the permission when the page reloads, iOS does not): in every new page sound is
+    // refused until a real click; a muted sound file may always play
+    await p.addInitScript(() => {
+      try { localStorage.setItem('kk-bgm', '1'); } catch (e) {}
+      let real = false; window.addEventListener('click', e => { if (e.isTrusted) real = true; }, true);
+      const C = window.AudioContext, play = HTMLMediaElement.prototype.play;
+      window.AudioContext = class extends C {
+        constructor(...a) { super(...a); this.free = real; if (!real) super.suspend(); }
+        get state() { return this.free ? super.state : 'suspended'; }
+        resume() { if (!real) return Promise.reject(new DOMException('no tap', 'NotAllowedError')); this.free = true; return super.resume(); }
+      };
+      window.__tries = [];
+      HTMLMediaElement.prototype.play = function () { window.__tries.push(this.muted ? 'stumm' : 'hörbar'); return real || this.muted ? play.call(this) : Promise.reject(new DOMException('no tap', 'NotAllowedError')); };
+    });
+    await p.goto(base + '?normal&karte=insel');
+    await p.waitForSelector('#tapStart', { state: 'visible' });
+    // a touch that does not count as a tap must not be taken for one: neither the start screen nor the sound file react
+    const early = await p.evaluate(async () => { window.dispatchEvent(new Event('touchend')); await new Promise(f => setTimeout(f, 300)); return [BGM.unlocked, state, document.documentElement.classList.contains('tap'), !AC || AC.state !== 'running', window.__tries.join('+')]; });
+    // asked with a muted file, iOS would say yes to anything (that was the bug)
+    check(!early[0] && early[1] === 'menu' && early[2] && early[3] && early[4] === 'hörbar' && !await p.isVisible('#playBtn'), 'Ladebild endet mit „Tippe zum Starten“, eine Berührung ohne echten Tipp gibt den Ton nicht frei (' + early.join() + ')');
+    await p.mouse.click(320, 60);
+    await p.waitForSelector('#playBtn', { state: 'visible' });
+    check(await p.waitForFunction(() => AC && AC.state === 'running' && BGM.unlocked && music && /^menu/.test(music.playing || ''), null, { timeout: 15000 }).then(() => true, () => false), 'ein Tipp irgendwohin: Menü da, Titelmusik läuft, Musik im Hintergrund freigegeben');
+    await p.goto(base + '?normal'); await p.waitForSelector('#tapStart', { state: 'visible' }); await p.click('#tapStart', { force: true });
+    await p.waitForSelector('#playBtn', { state: 'visible' }); await p.click('#playBtn', { force: true }); await p.click('#mapSeg [data-m="gebirge"]', { force: true });
+    await Promise.all([p.waitForNavigation(), p.click('#startBtn', { force: true })]);
+    await p.waitForSelector('#tapStart', { state: 'visible' });
+    const held = await p.evaluate(() => state === 'menu' && MAP === 'gebirge');
+    await p.click('#tapStart', { force: true });
+    check(held && await p.waitForFunction(() => state === 'play' && AC && AC.state === 'running' && music && /^ruhe/.test(music.playing || ''), null, { timeout: 15000 }).then(() => true, () => false), 'andere Karte: die Runde wartet auf den Tipp und beginnt dann gleich mit Musik');
+    const said = await p.evaluate(async () => {   // the sentence in the settings after the app was in the background
+      const w = BGM.wanted()[0]; BGM.allowInTests = false; await BGM.prepare(w, 2); BGM.sync(); await new Promise(f => setTimeout(f, 400));
+      const go = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+      go(true); await new Promise(f => setTimeout(f, 1900)); go(false); const good = localStorage.getItem('kk-bgm-last');
+      BGM.el.play().catch(() => {}); go(true); await new Promise(f => setTimeout(f, 1600)); BGM.el.pause(); await new Promise(f => setTimeout(f, 100)); go(false); return [good, localStorage.getItem('kk-bgm-last')]; });
+    check(/lief weiter/.test(said[0]) && /still, /.test(said[1]), 'Einstellungen sagen, ob die Musik im Hintergrund weiterlief (' + said.join(' / ') + ')');
+  } finally { await strict.close(); }
+  }
   if (part(4)) {   // Petrols Anführer
   console.log('Petrols Anführer');
   await page.goto(base + '?normal&karte=insel');
@@ -1128,7 +1174,7 @@ async function main() {
     // three pages share one browser and only one is in front: Chrome slows the others' timers down to about once a
     // minute after a few minutes in the background, and PeerJS sends through timers. A real player's page is in front.
     const mpBrowser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
-      '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling'] });
+      '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling'] });
     // Loading is slow here: the pages already open keep rendering in software and share one graphics process with
     // the page being loaded. Measured: 6 s for the first page, 31 s for the second, 126 s for the third.
     const mkPage = async (name, extra) => { const c = await mpBrowser.newContext({ viewport: { width: 640, height: 360 } }); const p = await c.newPage(); p.setDefaultTimeout(60000);
