@@ -1,0 +1,58 @@
+/* Kistenkrawall: alles vorbereiten, solange der Ladebildschirm steht (Danielas Hinweis auf Mikroruckler; lädt zuletzt).
+   Grafikprogramme, Texturen und Formen entstehen im Browser erst, wenn etwas zum ersten Mal zu sehen ist. Das gab kurze
+   Hänger bei der ersten Explosion, beim ersten Turm, am Abend und in der Nacht. Nach jeder Explosion wurden ihre
+   Programme sogar wieder weggeworfen. Hier wird einmal alles gezeichnet, auch das noch Unsichtbare; je ein Exemplar der
+   Effekte bleibt gemerkt, damit ihre Programme erhalten bleiben. Danach verschwindet der Ladebildschirm. */
+'use strict';
+const WARM={done:false,ms:0,keep:[]};
+(function(){
+  function samples(){   // things that only appear later: vehicles, plane, golden crate, explosion
+    const tmp=[],names=new Set(usedNames),n0=units.length,p0=parts.length,c0=crates.length,s0=shots.length;
+    try{for(const kind of ['tank','buggy','moerser','turm'])for(const team of [0,1])spawnUnit(team,team*4-2,0,'fahrzeug',kind);}catch(e){console.warn(e);}
+    try{for(const team of [0,1]){const p=makePlane(team);scene.add(p.g);tmp.push(p.g);}}catch(e){console.warn(e);}
+    try{for(const sort of ['blau','gelb'])for(const gold of [false,true])spawnCrate(0,0,true,gold,sort);}catch(e){console.warn(e);}   // with parachute and landing ring
+    try{for(const w in WEAPONS){const u=spawnUnit(0,0,0,'kaempfer');if(!isVeh(u))u.weapon=w;u.ammo=9;u.cd=0;const keep=[peaceT,waveT];peaceT=0;waveT=1;try{fire(u,0,1,{x:0,z:-14});}finally{[peaceT,waveT]=keep;}}}catch(e){console.warn(e);}
+    try{if(typeof MOONFX!=='undefined'&&MOONFX.sample){tmp.push(MOONFX.sample());}}catch(e){console.warn(e);}
+    try{if(WX.sample)tmp.push(WX.sample());}catch(e){console.warn(e);}
+    try{boom(0,0,3);sparks(0,2,0,2);sparks(0,2,0,2,1);}catch(e){console.warn(e);}
+    return ()=>{
+      for(const u of units.splice(n0)){scene.remove(u.bot.g);scene.remove(u.bot.blob);u.tag.el.remove();}
+      for(const c of crates.slice(c0))removeCrate(c);
+      for(const q of shots.splice(s0))scene.remove(q.m);
+      for(const o of tmp)scene.remove(o);
+      for(const p of parts.splice(p0)){scene.remove(p.m);if(!p.solid)WARM.keep.push(p.m.material);}   // kept on purpose, never disposed
+      usedNames.clear();for(const n of names)usedNames.add(n);
+      flashT=0;flashLight.intensity=0;
+    };
+  }
+  WARM.run=function(){
+    const undo=samples(),hid=[],cul=[];
+    const lit=o=>{let l=false;o.traverse(q=>{if(q.isLight)l=true;});return l;};
+    try{
+      (function walk(o){
+        if(o.isLight)return;
+        if(!o.visible){if(lit(o))return;o.visible=true;hid.push(o);}   // never touch the number of lights: that would rebuild everything
+        if(o.frustumCulled){o.frustumCulled=false;cul.push(o);}
+        for(const c of o.children)walk(c);
+      })(scene);
+      if(LOOK.envAll)LOOK.envAll();   // the surroundings for the reflections; some maps add to them after look.js (the Earth)
+      if(SHADOW.reset)SHADOW.reset();
+      // a tiny picture: everything is prepared, but hardly any pixels are painted
+      const vp=renderer.getViewport(new THREE.Vector4());renderer.setViewport(0,0,48,48);
+      try{updateCamera(0);gfxRender();}finally{renderer.setViewport(vp);}
+    }finally{
+      for(const o of hid)o.visible=false;for(const o of cul)o.frustumCulled=true;
+      undo();if(SHADOW.reset)SHADOW.reset();
+    }
+  };
+  function ready(){
+    if(WARM.done)return;
+    try{WARM.run();}catch(e){console.warn(e);}
+    window.kkWait=false;try{gfxRender();}catch(e){console.warn(e);}   // the first real picture is ready before the screen lifts
+    WARM.done=true;WARM.ms=performance.now();
+    kkLoading(null);
+    let go=false;try{go=sessionStorage.getItem('kk-go')==='1';sessionStorage.removeItem('kk-go');}catch(e){}
+    if(go&&state==='menu')startGame();
+  }
+  requestAnimationFrame(()=>setTimeout(ready,0));   // the loading screen is on the glass before the heavy work begins
+})();

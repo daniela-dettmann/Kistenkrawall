@@ -57,6 +57,7 @@ if(MOON)(function(){
     m.position.copy(from);m.lookAt(to);tr.rotation.x=-Math.PI/2;tr.position.set(0,0,-2.6);scene.add(m);
     MOONFX.meteors.push({m,from,to,t:0,T:rand(1.1,1.6)});
   }
+  MOONFX.sample=()=>{meteor();const m=MOONFX.meteors.pop().m;m.add(new THREE.Mesh(new THREE.CircleGeometry(1,20),crMat));return m;};   // for warm.js
   function impact(p){
     MOONFX.impacts++;
     if(typeof boom==='function')boom(p.x,p.z,1.6);

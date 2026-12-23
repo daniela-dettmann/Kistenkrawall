@@ -1,7 +1,7 @@
 /* Kistenkrawall: Menü (Auftrag „Menü aufräumen und Einstellungen im Spiel“).
    - Hauptmenü mit drei Knöpfen: Spielen, Mehrspieler, Einstellungen; darunter „Zuletzt: Karte, Schwierigkeit“.
    - Spielstart: Karte als Bildkarten, Schwierigkeit, „Los geht's“ (und „Weiterspielen“, wenn ein Spielstand da ist).
-     Eine andere Karte lädt die Seite neu (die Welt wird beim Laden gebaut); danach ist der Spielstart wieder offen.
+     Antippen wählt die Karte nur aus. Gebaut wird sie bei „Los geht's“: Ladebildschirm, die Seite lädt neu, die Runde startet.
    - Einstellungen: vier Bereiche (Spiel, Grafik, Ton, Steuerung), alles wird sofort gespeichert und wirkt sofort.
      Derselbe Bildschirm öffnet sich aus der Pause, der Zurück-Knopf heißt dort „Zurück zur Pause“.
    - Pause: Weiter, Einstellungen, Neu starten, Hauptmenü. Im Mehrspieler ist die Pause nur eine Ebene über dem
@@ -24,15 +24,15 @@ const MENU={from:'start',overlay:false};
   function lastLine(){const el=$('#lastLine');if(!el)return;
     // a saved round waits behind „Spielen“; the line says so, so it is not overlooked
     const saved=$('#continueBtn')&&!$('#continueBtn').hidden;
-    el.textContent='Zuletzt: '+(MAPS[MAP]||'Insel')+', '+DL[diffKey]+(saved?' · gespeicherte Runde wartet':'');}
+    el.textContent='Zuletzt: '+(MAPS[mapPick]||'Insel')+', '+DL[diffKey]+(saved?' · gespeicherte Runde wartet':'');}
   {const _rr=refreshResume;refreshResume=function(){_rr();lastLine();};}
   MENU.lastLine=lastLine;lastLine();
   for(const b of document.querySelectorAll('.diffSeg button'))b.addEventListener('click',lastLine);
   $('#playBtn').addEventListener('click',()=>{initAudio();show('#panelPlay');});
   $('#playBack').addEventListener('click',()=>show('#panelStart'));
-  // a different map reloads the page; the start screen opens again afterwards, so it is still two taps to play
-  for(const b of document.querySelectorAll('#mapSeg button'))b.addEventListener('click',()=>{if(b.dataset.m!==MAP)try{sessionStorage.setItem('kk-open','play');}catch(e){}},true);
-  {let open=null;try{open=sessionStorage.getItem('kk-open');sessionStorage.removeItem('kk-open');}catch(e){}if(open==='play'&&state==='menu')show('#panelPlay');}
+  // choosing a map only marks it (save.js); the multiplayer screen opens again after the world was built for it
+  for(const b of document.querySelectorAll('#mapSeg button'))b.addEventListener('click',lastLine);
+  {let open=null;try{open=sessionStorage.getItem('kk-open');sessionStorage.removeItem('kk-open');}catch(e){}if(open==='net'&&state==='menu')setTimeout(()=>$('#netBtn').click(),0);else if(open==='play'&&state==='menu')show('#panelPlay');}
 
   /* ---------- Settings ---------- */
   function openSettings(from){

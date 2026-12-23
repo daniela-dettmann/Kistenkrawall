@@ -371,7 +371,7 @@ if(URBAN)(function(){
       if(X){const hat=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.55,10),new THREE.MeshLambertMaterial({color:0xd62828}));hat.position.set(0,3.6,1.8);hat.rotation.x=-0.4;g.add(hat);
         const rim=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.07,6,12),new THREE.MeshLambertMaterial({color:0xffffff}));rim.rotation.x=Math.PI/2;rim.position.set(0,3.38,1.82);g.add(rim);
         const pom=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,4),rim.material);pom.position.set(0,3.85,1.68);g.add(pom);}
-      g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);return {g,legs};
+      g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData.kkMove=true;scene.add(g);return {g,legs};
     }
     for(let i=0;i<4;i++)camels.push(camel());
     URB.camels=camels;

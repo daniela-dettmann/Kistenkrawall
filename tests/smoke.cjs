@@ -91,11 +91,19 @@ async function main() {
   // the new menu: „Spielen“ opens the start screen, „Los geht's“ starts the round
   const startRound = async p => { if (await p.isVisible('#playBtn')) await p.click('#playBtn', { force: true }); await p.click('#startBtn', { force: true }); };
   const openPlay = async p => { await p.waitForSelector('#playBtn', { state: 'visible' }); await p.click('#playBtn', { force: true }); };
+  // a tap on a map card only chooses it, without loading anything; the reload here stands for the next visit
+  const pickMap = async (p, m, q) => {
+    let nav = 0; const on = () => nav++; p.on('framenavigated', on);
+    await p.click('#mapSeg [data-m="' + m + '"]', { force: true }); await p.waitForTimeout(300); p.off('framenavigated', on);
+    const quiet = nav === 0 && await p.evaluate(m => mapPick === m && MAP !== m && document.querySelector('#mapSeg [data-m="' + m + '"]').getAttribute('aria-pressed') === 'true', m);
+    check(quiet, 'Kartenwahl: ' + m + ' antippen wählt sofort aus, ohne neu zu laden');
+    await p.goto(base + (q || '?normal')); await openPlay(p);
+  };
   // shared checks for the maps with buildings (Stadt, Flughafen, Wüste): map choice, no crate on a roof, routes, round, shots
   async function urbanMapChecks(page, m, name, q) {
     await page.goto(base + (q || '?normal'));
     await openPlay(page);
-    await Promise.all([page.waitForNavigation(), page.click('#mapSeg [data-m="' + m + '"]', { force: true })]);
+    await pickMap(page, m, q);
     await page.waitForSelector('#startBtn', { state: 'visible' });
     check(await page.evaluate(m => MAP === m && URBAN && URB.boxes.length >= (m === 'mond' ? 10 : 17) && localStorage.getItem('kk-map') === m, m), name + ': Kartenwahl, Gebäude stehen');
     check(await page.evaluate(() => {
@@ -460,10 +468,24 @@ async function main() {
   await page.waitForSelector('#playBtn', { state: 'visible' });
   check(await page.evaluate(() => MAP === 'insel' && document.querySelector('#mapSeg [data-m="insel"]').getAttribute('aria-pressed') === 'true'), 'Standardkarte ist die Insel');
   await openPlay(page);
-  await Promise.all([page.waitForNavigation(), page.click('#mapSeg [data-m="gebirge"]', { force: true })]);
-  await page.waitForSelector('#startBtn', { state: 'visible' });
+  // the whole way: choose, „Los geht's“, loading screen, the round starts on its own
+  await page.click('#mapSeg [data-m="gebirge"]', { force: true });
+  check(await page.evaluate(() => MAP === 'insel' && mapPick === 'gebirge' && document.querySelector('#lastLine').textContent.includes('Gebirge')), 'Kartenwahl: „Zuletzt“ zeigt die angetippte Karte');
+  { const seen = page.evaluate(() => { const r = []; const f = kkLoading; window.kkLoading = t => { f(t); r.push(t); }; document.querySelector('#startBtn').click();
+      return document.documentElement.classList.contains('loading') && getComputedStyle(document.querySelector('#loading')).display === 'flex' && /Gebirge/.test(document.querySelector('#loadText').textContent); });
+    await Promise.all([page.waitForNavigation(), seen]);
+    check(await seen, '„Los geht\'s“ auf einer anderen Karte zeigt den Ladebildschirm mit dem Kartennamen'); }
+  await page.waitForFunction(() => typeof WARM !== 'undefined' && WARM.done && state === 'play', null, { timeout: 60000 }).catch(() => {});
+  check(await page.evaluate(() => MAP === 'gebirge' && state === 'play' && !document.documentElement.classList.contains('loading') && !sessionStorage.getItem('kk-go')), 'nach dem Laden startet die Runde von selbst, der Ladebildschirm ist weg');
+  // multiplayer: the host plays on the chosen map, so it is built before the multiplayer screen opens
+  await page.goto(base + '?normal'); await openPlay(page);
+  await page.click('#mapSeg [data-m="insel"]', { force: true });
+  await Promise.all([page.waitForNavigation(), page.evaluate(() => document.querySelector('#netBtn').click())]);
+  await page.waitForSelector('#panelNet', { state: 'visible' });
+  check(await page.evaluate(() => MAP === 'insel' && state === 'menu'), 'Mehrspieler öffnet mit der gewählten Karte');
+  await page.evaluate(() => localStorage.setItem('kk-map', 'gebirge'));
+  await page.goto(base + '?normal'); await openPlay(page);
   check(await page.evaluate(() => MAP === 'gebirge' && localStorage.getItem('kk-map') === 'gebirge' && document.querySelector('#mapSeg [data-m="gebirge"]').getAttribute('aria-pressed') === 'true'), 'Kartenwahl: Gebirge gewählt und gemerkt');
-  check(await page.isVisible('#startBtn') && !await page.isVisible('#playBtn'), 'nach dem Kartenwechsel ist der Spielstart wieder offen');
   check(await page.evaluate(() => hgtRaw(0, 0) < -8 && Math.abs(hgt(-18, 5) - 0.38) < 0.05 && Math.abs(hgt(18, 4.5) - 0.4) < 0.1 && hgtRaw(21.5, 4.5) > 4 && hgt(0, 44) < 1.5),
     'Gebirge: tiefe Schlucht, Brücke und Pass auf Laufhöhe, Felswände am Pass, Basis im Tal');
   check(await page.evaluate(() => {
@@ -551,7 +573,33 @@ async function main() {
     const u = spawnUnit(0, 0, 30, 'kaempfer'); let n = 0; u.bot.g.traverse(o => { if (o.isMesh && o.visible) n++; });
     u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1);
     return n <= 17 && renderer.shadowMap.autoUpdate === false;
-  }), 'Blechlinge sind je Gelenk zusammengefasst, der Schatten wird nur jedes zweite Bild neu gezeichnet');
+  }), 'Blechlinge sind je Gelenk zusammengefasst, stehende und bewegte Schatten sind getrennt');
+  check(await page.evaluate(() => {
+    // a figure's shadow sits right in every single picture: move it, draw once, look into the shadow map at the old and the new place
+    const u = units.find(q => q !== player && q.team === 0 && q.bot.g.visible && !isVeh(q)) || player, g = u.bot.g, p0 = g.position.clone();
+    const depth = (x, y, z) => { const v = new THREE.Vector4(x, y, z, 1).applyMatrix4(sun.shadow.matrix), rt = sun.shadow.map, n = rt.width, q = new Uint8Array(4); renderer.readRenderTargetPixels(rt, Math.round(v.x * n), Math.round(v.y * n), 1, 1, q); return q[0] / 255 / 16777216 + q[1] / 255 / 65536 + q[2] / 255 / 256 + q[3] / 255 - v.z; };   // above 0: open to the sun, below: something casts a shadow here
+    let good = 0, tried = 0; const full = SHADOW.full;
+    for (let i = 0; i < 24; i++) {
+      const x = player.x + Math.cos(i * 2.4) * 3, z = player.z + 4 + Math.sin(i * 2.4) * 2, y = hgt(x, z) + 0.9;
+      g.position.set(0, -60, 0); g.updateMatrixWorld(true); gfxRender(); const off = depth(x, y, z);
+      g.position.set(x, hgt(x, z), z); g.updateMatrixWorld(true); gfxRender(); const on = depth(x, y, z);
+      if (off < 0.01) continue;   // somebody else already stands in the light there
+      tried++; if (on < 0) good++;
+    }
+    g.position.copy(p0);
+    const all = SHADOW.on && tried >= 12 && good === tried && SHADOW.full === full;
+    return all || 'getroffen ' + good + ' von ' + tried + ', ganz neu ' + (SHADOW.full - full);
+  }).then(r => r === true || (console.log('  ' + r), false)), 'Schatten: die Schatten der Figuren sitzen in jedem Bild an der richtigen Stelle, Stehendes wird nicht jedes Mal neu gezeichnet');
+  check(await page.evaluate(() => {
+    // everything was prepared behind the loading screen: explosion, vehicles, dusk and night need no new shader
+    const n = new Set(renderer.info.programs.map(p => p.id)), fx = DN.fixed, all = [];
+    boom(player.x + 4, player.z - 4, 3); for (const k of ['tank', 'turm']) all.push(spawnUnit(1, player.x + 3, player.z - 7, 'fahrzeug', k));
+    for (const f of [0.42, 0.77, 0]) { DN.fixed = f; updateMood(0.05); gfxRender(); }
+    DN.fixed = fx; updateMood(0.05);
+    for (const u of all) { u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1); }
+    const late = renderer.info.programs.filter(p => !n.has(p.id)); if (late.length) console.log('späte Programme: ' + late.map(p => p.name).join());
+    return WARM.done && WARM.keep.length > 0 && late.length === 0;
+  }), 'Vorbereitet: Explosion, Fahrzeuge, Abend und Nacht laden im Spiel nichts mehr nach');
   check(await page.evaluate(() => {
     // new models: vehicles and robots carry one paint material each, wear shows in the shader, far away a coarser build with the same parts takes over
     const r = [], tri = g => { let n = 0; g.traverse(o => { if (o.isMesh && o.geometry.userData.kkHull) n += o.geometry.index.count / 3; }); return n; };
@@ -966,7 +1014,7 @@ async function main() {
   await page.goto(base + '?normal');
   await page.waitForSelector('#playBtn', { state: 'visible' });
   await openPlay(page);
-  await Promise.all([page.waitForNavigation(), page.click('#mapSeg [data-m="vulkan"]', { force: true })]);
+  await pickMap(page, 'vulkan');
   await page.waitForSelector('#startBtn', { state: 'visible' });
   check(await page.evaluate(() => MAP === 'vulkan' && localStorage.getItem('kk-map') === 'vulkan' && document.querySelector('#mapSeg [data-m="vulkan"]').getAttribute('aria-pressed') === 'true'), 'Kartenwahl: Vulkan gewählt und gemerkt');
   check(await page.evaluate(() => hgtRaw(30, 5) < -1.5 && hgtRaw(0, 9.5) < -1.5 && Math.abs(hgt(8, 9) - 0.38) < 0.05 && Math.abs(hgt(-8, -9) - 0.38) < 0.05 && hgt(9, 0) > 0.3 && hgtRaw(1.8, 0) > 4 && hgtRaw(0, 0) < hgtRaw(1.8, 0) - 1.5 && hgt(0, 44) < 1.5

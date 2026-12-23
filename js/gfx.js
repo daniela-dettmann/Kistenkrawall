@@ -193,12 +193,14 @@ setInterval(()=>{
   v.style.cssText='position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(12,10,24,.3) 100%)';
   canvas.insertAdjacentElement('afterend',v);GFX.vignette=v;
   renderer.info.autoReset=false;   // count the whole frame
-  // The shadow map is redrawn every second frame only: it costs about as much as the picture itself.
+  // Shadows: js/shadow.js keeps what stands still and draws what moves in every frame. Without WebGL 2: every second frame.
   renderer.shadowMap.autoUpdate=false;let frameNo=0;
   window.gfxRender=function(){
     renderer.info.reset();
-    const sh=(frameNo++&1)===0;renderer.shadowMap.needsUpdate=sh||state==='menu';
-    if(window.mirrorRender)window.mirrorRender(!sh);   // mirror and shadow take turns, one each frame (mirror.js)
+    const sh=(frameNo++&1)===0,own=typeof SHADOW!=='undefined'&&SHADOW.on;renderer.shadowMap.needsUpdate=own||sh||state==='menu';
+    const m0=typeof MIRROR!=='undefined'?MIRROR.frames:0;
+    if(window.mirrorRender)window.mirrorRender(!sh);   // every second frame (mirror.js)
+    if(own)SHADOW.hold=state!=='menu'&&typeof MIRROR!=='undefined'&&MIRROR.frames!==m0;   // no work on the stored shadows in the same frame as the mirror
     renderer.render(scene,camera);
   };
 })();
@@ -378,7 +380,7 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
     worst=Math.max(worst,now-prev);prev=now;n++;
     if(now-t0<500)return;
     const fps=n*1000/(now-t0);GFX.fps=fps;
-    if(on)el.textContent=Math.round(fps)+' FPS · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig');
+    if(on)el.textContent=Math.round(fps)+' FPS · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
     n=0;t0=now;worst=0;
   })(t0);
 })();
@@ -387,7 +389,7 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
 function gfxApply(){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5));
   const s=gfxFine()?2048:1024;
-  if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+  if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map&&!(typeof SHADOW!=='undefined'&&SHADOW.on)){sun.shadow.map.dispose();sun.shadow.map=null;}}
   if(GFX.contact)GFX.contact.visible=gfxFine();
   if(GFX.vignette)GFX.vignette.hidden=!gfxFine();
   if(GFX.fade){GFX.fade.a.value=gfxFine()?42:34;GFX.fade.b.value=gfxFine()?58:46;}

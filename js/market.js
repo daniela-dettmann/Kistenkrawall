@@ -243,7 +243,7 @@ if(MARKET)(function(){
    wheel.cabins=new THREE.InstancedMesh(cabG,new THREE.MeshPhongMaterial({color:0xffffff,shininess:60}),N);wheel.tops=new THREE.InstancedMesh(topG,icing,N);
    {const c=new THREE.Color();for(let i=0;i<N;i++)wheel.cabins.setColorAt(i,c.set([0xd62828,0x3fa0ff,0x3fd46a,0xffd24a][i%4]));}
    for(const m of [wheel.cabins,wheel.tops]){m.castShadow=true;m.frustumCulled=false;wheel.g.add(m);}
-   add(wheel.g,false);URB.wheel=wheel;
+   wheel.g.userData.kkMove=true;add(wheel.g,false);URB.wheel=wheel;
    // lights on the rim turn with it: their own small instanced mesh inside the rim group
    const n=64,lm=new THREE.InstancedMesh(new THREE.SphereGeometry(0.16,6,4),new THREE.MeshBasicMaterial({color:0xffffff}),n*2),d=new THREE.Object3D(),c=new THREE.Color();
    for(let i=0;i<n;i++)for(const s of [0,1]){const a=i/n*TAU;d.position.set(s?0.9:-0.9,Math.cos(a)*(R+0.25),Math.sin(a)*(R+0.25));d.updateMatrix();lm.setMatrixAt(i*2+s,d.matrix);lm.setColorAt(i*2+s,c.set([0xffd24a,0xff3b3b,0xffffff,0x4ad7ff][i%4]));}
@@ -275,7 +275,7 @@ if(MARKET)(function(){
    {const c=new THREE.Color(),hc=[0xffffff,0x5a3a22,0xe0c090,0x404040],sc=[0xd62828,0x3fa0ff,0x3fd46a,0xffd24a];
     for(let i=0;i<8;i++){carousel.horseMesh.setColorAt(i,c.set(hc[i%4]));carousel.saddles.setColorAt(i,c.set(sc[i%4]));carousel.horses.push(i/8*TAU);}}
    for(const m of [carousel.horseMesh,carousel.saddles]){m.castShadow=true;m.frustumCulled=false;carousel.rot.add(m);}
-   add(carousel.g,false);URB.carousel=carousel;
+   carousel.g.userData.kkMove=true;add(carousel.g,false);URB.carousel=carousel;
    for(let i=0;i<36;i++){const a=i/36*TAU;lightPts.push([cx+Math.cos(a)*(R+0.85),0.32+4.95,Math.sin(a)*(R+0.85)]);}}
   const hd=new THREE.Object3D();
   function placeHorses(){carousel.horses.forEach((a,i)=>{hd.position.set(Math.cos(a)*(carousel.R-1),1.7+Math.sin(gameT*2.2+i*1.3)*0.35,Math.sin(a)*(carousel.R-1));hd.rotation.set(0,-a+Math.PI/2,0);hd.updateMatrix();
@@ -289,7 +289,7 @@ if(MARKET)(function(){
   const VIS=[],coat=[0x8a2b22,0x2d4a6a,0x3a5a3a,0x6a4a2a,0x404048,0x7a3a6a,0xb0803a],hat=[0xd62828,0xffffff,0x2d4a6a,0x3fa0ff,0x3a5a3a];
   {const c=new THREE.Color();for(let i=0;i<VN;i++){VIS.push({p:i/VN*4+Math.random()*0.05,v:(i%2?1:-1)*(0.006+Math.random()*0.004),off:(i%3-1)*0.9,ph:Math.random()*TAU});
     vb.setColorAt(i,c.set(coat[i%coat.length]));vc.setColorAt(i,c.set(hat[i%hat.length]));}}
-  for(const m of [vb,vh,vc]){m.castShadow=true;m.frustumCulled=false;scene.add(m);}
+  for(const m of [vb,vh,vc]){m.userData.kkMove=true;m.castShadow=true;m.frustumCulled=false;scene.add(m);}
   URB.visitors={n:VN,body:vb};
   const vd=new THREE.Object3D(),RW=LIM+5.5;
   // position on the square path round the fence: p in [0,4), one unit per side

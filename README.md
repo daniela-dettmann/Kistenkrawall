@@ -47,6 +47,8 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/facade.js` | Gebäude: Stadthäuser, Hochhäuser, Glasfassaden, Zimmer hinter den Fenstern, Himmel im Glas |
 | `js/street.js` | Straßen und Plätze der ebenen Karten: Asphalt, Pflaster, Pfützen, nasser Boden |
 | `js/water.js` | Wasser: Tiefenfarbe aus Küstenabstand, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
+| `js/shadow.js` | Schattenkarte: Stehendes gemerkt und stückweise erneuert, Bewegtes in jedem Bild |
+| `js/warm.js` | Lädt zuletzt: zeichnet hinter dem Ladebild (`#loading`) alles einmal, danach startet bei `kk-go` die Runde |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
 | `js/daynight.js` | Tag, Nacht und Wetter |
 | `js/save.js` | Spielstand speichern und fortsetzen |
@@ -82,7 +84,7 @@ Eine laufende Partie wird automatisch gespeichert, sobald das Spiel pausiert (au
 
 ## Karten
 
-Im Spielstart (nach „Spielen“) lässt sich zwischen **Insel**, **Gebirge**, **Vulkan**, **Flughafen**, **Stadt**, **Wüste**, **Mond** und **Dschungel** wählen, in der Weihnachtszeit auch den **Weihnachtsmarkt**. Insel und Gebirge folgen demselben Grundriss: Eine unpassierbare Mitte (Fluss bzw. Schlucht) wird bei x = −18 und x = +18 überquert, in der Mitte jedes Übergangs liegt ein Plateau, auf dem die Kisten landen. Deshalb funktionieren Bewegung und KI auf beiden Karten gleich. Auf dem Gebirge ist links eine breite Brücke, rechts ein enger Pass. Das Höhenprofil steht in `js/core.js` (`hgtMountain`), Licht, Horizont, Schneetreiben und Adler in `js/mountain.js`. Die Welt wird beim Laden gebaut, ein Kartenwechsel lädt die Seite neu. Zum Testen: `?karte=gebirge`, `?karte=vulkan` oder `?karte=insel`.
+Im Spielstart (nach „Spielen“) lässt sich zwischen **Insel**, **Gebirge**, **Vulkan**, **Flughafen**, **Stadt**, **Wüste**, **Mond** und **Dschungel** wählen, in der Weihnachtszeit auch den **Weihnachtsmarkt**. Insel und Gebirge folgen demselben Grundriss: Eine unpassierbare Mitte (Fluss bzw. Schlucht) wird bei x = −18 und x = +18 überquert, in der Mitte jedes Übergangs liegt ein Plateau, auf dem die Kisten landen. Deshalb funktionieren Bewegung und KI auf beiden Karten gleich. Auf dem Gebirge ist links eine breite Brücke, rechts ein enger Pass. Das Höhenprofil steht in `js/core.js` (`hgtMountain`), Licht, Horizont, Schneetreiben und Adler in `js/mountain.js`. Die Welt wird beim Laden gebaut, ein Kartenwechsel lädt die Seite neu, aber erst bei „Los geht's“ (Antippen setzt nur `mapPick` und `kk-map`). Zum Testen: `?karte=gebirge`, `?karte=vulkan` oder `?karte=insel`.
 
 Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin liegt eine einzige große Insel mit dem Vulkankegel. Von jedem Ufer führen zwei Brücken (x = −8 und x = +8) auf die Insel, alle Kisten landen dort. Die Maße stehen in `js/core.js` (`BX`, `BANK`, `ISL_RX`, `ISL_RZ`, `ZS` verschiebt alles, was am Ufer steht), das Höhenprofil in `hgtVolcano`, die Wegführung in `volcanoWaypoint` (`js/combat.js`), Krater, Rauch und Ausbruch in `js/volcano.js`. Beim Ausbruch wird eine Brücke nach kurzer Warnung mit Lavabrocken beworfen; `bridgeClosed(bx, seite)` sagt der Wegführung und der Minikarte, welche.
 
