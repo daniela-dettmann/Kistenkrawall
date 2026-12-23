@@ -71,6 +71,7 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `0b963da` (PR #56: Realisti
 | #54 | Musik im Hintergrund: Danielas Test mit Version `e545604` zeigte, dass das Menü nur mit eingeschalteter Hintergrundmusik beim Kartenwechsel hängt. Ursache: Ein Kartenwechsel lädt die Seite neu, die vorgerechneten Stücke gingen verloren und wurden nach dem nächsten Tippen alle neu gerechnet. Jetzt werden fertige Stücke dauerhaft im Cache-Speicher des iPhones gehalten (`kk-bgm`, bleibt auch bei Updates) und nur neu gerechnet, wenn sich Musiklautstärke oder Stück ändern. Gerechnet wird in Häppchen von 3 Sekunden Musik mit kurzen Pausen dazwischen und erst 4 Sekunden nach dem letzten Tippen. Unter dem Schalter steht, wie weit es ist („Bereit: …“, „Wird vorbereitet: …“). Beim Verlassen der Seite gibt das Spiel die Tondatei frei. Weiter ab Werk aus | gemergt |
 | #55 | Musik im Hintergrund: Danielas Test von #54 (5. Dezember): Die Musik lief im Hintergrund erst, nachdem sie den Schalter einmal aus- und wieder eingeschaltet hatte. Ursache: Das Spiel versuchte die Tondatei schon beim Aufsetzen des Fingers (`pointerdown`) zu starten; iOS zählt aber erst das Loslassen (`touchend`) oder den Klick als Tippen. Der abgelehnte Versuch blockierte den gültigen beim Loslassen, nur das Tippen auf den Schalter (ein Klick) startete sie. Jetzt startet sie bei `touchend`, Klick oder Taste, und ein abgelehnter Versuch blockiert den nächsten nicht mehr | gemergt |
 | #56 | Realistischere Grafik, Teil 1 „Natur, Himmel und Spiegelungen“ (Danielas Wunsch: echte Spiegelungen, realistischere Farben, Bäume, Steine, Himmel und Wasser neu bauen): Wasser spiegelt die Szene wirklich (Bäume, Felsen, Brücken, Wolken, Blechlinge), Laubbäume und Tannen aus Blatt- und Nadelkarten, Felsen mit Rissen und Flechten, dichteres Gras, gemalter Wolkenhimmel, natürlichere Farben, Schnee liegt auf Bäumen und Felsen, weicher Rauch, runde Schneeflocken, Berge am Horizont mit Graten. Nebenbei behoben: Lichtstrahlen erschienen als harte weiße Balken, dunkle Sprenkel im Schnee, Fußspuren als dunkelblaue Flecken | gemergt |
+| #57 | Realistischere Grafik, Teil 2 „Gebäude und nasse Straßen“: Stadthäuser mit echten Fensteröffnungen, Läden, Markisen, Schildern und Gesims, Zimmer hinter den Scheiben (nachts brennt in manchen Licht), Glas spiegelt Himmel und Wolken; Flughafen mit Glasfassaden, Wellblechhallen, neuem Tower und beladenen Gepäckwagen; Asphalt, Gehwegplatten, Pflaster und Markierungen in voller Schärfe; Pfützen und nasser Boden mit Spiegelbild in Stadt, Flughafen und Weihnachtsmarkt, bei Regen mehr; Steinquader an Pyramide, Ruinen und Tempel | gemergt |
 
 ## Was umgesetzt ist
 
@@ -180,6 +181,14 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `0b963da` (PR #56: Realisti
 - Schnee liegt auf allem, was nach oben zeigt (Bäume, Büsche, Felsen im Gebirge und in der Weihnachtsedition).
 - Die Anordnung von Bäumen, Felsen und Hindernissen ist auf jeder Karte dieselbe wie vorher, der Spielstand passt weiter.
 - FPS auf dem iPhone: noch nicht gemessen. Der Testbrowser hat keine Grafikkarte.
+
+### Realistischere Grafik, Teil 2 (#57): Gebäude und nasse Straßen
+- Häuser (`js/facade.js`): Jedes Stadthaus ist ein Netz aus Wänden mit echten Fensteröffnungen, Laibungen, Simsen, Fensterläden, Gesims, Flachdach mit Schornsteinen; im Erdgeschoss Läden mit Markisen und Schildern („Café Kolben“, „Schraubenbäck“ …). Putz und Ziegel wechseln. Im Weg stehende Häuser werden weiter durchsichtig.
+- Fenster: Der Shader rechnet hinter jeder Scheibe ein Zimmer mit Vorhängen oder Rollo aus, nachts brennt in etwa der Hälfte Licht, Läden sind immer beleuchtet. Auf dem Glas spiegeln sich der Himmel der Karte mit seinen ziehenden Wolken und die Häuser gegenüber; jede Scheibe hängt minimal anders. Auf „Niedrig“ ohne Zimmer und Wolken.
+- Flughafen: Terminal und Gates mit Glasfassade, Hallen aus Wellblech mit Tonnendach und Schiebetoren, Tower mit verglaster Kanzel, Gepäckwagen mit Koffern, Flugzeuge mit Lackglanz.
+- Straßen (`js/street.js`): Asphalt mit Flicken, Rissen, Zebrastreifen und Bordstein, Gehwegplatten, Pflaster, Betonplatten und Landebahn rechnet der Bodenshader punktgenau. In der Weihnachtsedition sind die Straßen geräumt, Schnee liegt auf Plätzen und am Rand.
+- Pfützen und nasser Boden (Stadt, Flughafen, Weihnachtsmarkt): Wasser steht in Mulden und spiegelt die Szene (`js/mirror.js` auf Straßenhöhe); bei Regen steigt es, der ganze Boden glänzt, Tropfen ziehen Ringe. Auf „Niedrig“ spiegelt sich nur die Himmelsfarbe. Blechlinge, die weiter als 30 Meter weg sind, spiegeln sich nicht.
+- Auf den Karten ohne ebenen Boden (Insel, Gebirge …) bleiben die runden Regenpfützen aus `js/weather.js`.
 
 ### Wasser (Auftrag Grafik-Upgrade, Schritt 1)
 - Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`); die Spiegelung kommt seit #56 aus `js/mirror.js`.
@@ -326,6 +335,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Wüste und Mond: blaue und gelbe Kisten landen auf beiden Spielhälften, für beide Basen gleich weit
 - Sandsturm in der Weihnachtsedition: Lichterketten verschwinden im Dunst, keine Pollen; Mond: keine Pollenpunkte beim Meteoritenschauer
 - Echte Spiegelung im Wasser (#56): verändert das Bild, nur wenn Wasser zu sehen ist, auf „Niedrig“ aus; Natur: Laub mit eigenem Schatten, Felsen, gemalter Himmel
+- Gebäude und Pfützen (#57): Häuser mit Fenstern aus eigenen Scheiben in Stadt und Flughafen; Pfützen in Stadt, Flughafen und Weihnachtsmarkt spiegeln die Umgebung, Regen lässt sie steigen, auf „Niedrig“ ohne Spiegelbild, unter 500 Zeichenvorgängen
 - Blechlinge: glänzenderes Metall, Klarlack, Spiegelung mit dem Boden der Karte (auf dem Mond mit der Erde)
 - Gras biegt sich, wo Blechlinge laufen (das Bild ändert sich), auf „Niedrig“ aus
 - Tiefe in der Ferne: Luftperspektive im Nebelschritt aktiv, ohne zusätzlichen Bilddurchgang
@@ -366,6 +376,8 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/snow.js` | Schnee: Spurenkarte, Verwehungen mit Bremsen, Schneehauben, Schneestaub |
 | `js/nature.js` | Natur: Laubbäume, Tannen, Büsche, Gras, Blumen, Palmwedel, Felsen, Rauch, Schneeauflage |
 | `js/mirror.js` | Echte Spiegelung: zeichnet die Szene von unterhalb der Wasserfläche |
+| `js/facade.js` | Gebäude: Stadthäuser, Hochhäuser am Horizont, Glasfassaden, Zimmer hinter den Fenstern, Himmel im Glas |
+| `js/street.js` | Straßen und Plätze der ebenen Karten: Asphalt, Pflaster, Markierungen, Pfützen, nasser Boden |
 | `js/water.js` | Wasser: Tiefenfarbe, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
 | `js/volcano.js` | Vulkan: Licht, Krater, Rauch, Ausbruch (Grundriss in `js/core.js`, Wegführung in `js/combat.js`) |
@@ -383,7 +395,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
-- Realistischere Grafik (#56): Teil 2 steht aus: Gebäude mit echten Fenstern, in denen sich der Himmel spiegelt, nasse Straßen und Pfützen mit Spiegelbild. Danach folgt der TURN-Server. Ob das iPhone flüssig bleibt, muss Daniela messen (FPS-Anzeige unter Einstellungen › Grafik).
+- Realistischere Grafik (#56, #57): Ob das iPhone flüssig bleibt, muss Daniela messen (FPS-Anzeige unter Einstellungen › Grafik), am besten am Fluss auf der Insel und in der Stadt. Danach folgt der TURN-Server.
 - Musik im Hintergrund (#52, #53): Im ersten Test im echten Spiel (4. Dezember) lief die Musik beim Wegwischen nicht weiter, und das Menü hing beim Kartenwechsel. Deshalb ist sie bis zur Klärung ab Werk aus. Ursache: Der Kartenwechsel lädt die Seite neu, und alle Stücke wurden neu gerechnet; seit #54 bleiben sie gespeichert und werden in Häppchen gerechnet. Ob das Menü beim ersten Rechnen auf dem iPhone flüssig bleibt, zeigt erst Danielas Test. Bis die Stücke gerechnet sind (nach dem ersten Tippen, im Menü oder in der Bauruhe), bleibt es im Hintergrund noch still. Im Hintergrund wechselt das Stück nicht, weil das Spiel dort pausiert. Beim Wegwischen fängt das Stück an einer anderen Stelle an. Die Lautstärke im Hintergrund ist die vom Zeitpunkt des Rechnens; ändert man den Regler, wird beim nächsten ruhigen Moment neu gerechnet. Während der Musik im Spiel steht „Kistenkrawall“ auch vorne in der Dynamic Island, weil die Tondatei stumm mitläuft.
 - Musik auf dem Sperrbildschirm (Musiktest): Ein Tippen auf die Musikanzeige öffnet auf Danielas iPhone die Borstenbrigade statt Kistenkrawall. Vermutlich unterscheidet iOS dort nur die Adresse `daniela-dettmann.github.io`, nicht den Unterordner, und beide Spiele liegen dort. `manifest.webmanifest` von Kistenkrawall ist richtig auf seinen Ordner begrenzt. Lösbar nur mit eigener Adresse je Spiel, also spätestens mit dem Umzug zu AWS.
 - Auf echten Handys habe ich nichts ausprobiert, getestet wurde in Chromium ohne Grafikkarte. Wie flüssig die Weihnachtsedition auf älteren Geräten läuft, ist offen.

@@ -41,6 +41,8 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/menu.js` | Menü: Hauptmenü, Spielstart, Einstellungen (Spiel, Grafik, Ton, Steuerung), Pause; Mehrspieler-Pause als Ebene |
 | `js/snow.js` | Schnee: Spurenkarte, Verwehungen (bremsen), Schneehauben, Schneestaub |
 | `js/mirror.js` | Spiegelbild der Szene für das Wasser (nur „Hoch“) |
+| `js/facade.js` | Gebäude: Stadthäuser, Hochhäuser, Glasfassaden, Zimmer hinter den Fenstern, Himmel im Glas |
+| `js/street.js` | Straßen und Plätze der ebenen Karten: Asphalt, Pflaster, Pfützen, nasser Boden |
 | `js/water.js` | Wasser: Tiefenfarbe aus Küstenabstand, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
 | `js/daynight.js` | Tag, Nacht und Wetter |
@@ -108,9 +110,17 @@ Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin li
 - **FPS-Anzeige:** Schalter in den Einstellungen, Bereich Grafik (`?fps` zum Testen). Zeigt Bilder pro Sekunde, das längste Bild der letzten halben Sekunde, Zeichenvorgänge und Dreiecke.
 - Shader anderer Dateien bleiben erhalten: `gfxChain` hängt sich hinter vorhandene `onBeforeCompile`-Funktionen und gibt jeder Änderung ein Kennzeichen (`customProgramCacheKey`), damit three.js einen geänderten Shader nie einem Material ohne diese Änderung gibt (Wasser, Lava, Durchblick-Loch).
 
-## Wasser
+## Spiegelung
 
 `js/mirror.js` zeichnet auf „Hoch“ die Szene mit einer an der Wasserfläche gespiegelten Kamera in ein Bild halber Auflösung (`mirrorRender`, aufgerufen aus `gfxRender`, abwechselnd mit dem Schatten und nur, wenn Wasser im Bild ist). Was sich nicht spiegeln soll, kommt mit `MIRROR.hide(objekt)` auf Ebene 1. Blechlinge, Kisten und Hauptquartiere lässt `skipUnseen` weg, wenn ihr Spiegelbild von der Kamera aus nicht aufs Wasser fällt (`MIRROR.reflects`).
+
+## Gebäude und Straßen
+
+`js/facade.js` baut Häuser aus Vierecken (`FAC.Build`, `FAC.house`, `FAC.tower`, `FAC.glassHall`). Das Attribut `aFac` sagt dem Shader je Viereck, was es ist: 0 Wand, 1 Fenster, 2 Fensterraster, 3 Glasfassade, 4 glatt, 5 Schild, 6 Tür; dazu Zufallszahl und Größe. `kkRoom` rechnet das Zimmer hinter der Scheibe, `kkSky` die Spiegelung (gleiche Uniforms wie die Himmelskuppel in `js/render.js`).
+
+`js/street.js` ersetzt auf Stadt, Flughafen und Weihnachtsmarkt die Bodenfarben durch ein Muster je Bildpunkt. Pfützen stehen, wo das Rauschen `noiseAt` über `1 - STREET.cover` liegt; `STREET.water(x, z)` fragt dasselbe in JavaScript ab. `MIRROR.y` und `MIRROR.wetAt` legen die Spiegelebene auf die Straße, der Boden selbst liegt auf Ebene 1 (nie im eigenen Spiegelbild).
+
+## Wasser
 
 `js/water.js` hängt einen Shader an das Wassermaterial aus `js/world.js`. Beim Laden entsteht eine 256er-Textur über die Karte: Rot = Abstand zur Küste (Zweipass-Abstandsrechnung, bis 16 Einheiten), Grün = Wassertiefe. Daraus Tiefenfarbe (`uDeep`, `uShallow`, je Karte), Uferschaum und eine zweite, pulsierende Schaumlinie. Wellen aus zwei gegenläufigen Normalen-Texturen, Himmelsspiegelung über die Himmelsfarben aus `sky`, Glitzern über die Sonnenrichtung. `WATER.q` schaltet Glitzern und zweite Linie für „Niedrig“ ab. `gfxSplash(x, z, groß)` macht Schaumring, Tropfen und Gischt.
 
