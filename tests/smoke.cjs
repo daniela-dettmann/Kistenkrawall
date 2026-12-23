@@ -156,12 +156,15 @@ async function main() {
   }
   const clickHidden = (p, sel) => p.evaluate(sel => document.querySelector(sel).click(), sel);
   // streets with standing water (Stadt, Flughafen, Weihnachtsmarkt): the puddles mirror the scene, rain fills them
-  const streetChecks = async (page, name) => check(await page.evaluate(() => {
+  const streetChecks = async (page, name) => { const r = await page.evaluate(() => {
     const keep = updateMood, cam = updateCamera, pose = (c, l) => { updateCamera = () => { camera.position.set(...c); camera.lookAt(...l); camera.updateMatrixWorld(); }; updateCamera(); };
     updateMood = () => {};
     // a puddle in the open, seen at a flat angle
-    let P = null; for (let x = -30; x <= 30 && !P; x += 1.5) for (let z = -30; z <= 30 && !P; z += 1.5) if (STREET.water(x, z) && STREET.water(x + 0.7, z) && STREET.water(x, z + 0.7) && STREET.water(x - 0.7, z - 0.7) && urbanFree(x, z, 1.5) && urbanFree(x, z + 5, 1)) P = [x, z];
-    if (!P) { updateMood = keep; updateCamera = cam; return false; }
+    // the hollows are random with every load; on the market, mostly under snow, there may be no big one in the open: then let the water rise as in rain
+    const cov = STREET.cover.value; let P = null;
+    for (let c = cov; c <= 0.41 && !P; c += 0.03) { STREET.cover.value = c; for (let x = -30; x <= 30 && !P; x += 1.5) for (let z = -30; z <= 30 && !P; z += 1.5) if (STREET.water(x, z) && STREET.water(x + 0.7, z) && STREET.water(x, z + 0.7) && STREET.water(x - 0.7, z - 0.7) && urbanFree(x, z, 1.5) && urbanFree(x, z + 5, 1)) P = [x, z]; }
+    const cover = +STREET.cover.value.toFixed(2);
+    if (!P) { STREET.cover.value = cov; updateMood = keep; updateCamera = cam; return { ok: false, P }; }
     pose([P[0], 1.9, P[1] + 5], [P[0], 0.3, P[1]]);
     const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
     const shot = () => { const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
@@ -170,11 +173,11 @@ async function main() {
     let diff = 0; if (a) for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 18) diff++;
     const ground = scene.children.find(o => o.material === STREET.mat), hidden = !ground.layers.test(new THREE.Layers()) && ground.layers.test(camera.layers);
     const m = GFX.mode; GFX.mode = 'schnell'; const f = MIRROR.frames; gfxRender(); gfxRender(); const low = MIRROR.frames === f; GFX.mode = m;
-    updateMood = keep; updateCamera = cam;
+    updateMood = keep; updateCamera = cam; STREET.cover.value = cov;
     // rain raises the water
     const c0 = STREET.cover.value, wet = WX.wet; WX.wet = 1; updateMood(0.001); const more = STREET.cover.value > c0 + 0.1 && STREET.film.value > 0.9; WX.wet = wet; updateMood(0.001);
-    return !!a && diff > w * h * 0.004 && hidden && low && more && calls < 500 && gl.getError() === 0;
-  }), name + ': Pfützen spiegeln die Umgebung, bei Regen steigt das Wasser, auf „Niedrig“ ohne Spiegelbild');
+    return { ok: !!a && diff > w * h * 0.004 && hidden && low && more && calls < 500 && gl.getError() === 0, P, cover, seen: !!a, diff: +(diff / (w * h)).toFixed(4), hidden, low, more, calls };
+  }); check(r.ok, name + ': Pfützen spiegeln die Umgebung, bei Regen steigt das Wasser, auf „Niedrig“ ohne Spiegelbild (' + JSON.stringify(r) + ')'); };
 
   if (part(1)) {   // Spiel
   console.log('Spiel');
