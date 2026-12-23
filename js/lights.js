@@ -10,10 +10,12 @@ const LAMPS={N:6,list:[],flashes:[],pool:[],used:0,cones:0,add(x,y,z,color,power
 (function(){
   /* ---------- Shader: a light that is off costs one comparison instead of a full calculation ---------- */
   const SC=THREE.ShaderChunk;
-  {const a='pointLight = pointLights[ i ];',i=SC.lights_fragment_begin.indexOf(a),e='RE_Direct( directLight, geometry, material, reflectedLight );',j=SC.lights_fragment_begin.indexOf(e,i);
-   if(i>0&&j>0){const s=SC.lights_fragment_begin;SC.lights_fragment_begin=s.slice(0,i)+a+'\nif(pointLight.color.r+pointLight.color.g+pointLight.color.b>0.0){'+s.slice(i+a.length,j)+'if(directLight.visible){'+e+'}}'+s.slice(j+e.length);}
-   const b='getPointDirectLightIrradiance( pointLights[ i ], geometry, directLight );',s=SC.lights_lambert_vertex,k=s.indexOf(b),q=s.indexOf('#pragma unroll_loop_end',k),z=s.lastIndexOf('}',q);
-   if(k>0&&z>k)SC.lights_lambert_vertex=s.slice(0,k)+'if(pointLights[ i ].color.r+pointLights[ i ].color.g+pointLights[ i ].color.b>0.0){'+s.slice(k,z)+'}\n'+s.slice(z);}
+  /* three.js writes the light code out once per light. Eight lights made every material's program so long that the page
+     loaded over a second slower, so the point lights stay a real loop here (they never cast shadows). */
+  const loop=(name,body)=>{const s=SC[name],q='#if '+(name==='lights_lambert_vertex'?'NUM_POINT_LIGHTS > 0':'( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )'),i=s.indexOf(q),e='#pragma unroll_loop_end\n#endif',j=s.indexOf(e,i);
+    if(i<0||j<0)return console.warn('Lichter: Shader-Baustein nicht gefunden',name);SC[name]=s.slice(0,i)+q+'\nfor(int i=0;i<NUM_POINT_LIGHTS;i++){\nif(pointLights[i].color.r+pointLights[i].color.g+pointLights[i].color.b<=0.0)continue;\n'+body+'\n}\n#endif'+s.slice(j+e.length);LAMPS.patched=(LAMPS.patched||0)+1;};
+  loop('lights_fragment_begin','PointLight pointLight=pointLights[i];getPointDirectLightIrradiance(pointLight,geometry,directLight);\nif(directLight.visible){RE_Direct(directLight,geometry,material,reflectedLight);}');
+  loop('lights_lambert_vertex','getPointDirectLightIrradiance(pointLights[i],geometry,directLight);dotNL=dot(geometry.normal,directLight.direction);directLightColor_Diffuse=PI*directLight.color;vLightFront+=saturate(dotNL)*directLightColor_Diffuse;\n#ifdef DOUBLE_SIDED\nvLightBack+=saturate(-dotNL)*directLightColor_Diffuse;\n#endif');
   for(let i=0;i<LAMPS.N;i++){const l=new THREE.PointLight(0xffffff,0,10,1.5);l.position.set(0,-50,0);scene.add(l);LAMPS.pool.push(l);}
 
   /* ---------- Lamps on the map ---------- */
@@ -49,10 +51,14 @@ const LAMPS={N:6,list:[],flashes:[],pool:[],used:0,cones:0,add(x,y,z,color,power
   // the lava lights its banks from below
   if(VOLCANO)for(let x=-48;x<=48;x+=6)LAMPS.add(x,-0.2,(x/6%2)*1.5,0xff5a1c,2.0,14,{flame:1,always:0.35});
 
-  const inst=(geo,mat,list)=>{if(!list.length)return null;const im=new THREE.InstancedMesh(geo,mat,list.length),o=new THREE.Object3D();
-    list.forEach((p,i)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.ry,0);o.scale.setScalar(p.s);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.frustumCulled=false;scene.add(im);return im;};
-  const lampM=HULL.mat(0x33373c,{keep:true});
-  {const p=inst(postG(),lampM,posts);if(p){p.castShadow=true;p.receiveShadow=true;}inst(wallG(),lampM,walls);}
+  // one plain mesh with all lamps baked in: instancing would need a second build of the big paint shader (0.6 s more loading)
+  {const A={position:[],normal:[],aFace:[],aSurf:[],aTint:[]},idx=[],o=new THREE.Object3D(),v=new THREE.Vector3(),nm=new THREE.Matrix3();
+   const bake=(geo,list)=>{const g=geo.attributes,ix=geo.index.array;for(const p of list){const base=A.position.length/3;o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.ry,0);o.scale.setScalar(p.s);o.updateMatrix();nm.getNormalMatrix(o.matrix);
+     for(let i=0;i<g.position.count;i++){v.fromBufferAttribute(g.position,i).applyMatrix4(o.matrix);A.position.push(v.x,v.y,v.z);v.fromBufferAttribute(g.normal,i).applyMatrix3(nm).normalize();A.normal.push(v.x,v.y,v.z);}
+     for(const k of ['aFace','aSurf','aTint'])for(const x of g[k].array)A[k].push(x);for(const i of ix)idx.push(base+i);}};
+   if(posts.length)bake(postG(),posts);if(walls.length)bake(wallG(),walls);
+   if(idx.length){const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,new THREE.Float32BufferAttribute(A[k],k==='aFace'?4:3));g.setIndex(idx);g.userData.kkHull=true;g.computeBoundingSphere();
+     const m=new THREE.Mesh(g,HULL.mat(0x33373c,{keep:true}));m.castShadow=m.receiveShadow=true;scene.add(m);LAMPS.mesh=m;}}
 
   /* ---------- Halos (one cloud of points), pools of light on the ground, light cones ---------- */
   const tex=canvasTex(64,(g,S)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,'rgba(255,255,255,.55)');r.addColorStop(.4,'rgba(255,255,255,.14)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,S,S);});

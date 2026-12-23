@@ -81,7 +81,7 @@ async function main() {
     window.AudioContext = class extends C { createOscillator() { window.__osc++; return super.createOscillator(); } };
   });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(process.env.CI ? 90000 : 30000);   // GitHub's machines differ by a factor of two; without a graphics card a page load took up to 37 s there
   const errors = [], foreign = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -620,7 +620,7 @@ async function main() {
     sw('mirror'); r.push(!gfxOn('mirror')); mirrorRender(true); r.push(MIRROR.on.value === 0); sw('mirror'); r.push(gfxOn('mirror'));
     sw('rays'); r.push(!gfxOn('rays')); sw('rays'); sw('sharp'); r.push(renderer.getPixelRatio() <= 1.5 && localStorage.getItem('kk-g-sharp') === '0'); sw('sharp');
     const m = GFX.mode; gfxSet('schnell', false); updateMood(0.02); r.push(on() === 0 && [...document.querySelectorAll('[data-gopt]')].every(b => b.disabled)); gfxSet(m, false); updateMood(0.02); r.push([...document.querySelectorAll('[data-gopt]')].every(b => !b.disabled && b.getAttribute('aria-checked') === 'true'));
-    let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2);
+    let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2 && LAMPS.patched === 2 && !!LAMPS.mesh);
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Lichter bei Nacht: Lampen beleuchten die Umgebung, Explosion blitzt auf, Schalter für Lichter, Spiegelungen, Lichtstrahlen und scharfes Bild');
   await page.evaluate(() => { DN.fixed = 0.5; DN.setWeather('regen', true); });
