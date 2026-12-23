@@ -110,7 +110,7 @@ Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin li
 
 ## Wasser
 
-`js/mirror.js` zeichnet auf „Hoch“ die Szene mit einer an der Wasserfläche gespiegelten Kamera in ein Bild halber Auflösung (`mirrorRender`, aufgerufen aus `gfxRender`, abwechselnd mit dem Schatten und nur, wenn Wasser im Bild ist). Was sich nicht spiegeln soll, kommt mit `MIRROR.hide(objekt)` auf Ebene 1.
+`js/mirror.js` zeichnet auf „Hoch“ die Szene mit einer an der Wasserfläche gespiegelten Kamera in ein Bild halber Auflösung (`mirrorRender`, aufgerufen aus `gfxRender`, abwechselnd mit dem Schatten und nur, wenn Wasser im Bild ist). Was sich nicht spiegeln soll, kommt mit `MIRROR.hide(objekt)` auf Ebene 1. Blechlinge, Kisten und Hauptquartiere lässt `skipUnseen` weg, wenn ihr Spiegelbild von der Kamera aus nicht aufs Wasser fällt (`MIRROR.reflects`).
 
 `js/water.js` hängt einen Shader an das Wassermaterial aus `js/world.js`. Beim Laden entsteht eine 256er-Textur über die Karte: Rot = Abstand zur Küste (Zweipass-Abstandsrechnung, bis 16 Einheiten), Grün = Wassertiefe. Daraus Tiefenfarbe (`uDeep`, `uShallow`, je Karte), Uferschaum und eine zweite, pulsierende Schaumlinie. Wellen aus zwei gegenläufigen Normalen-Texturen, Himmelsspiegelung über die Himmelsfarben aus `sky`, Glitzern über die Sonnenrichtung. `WATER.q` schaltet Glitzern und zweite Linie für „Niedrig“ ab. `gfxSplash(x, z, groß)` macht Schaumring, Tropfen und Gischt.
 
