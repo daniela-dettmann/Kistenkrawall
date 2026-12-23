@@ -40,6 +40,18 @@ function urbanGrass(x,z){
   if(CITY)return x>22&&x<46&&z>22&&z<46;
   return x<-41.5&&Math.abs(z)<19.5&&urbanFree(x,z,0.4);   // a lawn around the tower
 }
+// Weihnachtsmarkt: how much snow lies on the cobblestones at x, z (0 to 1)
+function marketSnow(x,z){
+  const r=Math.hypot(x,z);
+  // snow lies over the whole square: thin where people walk (round the tree, down the middle), so the stones show, deep at the edge, the stalls and the tree
+  let sn=0.50+0.58*smooth((NAT.noise3(x*0.13+5,1.7,z*0.13)-0.28)/0.42);
+  if(r>4.5&&r<12.5)sn-=0.20;else if(Math.abs(x)<2.4)sn-=0.16*smooth((2.4-Math.abs(x))/1.2);
+  if(r>4.5&&r<15)sn-=0.55*smooth((NAT.noise3(x*0.30+2,7.3,z*0.30)-0.56)/0.12)*smooth((r-4.5)/1.2)*smooth((15-r)/2);   // trodden and thawed: here puddles mirror the lights
+  if(r<5)sn=Math.max(sn,0.95*smooth((5-r)/1.2));
+  sn=Math.max(sn,smooth((Math.max(Math.abs(x),Math.abs(z))-43)/6));
+  for(const b of URB.boxes){const d=Math.max(b.x0-x,x-b.x1,b.z0-z,z-b.z1);if(d<2.6)sn=Math.max(sn,smooth((2.6-d)/1.6));}
+  return clamp(sn,0,1);
+}
 function urbanColor(x,z){
   const asph=new THREE.Color(0x5b5f63),light=new THREE.Color(0x8d8f8c),pave=new THREE.Color(0xb3a48d),grass=new THREE.Color(0x6a8440),line=new THREE.Color(0xe8e2c8),yel=new THREE.Color(0xe6b93a);
   const n=Math.sin(x*0.37+z*0.21)*Math.cos(z*0.33-x*0.17)*0.5+0.5;
@@ -60,15 +72,12 @@ function urbanColor(x,z){
     for(const b of BASES){const d=Math.hypot(x-b.x,z-b.z);if(d<11)c.lerp(trail,(1-d/11)*0.55);}
     return c;
   }
-  if(MARKET){   // cobblestones with a dusting of snow: snow lies at the edge, along the stalls and in a few patches
+  if(MARKET){   // cobblestones under a cover of snow (marketSnow)
     const stone=new THREE.Color(0xb0a493),dark=new THREE.Color(0x857a6c),ring=new THREE.Color(0xc0a888),snow=new THREE.Color(0xf2f5fa);
     const k=Math.sin(x*2.7+Math.sin(z*1.9)*1.3)*Math.sin(z*2.3-Math.sin(x*1.7));
     const c=stone.clone().lerp(dark,0.5+0.3*k);
     const r=Math.hypot(x,z);if(r>3&&r<12.8)c.lerp(ring,0.3+0.15*Math.sin(Math.atan2(z,x)*24));   // a ring of lighter paving round the tree
-    let sn=smooth((Math.max(Math.abs(x),Math.abs(z))-47)/5);
-    for(const b of URB.boxes){const d=Math.max(b.x0-x,x-b.x1,b.z0-z,z-b.z1);if(d<2)sn=Math.max(sn,0.8*smooth((1.5-d)/1.3));}
-    sn=Math.max(sn,0.45*smooth(Math.sin(x*0.37+z*0.21)*Math.cos(z*0.29-x*0.13)-0.2));
-    return c.lerp(snow,clamp(sn,0,1));
+    return c.lerp(snow,marketSnow(x,z));
   }
   if(DESERT){   // warm sand, wind ripples, packed paths, stone slabs round the pyramid, green at the oases
     const sand=new THREE.Color(0xe2c387),dark=new THREE.Color(0xc9a464),pale=new THREE.Color(0xf0dcaa),stone=new THREE.Color(0xcdb68a),oasis=new THREE.Color(0x8fa45a);

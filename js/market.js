@@ -82,7 +82,7 @@ if(MARKET)(function(){
     const roof=new THREE.Mesh(gable(RW,RD,rh),rm);roof.position.y=H;g.add(roof);
     // a thin layer of snow on both slopes of the roof (not a block)
     const a=Math.atan2(rh,RD/2),L=Math.hypot(RD/2,rh);
-    for(const s of [-1,1]){const f=0.55,sn=new THREE.Mesh(new THREE.BoxGeometry(RW+0.04,0.07,L*f),snowM);sn.position.set(0,H+rh*(1-f/2)+0.06,s*RD/2*f/2);sn.rotation.x=s*a;g.add(sn);}   // snow on the upper half of each slope
+    for(const s of [-1,1]){const f=0.9,sn=new THREE.Mesh(new THREE.BoxGeometry(RW+0.04,0.12,L*f),snowM);sn.position.set(0,H+rh*(1-f/2)+0.06,s*RD/2*f/2);sn.rotation.x=s*a;g.add(sn);}   // thick snow, only a rim of the coloured cloth shows
     // decorated gable ends: a light board with a small wooden star at the tip
     const tri=new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-RD/2+0.15,0),new THREE.Vector2(RD/2-0.15,0),new THREE.Vector2(0,rh-0.1)]));
     for(const s of [-1,1]){const gb=new THREE.Mesh(tri,wood);gb.position.set(s*(RW/2+0.01),H+0.02,0);gb.rotation.y=s*Math.PI/2;g.add(gb);}
