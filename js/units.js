@@ -1,41 +1,25 @@
 /* Kistenkrawall: Blechlinge, Kisten, Schilde, Geschütztürme */
 'use strict';
 /* ---------- Units ---------- */
-function weaponMesh(type){
-  const g=new THREE.Group();
-  if(type==='knipser'){const m=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.14,0.42),M.dark);m.position.z=0.12;g.add(m);}
-  else if(type==='spritzer'){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.32,8),new THREE.MeshLambertMaterial({color:0x59c9ff}));t.position.set(0,0.12,-0.02);g.add(t);const m=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,0.5),M.dark);m.position.z=0.16;g.add(m);}
-  else if(type==='streuer'){for(const s of [-1,1]){const m=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.62,8),M.dark);m.rotation.x=Math.PI/2;m.position.set(s*0.06,0,0.2);g.add(m);}const st=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.16,0.26),trunkMat);st.position.z=-0.12;g.add(st);}
-  else if(type==='krachrohr'){const m=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,1.05,10),new THREE.MeshLambertMaterial({color:0x6b7a3a}));m.rotation.x=Math.PI/2;m.position.set(0,0.45,0.05);g.add(m);const tip=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.14,0.14,10),M.dark);tip.rotation.x=Math.PI/2;tip.position.set(0,0.45,0.6);g.add(tip);}
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  return g;
-}
+// models: models.js (parts) and hull.js (metal, paint, rubber, glass in one material)
+const toolMat=HULL.mat(0xffffff,{keep:true});
+const part=(geo,mat,parent,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
+function weaponMesh(type){const g=new THREE.Group();part(MODEL.weapon(type),toolMat,g);return g;}
 function makeBot(team){
-  const g=new THREE.Group();
-  const paint=texMat(TEAMC[team],TX.paint,0.015,{specular:0x777777,shininess:60,emissive:0x000000});
-  const head=texMat(0xc6cdd2,TX.panel,0.015,{specular:0xffffff,shininess:100,emissive:0x000000});
-  const add=(geo,mat,x,y,z,parent)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;(parent||g).add(m);return m;};
-  add(G.body,paint,0,0.82,0);
-  add(G.belt,M.dark,0,0.5,0);
-  add(G.plate,M.metal,0,0.88,0.44);
-  add(G.head,head,0,1.47,0);
-  add(G.visor,M.visor[team],0,1.5,0.29);
-  add(G.ear,M.dark,0.35,1.47,0);add(G.ear,M.dark,-0.35,1.47,0);
-  const antP=new THREE.Group();antP.position.set(0.2,1.7,0);g.add(antP);
-  add(G.ant,M.dark,0,0.18,0,antP);
-  const bulb=add(G.bulb,M.visor[team],0,0.38,0,antP);
-  for(const s of [-1,1]){const sp=add(G.shoulder,paint,s*0.5,1.12,0);sp.rotation.z=s*0.35;}
+  const g=new THREE.Group(),paint=HULL.mat(TEAMC[team]);
+  part(MODEL.body(team),paint,g);
+  const key=part(MODEL.key(),paint,g,0,0.93,-0.6);key.castShadow=false;
+  const antP=new THREE.Group();antP.position.set(0.2,1.73,-0.05);g.add(antP);part(MODEL.antenna(),paint,antP).castShadow=false;
+  const bulb=new THREE.Mesh(G.bulb,M.visor[team]);bulb.position.y=0.38;antP.add(bulb);
   const legs=[],arms=[];
   for(const s of [-1,1]){
-    const lp=new THREE.Group();lp.position.set(s*0.18,0.45,0);g.add(lp);
-    add(G.leg,M.dark,0,-0.22,0,lp);add(G.foot,M.metal,0,-0.4,0.05,lp);legs.push(lp);
-    const ap=new THREE.Group();ap.position.set(s*0.52,1.08,0);g.add(ap);
-    add(G.arm,M.metal,0,-0.22,0,ap);add(G.hand,paint,0,-0.48,0,ap);arms.push(ap);
+    const lp=new THREE.Group();lp.position.set(s*0.18,0.45,0);g.add(lp);part(MODEL.leg(),paint,lp);legs.push(lp);
+    const ap=new THREE.Group();ap.position.set(s*0.55,1.08,0);g.add(ap);part(MODEL.arm(),paint,ap);arms.push(ap);
   }
   const gun=new THREE.Group();gun.position.set(0.42,0.82,0.32);g.add(gun);
   scene.add(g);
   const blob=new THREE.Mesh(G.blob,M.blob);blob.renderOrder=1;scene.add(blob);
-  return {g,legs,arms,gun,paint,head,bulb,blob,antP};
+  return {g,legs,arms,gun,paint,head:paint,bulb,blob,antP,key};
 }
 function makeTag(){
   const el=document.createElement('div');el.className='tag';
@@ -46,34 +30,6 @@ function makeTag(){
 function freshName(){
   const free=NAMES.filter(n=>!usedNames.has(n));const n=free.length?pick(free):pick(NAMES)+' II';usedNames.add(n);return n;
 }
-function makeTank(team){
-  const g=new THREE.Group();
-  const paint=texMat(TEAMC[team],TX.paint,0.02,{specular:0x555555,shininess:45,emissive:0x000000});
-  const head=texMat(new THREE.Color(TEAMC[team]).multiplyScalar(.75),TX.panel,0.025,{specular:0x444444,shininess:40,emissive:0x000000});
-  const trackMat=texMat(0x4a4a48,TX.tread,0.08,{shininess:20});
-  const add=(geo,mat,x,y,z,parent)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||g).add(m);return m;};
-  add(new THREE.BoxGeometry(2.0,0.6,2.7),paint,0,0.78,0);
-  add(new THREE.BoxGeometry(1.7,0.22,2.1),head,0,1.18,-0.1);
-  add(new THREE.BoxGeometry(1.9,0.35,0.5),head,0,0.72,1.45).rotation.x=0.5;
-  const wheelG=new THREE.CylinderGeometry(0.3,0.3,0.42,12).rotateZ(Math.PI/2);
-  for(const s of [-1,1]){
-    add(new THREE.BoxGeometry(0.55,0.7,3.0),trackMat,s*1.2,0.42,0);
-    for(let i=0;i<4;i++)add(wheelG,M.metal,s*1.27,0.36,-1.05+i*0.7);
-    add(new THREE.BoxGeometry(0.6,0.08,3.1),head,s*1.2,0.82,0);
-  }
-  const turret=new THREE.Group();turret.position.y=1.32;g.add(turret);
-  add(new THREE.CylinderGeometry(0.78,0.9,0.55,16),paint,0,0.22,-0.1,turret);
-  add(new THREE.CylinderGeometry(0.28,0.28,0.14,12),M.metal,0.25,0.56,-0.35,turret);
-  const barrel=add(new THREE.CylinderGeometry(0.11,0.14,1.9,10),M.dark,0,0.3,1.35,turret);barrel.rotation.x=Math.PI/2;
-  const muzzle=add(new THREE.CylinderGeometry(0.17,0.17,0.24,10),M.metal,0,0.3,2.28,turret);muzzle.rotation.x=Math.PI/2;
-  add(new THREE.BoxGeometry(0.6,0.1,0.06),M.visor[team],0,0.32,0.62,turret);
-  add(G.ant,M.dark,-0.45,0.75,-0.5,turret).scale.y=2.2;
-  const bulb=add(G.bulb,M.visor[team],-0.45,1.18,-0.5,turret);
-  const gun=new THREE.Group();turret.add(gun);
-  scene.add(g);
-  const blob=new THREE.Mesh(G.blob,M.blob);blob.scale.set(2.3,1,2.8);blob.renderOrder=1;scene.add(blob);
-  return {g,legs:[],arms:[],gun,paint,head,bulb,blob,turret};
-}
 const VEH={
   tank:{label:'Panzer',hp:420,r:1.35,speed:4.8,turn:3.2,weapon:'kanone',cam:1.6,camUp:4.2,tag:3.1,muzzle:2.4},
   buggy:{label:'Buggy',hp:170,r:1.0,speed:10.5,turn:5,weapon:'mg',cam:1.25,camUp:3.4,tag:2.4,muzzle:1.4},
@@ -82,60 +38,35 @@ const VEH={
 };
 function isVeh(u){return !!(u&&VEH[u.kind]);}
 
-function vehMats(team){
-  return {paint:texMat(TEAMC[team],TX.paint,0.02,{specular:0x555555,shininess:45,emissive:0x000000}),
-    head:texMat(new THREE.Color(TEAMC[team]).multiplyScalar(.75),TX.panel,0.025,{specular:0x444444,shininess:40,emissive:0x000000})};
-}
 function finishVeh(g,turret,team,blobX,blobZ,extra){
   const gun=new THREE.Group();turret.add(gun);scene.add(g);
   const blob=new THREE.Mesh(G.blob,M.blob);blob.scale.set(blobX,1,blobZ);blob.renderOrder=1;scene.add(blob);
-  return Object.assign({g,legs:[],arms:[],gun,blob,turret},extra);
+  return Object.assign({g,legs:[],arms:[],gun,blob,turret,head:extra.paint},extra);
+}
+// a vehicle: hull, turret on its joint, signal lamp
+function vehicle(team,hull,head,ty,tz,lamp){
+  const g=new THREE.Group(),paint=HULL.mat(TEAMC[team]),turret=new THREE.Group();
+  part(hull,paint,g);turret.position.set(0,ty,tz||0);g.add(turret);part(head,paint,turret);
+  const bulb=new THREE.Mesh(G.bulb,M.visor[team]);bulb.position.set(...lamp);turret.add(bulb);
+  return {g,paint,turret,bulb};
+}
+function makeTank(team){
+  const {g,paint,turret,bulb}=vehicle(team,MODEL.tankHull(team),MODEL.tankTurret(team),1.32,0,[-0.45,1.26,-0.5]);
+  const barrel=part(MODEL.tankBarrel(XMAS),paint,turret,0,0.3,1.05);
+  return finishVeh(g,turret,team,2.3,2.8,{paint,bulb,barrel,tracks:true});
 }
 function makeBuggy(team){
-  const g=new THREE.Group(),{paint,head}=vehMats(team);
-  const add=(geo,mat,x,y,z,parent)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||g).add(m);return m;};
-  add(new THREE.BoxGeometry(1.3,0.32,2.1),paint,0,0.62,0);
-  add(new THREE.BoxGeometry(1.1,0.22,0.7),head,0,0.84,0.75).rotation.x=-0.25;
-  add(new THREE.BoxGeometry(0.7,0.3,0.6),M.dark,0,0.92,-0.35);
-  for(const sx of [-0.55,0.55]){const bar=add(new THREE.CylinderGeometry(0.05,0.05,1.0,6),M.metal,sx,1.25,-0.1);bar.rotation.x=0.2;}
-  add(new THREE.BoxGeometry(1.2,0.07,0.07),M.metal,0,1.72,-0.2);
-  const wheels=[],wg=new THREE.CylinderGeometry(0.42,0.42,0.34,14).rotateZ(Math.PI/2),tread=texMat(0x2a2a2a,TX.tread,0.06,{shininess:10});
-  for(const [sx,sz] of [[-0.82,0.72],[0.82,0.72],[-0.82,-0.72],[0.82,-0.72]])wheels.push(add(wg,tread,sx,0.42,sz));
-  const turret=new THREE.Group();turret.position.y=1.75;turret.position.z=-0.2;g.add(turret);
-  add(new THREE.CylinderGeometry(0.16,0.2,0.18,10),M.metal,0,0.05,0,turret);
-  for(const sx of [-0.08,0.08]){const b=add(new THREE.CylinderGeometry(0.045,0.045,0.8,8),M.dark,sx,0.14,0.42,turret);b.rotation.x=Math.PI/2;}
-  const bulb=add(G.bulb,M.visor[team],0.5,1.95,-0.55);
-  add(new THREE.BoxGeometry(0.5,0.08,0.05),M.visor[team],0,0.75,1.06);
-  return finishVeh(g,turret,team,1.7,2.2,{paint,head,bulb,wheels});
+  const {g,paint,turret,bulb}=vehicle(team,MODEL.buggy(team),MODEL.buggyGun(team),1.75,-0.2,[0.5,0.2,-0.35]);
+  const wheels=[[-0.84,0.72],[0.84,0.72],[-0.84,-0.72],[0.84,-0.72]].map(([x,z])=>part(MODEL.tyre(),paint,g,x,0.42,z));
+  return finishVeh(g,turret,team,1.7,2.2,{paint,bulb,wheels});
 }
 function makeMortar(team){
-  const g=new THREE.Group(),{paint,head}=vehMats(team),trackMat=texMat(0x4a4a48,TX.tread,0.08,{shininess:20});
-  const add=(geo,mat,x,y,z,parent)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||g).add(m);return m;};
-  add(new THREE.BoxGeometry(1.8,0.55,2.2),paint,0,0.72,0);
-  const wheelG=new THREE.CylinderGeometry(0.28,0.28,0.4,12).rotateZ(Math.PI/2);
-  for(const sx of [-1,1]){add(new THREE.BoxGeometry(0.5,0.62,2.5),trackMat,sx*1.08,0.4,0);for(let i=0;i<3;i++)add(wheelG,M.metal,sx*1.14,0.34,-0.75+i*0.75);}
-  const turret=new THREE.Group();turret.position.y=1.0;g.add(turret);
-  add(new THREE.CylinderGeometry(0.7,0.8,0.35,14),head,0,0.18,0,turret);
-  const tube=new THREE.Group();tube.position.set(0,0.4,0.05);tube.rotation.x=-0.85;turret.add(tube);
-  add(new THREE.CylinderGeometry(0.26,0.3,1.3,12),M.dark,0,0.6,0,tube);
-  add(new THREE.CylinderGeometry(0.32,0.32,0.18,12),M.metal,0,1.22,0,tube);
-  for(const sx of [-0.35,0.35])add(new THREE.BoxGeometry(0.12,0.5,0.4),M.metal,sx,0.45,-0.05,turret);
-  add(G.ant,M.dark,-0.6,0.6,-0.6,turret).scale.y=1.8;
-  const bulb=add(G.bulb,M.visor[team],-0.6,0.95,-0.6,turret);
-  return finishVeh(g,turret,team,2.0,2.4,{paint,head,bulb});
+  const {g,paint,turret,bulb}=vehicle(team,MODEL.mortarHull(team),MODEL.mortarTurret(team),1.0,0,[-0.6,0.9,-0.42]);
+  return finishVeh(g,turret,team,2.0,2.4,{paint,bulb,tracks:true});
 }
 function makeTurm(team){
-  const g=new THREE.Group(),{paint,head}=vehMats(team);
-  const add=(geo,mat,x,y,z,parent)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||g).add(m);return m;};
-  add(new THREE.CylinderGeometry(1.0,1.15,0.5,8),M.dark,0,0.25,0);
-  for(let i=0;i<8;i++){const a=i/8*TAU;const sb=add(new THREE.BoxGeometry(0.7,0.36,0.4),bagMat,Math.sin(a)*1.25,0.2,Math.cos(a)*1.25);sb.rotation.y=a;}
-  add(new THREE.CylinderGeometry(0.35,0.5,0.9,10),M.metal,0,0.95,0);
-  const turret=new THREE.Group();turret.position.y=1.45;g.add(turret);
-  add(new THREE.BoxGeometry(0.85,0.55,0.9),paint,0,0.15,0,turret);
-  add(new THREE.BoxGeometry(0.6,0.12,0.06),M.visor[team],0,0.22,0.46,turret);
-  for(const sx of [-0.17,0.17]){const b=add(new THREE.CylinderGeometry(0.07,0.07,1.1,8),M.dark,sx,0.12,0.95,turret);b.rotation.x=Math.PI/2;}
-  const bulb=add(G.bulb,M.visor[team],0,0.55,-0.3,turret);
-  return finishVeh(g,turret,team,1.8,1.8,{paint,head,bulb});
+  const {g,paint,turret,bulb}=vehicle(team,MODEL.turmBase(),MODEL.turmHead(team),1.45,0,[0,0.58,-0.3]);
+  return finishVeh(g,turret,team,1.8,1.8,{paint,bulb});
 }
 function spawnUnit(team,x,z,role,kind){
   const vk=VEH[kind]?kind:null,V=vk?VEH[vk]:null;
@@ -162,7 +93,6 @@ function makeGolden(u,on){
   u.golden=on;
   const e=on?0x5a3a00:0x000000;
   if(u.bot.paint)u.bot.paint.emissive.setHex(e);
-  if(u.bot.head)u.bot.head.emissive.setHex(on?0x3a2a00:0);
   u.goldEmissive=on?0.18:0;
 }
 function say(u,key,force){
@@ -176,12 +106,12 @@ function say(u,key,force){
 /* ---------- Crates ---------- */
 function spawnCrate(x,z,sky,gold,sort){
   if(!gold&&!sort)sort=Math.abs(x)>26?'gelb':'blau';
-  const m=new THREE.Mesh(G.crate,gold?M.gold:M[sort]);m.castShadow=true;m.receiveShadow=true;m.rotation.y=Math.random()*TAU;scene.add(m);
+  const m=new THREE.Mesh(MODEL.crate(gold?'gold':sort),gold?M.gold:M[sort]);m.castShadow=true;m.receiveShadow=true;m.rotation.y=Math.random()*TAU;scene.add(m);
   const gy=hgt(x,z);
   const c={m,x,z,gold:!!gold,sort:gold?null:sort,y:sky?gy+(MOON?24:18)+rand(0,5):gy+0.5,vx:0,vz:0,vy:sky?(MOON?-1.6:-3.4):0,state:sky?'fall':'ground',chute:null,ring:null,claim:0};
-  if(gold){const h=new THREE.Mesh(G.boom,M.goldGlow);h.scale.setScalar(0.95);m.add(h);c.halo=h;}
+  if(gold){const h=new THREE.Sprite(M.goldGlow);h.scale.setScalar(3);m.add(h);c.halo=h;}
   if(sky){
-    c.chute=new THREE.Mesh(G.chute,M.chute);scene.add(c.chute);
+    c.chute=new THREE.Mesh(MODEL.chute(),M.chute);c.chute.add(new THREE.LineSegments(MODEL.lines(),M.lines));scene.add(c.chute);
     c.ring=new THREE.Mesh(G.ring,M.ring);c.ring.rotation.x=-Math.PI/2;c.ring.position.set(x,gy+0.05,z);scene.add(c.ring);
   }
   m.position.set(x,c.y,z);crates.push(c);return c;

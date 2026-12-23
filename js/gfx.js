@@ -235,7 +235,6 @@ function gfxRoundParts(root){
     o.geometry=gfxRoundBox(P.width,P.height,P.depth);
   });
 }
-G.crate=gfxRoundBox(1,1,1);for(const c of crates)c.m.geometry=G.crate;
 
 /* Blechlinge and vehicles: each one was about 20 separate parts, drawn twice a frame. Parts that sit in the same
    joint and share a material are joined into one mesh; joints (legs, arms, turret, weapon, wheels) stay movable.
@@ -245,7 +244,7 @@ function gfxMergeParts(root,keep){
     const kids=node.children.slice(),groups=new Map();
     for(const c of kids){
       if(c.children.length){visit(c);continue;}
-      if(!c.isMesh||c.isInstancedMesh||!c.visible||keep.has(c)||Array.isArray(c.material)||!c.geometry.attributes.normal)continue;
+      if(!c.isMesh||c.isInstancedMesh||!c.visible||keep.has(c)||Array.isArray(c.material)||c.geometry.userData.kkHull||!c.geometry.attributes.normal)continue;
       const key=c.material.uuid+(c.geometry.attributes.uv?'u':'-');
       (groups.get(key)||groups.set(key,[]).get(key)).push(c);
     }

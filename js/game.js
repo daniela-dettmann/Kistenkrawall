@@ -212,6 +212,7 @@ function update(dt){
     if(isVeh(u)){
       g.position.set(u.x,gy+(u.moving?Math.sin(u.walk*2)*(u.kind==='buggy'?0.05:0.02):0),u.z);g.rotation.y=u.hull;u.bot.turret.rotation.y=u.h-u.hull;
       if(u.bot.wheels&&u.moving)for(const w of u.bot.wheels)w.rotation.x+=dt*14;
+      if(u.bot.tracks&&u.moving){const r=u.bot.paint.userData.kkU.roll;r.value=(r.value-dt*VEH[u.kind].speed*0.8+17)%17;}
     }else{
       u.bot.legs[0].rotation.x=sw;u.bot.legs[1].rotation.x=-sw;
       if(u.carry){u.bot.arms[0].rotation.x=u.bot.arms[1].rotation.x=-Math.PI*0.95;}
@@ -221,6 +222,7 @@ function update(dt){
       g.position.set(u.x,gy+(MOON?Math.abs(Math.sin(u.walk*0.5))*0.55*(u.moving?1:0):Math.abs(Math.sin(u.walk))*0.05),u.z);g.rotation.y=u.h;
     }
     u.bot.blob.position.set(u.x,gy+0.04,u.z);u.bot.blob.visible=u.alive;
+    if(u.bot.key&&u.alive)u.bot.key.rotation.z+=dt*(u.moving?5:0.8);
     u.bot.bulb.scale.setScalar(1+Math.sin(gameT*6+u.id)*0.25);
     if(u.golden&&u.alive){u.sparkT=(u.sparkT||0)-dt;if(u.sparkT<=0){u.sparkT=.28;if(!player||Math.hypot(u.x-player.x,u.z-player.z)<28)puffs(u.x+rand(-.4,.4),gy+rand(.8,2),u.z+rand(-.4,.4),1,0xffd257,{size:.3,spread:.3,up:.6,life:.6,op:.9,grow:.2});}}
     if(u.moving&&u.alive){u.dustT=(u.dustT||0)-dt;if(u.dustT<=0){u.dustT=.22;if(!player||Math.hypot(u.x-player.x,u.z-player.z)<22)puffs(u.x,gy+0.1,u.z,1,MOON?0xa4a29c:0xcdb88f,MOON?{size:.5,spread:.7,up:.4,life:1.8,op:.5,grow:.5}:{size:.45,spread:.5,up:.25,life:.7,op:.5,grow:1.2});}}
