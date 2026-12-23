@@ -163,6 +163,7 @@ function openStack(u){
   pad.stack=[];
   sfx('open',pad.x,pad.z);
   if(u===player)stats.opened++;
+  if(u.team===1&&!MP)chiefOpened(sort);
   const sx=pad.x+rand(-1,1),sz=pad.z+(u.team?-4:4);
   const nKind=k=>units.filter(o=>o.alive&&o.team===u.team&&o.kind===k).length;
   let made=rw;

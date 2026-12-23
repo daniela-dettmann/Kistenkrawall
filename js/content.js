@@ -57,7 +57,7 @@ let player=null,state='menu',diffKey='normal',D=DIFFS.normal;
 let MP=null,player2=null;
 const pilotOf=t=>t===0?player:(MP==='host'?player2:null);
 // In single player Petrol is the opponent with its own difficulty; in multiplayer both teams play like your mates.
-const aiParams=t=>(MP||t===0)?ALLY:D;
+const aiParams=t=>(MP||t===0)?ALLY:chiefParams();
 try{const s=localStorage.getItem('kk-diff');if(s&&DIFFS[s])diffKey=s;}catch(e){}
 D=DIFFS[diffKey];
 let gameT=0,spawnT=3,nextId=1,usedNames=new Set();

@@ -14,7 +14,7 @@ function clearWorld(){
 }
 function newGame(attract){
   clearWorld();
-  gameT=0;spawnT=2;peaceT=0;queuedStrikes=[];respawns=[];placeQueue=[];teams[0].tempoT=teams[1].tempoT=0;teams[0].collect='blau';teams[1].collect=null;if(typeof syncCollect==='function')syncCollect();teams[1].wave={phase:'idle',t:0,groups:[]};waveT=0;waveNo=0;Object.assign(stats,{kills:0,stacked:0,stolen:0,opened:0});
+  gameT=0;spawnT=2;peaceT=0;queuedStrikes=[];respawns=[];placeQueue=[];teams[0].tempoT=teams[1].tempoT=0;teams[0].collect='blau';teams[1].collect=null;teams[1].chief=null;chiefRamp.w=-1;if(typeof syncCollect==='function')syncCollect();teams[1].wave={phase:'idle',t:0,groups:[]};waveT=0;waveNo=0;Object.assign(stats,{kills:0,stacked:0,stolen:0,opened:0});
   const b0=BASES[0],b1=BASES[1];
   const nE=(attract||MP)?3:D.units;
   const roles=['sammler','kaempfer','sammler','kaempfer'];
@@ -39,9 +39,11 @@ function startAttack(){
   for(const q of queuedStrikes)callAirstrike(q.team,q.owner&&q.owner.alive?q.owner:null,q.boost);
   queuedStrikes=[];
   for(const u of units)u.thinkT=0;
+  chiefWaveStart();
   $('#attackNowBtn').hidden=true;
 }
 function startRest(){
+  if(waveNo>0)chiefWaveEnd();
   peaceT=peaceMin*60;
   for(const sh of shots)scene.remove(sh.m);shots=[];
   for(const b of bombs)scene.remove(b.m);bombs=[];

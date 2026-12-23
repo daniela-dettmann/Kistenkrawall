@@ -37,6 +37,7 @@ function snapshot(){
     queuedStrikes:queuedStrikes.map(q=>({team:q.team,ownerId:q.owner?q.owner.id:null,boost:!!q.boost})),
     teams:teams.map(T=>{
       const o={};for(const [k,v] of Object.entries(T))if(k!=='wave'&&plainValue(v))o[k]=v;
+      if(T.chief)o.chief=JSON.parse(JSON.stringify(T.chief));
       if(T.wave)o.wave={phase:T.wave.phase,t:T.wave.t,announced:!!T.wave.announced,goT:T.wave.goT||0,
         groups:(T.wave.groups||[]).map(g=>({bx:g.bx,role:g.role,ids:g.ids.slice(),go:!!g.go}))};
       return o;
@@ -76,7 +77,8 @@ function clearSave(){if(MP)return;try{localStorage.removeItem(SAVE_KEY);}catch(e
 
 function restore(s){
   clearWorld();
-  D=DIFFS[DIFFS[s.diffKey]?s.diffKey:'normal'];   // the saved round keeps its difficulty; the setting is for the next roundpeaceMin=s.peaceMin||peaceMin;
+  D=DIFFS[DIFFS[s.diffKey]?s.diffKey:'normal'];   // the saved round keeps its difficulty; the setting is for the next round
+  peaceMin=s.peaceMin||peaceMin;chiefRamp.w=-1;teams[1].chief=null;
   ({gameT,spawnT,peaceT,waveT,waveNo,spawnSide,peaceWarnT}=s.g);
   Object.assign(stats,s.stats);
   respawns=s.respawns;placeQueue=s.placeQueue;

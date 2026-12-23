@@ -1009,6 +1009,55 @@ async function main() {
   check(await page.evaluate(() => MAP === 'insel'), 'Außerhalb der Saison ohne Spielstand: zurück auf der Insel');
   await page.evaluate(() => localStorage.setItem('kk-map', 'insel'));
   }
+  if (part(4)) {   // Petrols Anführer
+  console.log('Petrols Anführer');
+  await page.goto(base + '?normal&karte=insel');
+  await openPlay(page); await startRound(page);
+  check(await page.evaluate(() => {
+    // easy: says beforehand what comes and from which side, and comes from there
+    const said = [], t0 = toast, keep = [D, peaceT, waveNo]; toast = t => said.push(t); let good = 0;
+    D = DIFFS.leicht; teams[1].chief = null;
+    for (let i = 0; i < 6; i++) {
+      peaceT = 20; const C = chief(); C.told = false; said.length = 0; chiefTick(); const side = /von links/.test(said[0]) ? 0 : /von rechts/.test(said[0]) ? 1 : -1;
+      peaceT = 0; planWave(teams[1].wave); if (side === chiefSide(C.bx) && teams[1].wave.groups.length === 1 && teams[1].wave.groups[0].bx === C.bx && CHIEF_PLANS.leicht.includes(C.plan)) good++;
+      for (const u of units) u.attacker = u.go = false; chiefPick();
+    }
+    [D, peaceT, waveNo] = keep; toast = t0; teams[1].wave = { phase: 'idle', t: 0, groups: [] }; teams[1].chief = null;
+    return good === 6;
+  }), 'Leicht: Rostkappe verrät Plan und Seite und kommt auch von dort');
+  check(await page.evaluate(() => {
+    // normal: never the same plan twice in a row, several different ones; without its tank the tank plan falls back to a shape that fits
+    const keep = D; D = DIFFS.normal; teams[1].chief = null; const seen = []; for (let i = 0; i < 40; i++) { seen.push(chief().plan); chiefPick(); }
+    const C = chief(); C.plan = 'panzer'; const without = chiefOrder().shape; const t = spawnUnit(1, 0, -40, 'fahrzeug', 'tank'); const withT = chiefOrder().shape;
+    t.alive = false; scene.remove(t.bot.g); scene.remove(t.bot.blob); t.tag.el.remove(); units.splice(units.indexOf(t), 1);
+    D = keep; teams[1].chief = null;
+    return seen.every((p, i) => !i || p !== seen[i - 1]) && new Set(seen).size >= 5 && without === 'eine' && withT === 'zange';
+  }), 'Normal: wechselnde Pläne, nie zweimal derselbe; ohne Panzer greift er passend an');
+  check(await page.evaluate(() => {
+    // hard: turrets are answered with the mortar, vehicles with the hunt, and what has failed is tried less often
+    const keep = D; D = DIFFS.schwer; const made = [], n = {};
+    const add = k => made.push(spawnUnit(0, 20 + made.length, 40, 'fahrzeug', k)), clear = () => { for (const u of made.splice(0)) { u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1); } };
+    const count = (name, prep) => { n[name] = 0; for (let i = 0; i < 20; i++) { teams[1].chief = chiefNew(); prep && prep(teams[1].chief); chiefPick(); if (teams[1].chief.plan === name) n[name]++; } };
+    add('turm'); add('turm'); add('turm'); count('moerser'); clear();
+    add('tank'); add('buggy'); count('jagd'); clear();
+    count('zange', C => { C.mem.zange = { n: 1, s: -2 }; }); const bad = n.zange; count('zange', C => { C.mem.zange = { n: 1, s: 2 }; });
+    // the first waves are weaker than the fourth
+    const w = waveNo; waveNo = 1; const a = chiefParams().jitter, l1 = chiefLimit(); waveNo = 4; const b = chiefParams().jitter, l4 = chiefLimit(); waveNo = w;
+    D = keep; teams[1].chief = null; const all = n.moerser >= 18 && n.jagd >= 18 && n.zange > bad + 8 && a > b + 0.05 && b === DIFFS.schwer.jitter && l1 < 0.5 && l4 > 1;
+    return all || JSON.stringify([n, bad, a, b, l1, l4]);
+  }).then(r => r === true || (console.log('  ' + r), false)), 'Schwer: Mörser gegen Türme, Jagd auf Fahrzeuge, lernt aus den letzten Wellen, steigert sich bis Welle 4');
+  check(await page.evaluate(() => {
+    // the whistle: enough damage in one wave and the attackers go home; and everything survives saving
+    const keep = [D, peaceT, waveT, waveNo, hqs[0].hp]; D = DIFFS.schwer; teams[1].chief = null; peaceT = 0; waveT = 100; waveNo = 1; chiefWaveStart();
+    const W = teams[1].wave; planWave(W); for (const g of W.groups) launchGroup(W, g); const att = units.filter(u => u.attacker).length;
+    hqs[0].hp = hqs[0].max * 0.8; chiefBack(W); const still = W.phase === 'attack'; hqs[0].hp = hqs[0].max * 0.5; chiefBack(W);
+    const home = W.phase === 'done' && !units.some(u => u.attacker) && units.some(u => u.team === 1 && u.retreating);
+    [D, peaceT, waveT, waveNo, hqs[0].hp] = keep; for (const u of units) u.retreating = false; teams[1].wave = { phase: 'idle', t: 0, groups: [] };
+    const plan = chief().plan, pm = peaceMin; teams[1].chief.mem.zange = { n: 2, s: 3 }; peaceMin = 7; pause(true); const s = JSON.parse(localStorage.getItem('kk-save')); peaceMin = 5; restore(s);
+    const back = teams[1].chief.plan === plan && teams[1].chief.mem.zange.s === 3 && peaceMin === 7; peaceMin = pm;
+    return att >= 1 && still && home && back || JSON.stringify([att, still, home, back, peaceMin]);
+  }).then(r => r === true || (console.log('  ' + r), false)), 'Rückzug nach genug Schaden; Anführer, Gedächtnis und Länge der Bauruhe überstehen das Speichern');
+  }
   if (part(4)) {   // Vulkan
   console.log('Vulkan');
   await page.goto(base + '?normal');

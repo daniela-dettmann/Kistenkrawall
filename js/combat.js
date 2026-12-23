@@ -130,7 +130,7 @@ function damageUnit(u,dmg,by){
   u.hp-=dmg;u.flash=.15;sfx('hit',u.x,u.z);
   if(u===player){hurtFlash();}
   if(u.hp<=0){
-    u.alive=false;u.dying=.9;u.hp=0;
+    u.alive=false;u.dying=.9;u.hp=0;chiefDeath(u,by);
     if(u.carry)dropCrate(u,false);
     if(!isVeh(u)&&!hqs[u.team].dead){respawns.push({team:u.team,t:20,role:u.role==='panzer'?'kaempfer':u.role});}
     boom(u.x,u.z,isVeh(u)?3.2:1.4);
