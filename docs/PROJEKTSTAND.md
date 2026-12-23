@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `37d183a` (PR #61: Petrols Anführer Rostkappe mit Plänen für alle drei Schwierigkeitsstufen)
+Stand: 23. Dezember 2026 · Live-Version auf `main`: `6f84fd3` (PR #62: „Tippe zum Starten“ und Hintergrundmusik repariert)
 
 ## Links
 
