@@ -114,7 +114,8 @@ if(STREET.on)(function(){
   });
 
   /* ---------- The mirror lies at street level ---------- */
-  MIRROR.y=STREET.y;MIRROR.water=true;MIRROR.wetAt=(x,z)=>STREET.film.value>0.12&&!dry(x,z)||STREET.water(x,z);
+  MIRROR.y=STREET.y;MIRROR.water=true;MIRROR.reach=30;   // a Blechling further away is a few pixels in a puddle
+  MIRROR.wetAt=(x,z)=>STREET.film.value>0.12&&!dry(x,z)||STREET.water(x,z);
   scene.traverse(o=>{if(!o.isMesh&&!o.isPoints&&!o.isSprite)return;
     if(o.isPoints&&o!==DN.lights.stars||o===GFX.contact||o===WX.puddleMesh||o===WX.streakMesh||o.isInstancedMesh&&/^kk(Grass|Flowers|Pebbles)$/.test(o.name)||o.material&&o.material.transparent&&/^(Ring|Circle)Geometry$/.test(o.geometry.type))MIRROR.hide(o);});
   for(const b of birds)b.g.traverse(o=>{if(o.isMesh)MIRROR.hide(o);});

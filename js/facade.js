@@ -40,7 +40,7 @@ const FAC={mats:[],q:{value:1},day:{value:1},houses:0};
         float n=texture2D(kkCl,p,-1.0).r*0.62+texture2D(kkCl,p*2.63+0.31,-1.0).r*0.38,e=1.0-kkCov,a=smoothstep(e,e+0.17,n)*smoothstep(0.015,0.12,d.y);
         c=mix(c,mix(mix(kkHor,kkTop,0.35)*0.8,kkSunC,clamp(0.78-(n-e)*0.9,0.0,1.0))*mix(0.55,1.0,kkLit),a*0.95);}
       float az=atan(d.z,d.x)*5.0,sil=(0.05+0.13*kkH(vec2(floor(az),3.0))+0.04*kkH(vec2(floor(az*2.3),7.0)))*${AIRPORT?'0.45':'1.0'};
-      vec3 far=mix(kkHor*0.62,vec3(0.56,0.51,0.45)*(0.25+0.75*kkDay),0.6)*(0.85+0.3*kkH(vec2(floor(az),9.0)));
+      vec3 far=mix(kkHor*0.62,${AIRPORT?'vec3(0.60,0.63,0.65)':'vec3(0.56,0.51,0.45)'}*(0.25+0.75*kkDay),0.6)*(0.85+0.3*kkH(vec2(floor(az),9.0)));
       c=mix(far,c,smoothstep(sil-0.012,sil+0.012,d.y));
       return mix(kkStreet*(0.18+0.82*kkDay),c,smoothstep(-0.03,0.0,d.y));}
     // the room behind a window: the ray through the pane meets a box
@@ -60,7 +60,7 @@ const FAC={mats:[],q:{value:1},day:{value:1},houses:0};
     float kkGl;vec3 kkPane;vec3 kkRf;float kkFr;\n`;
   function shader(sh){
     Object.assign(sh.uniforms,{kkTop:su.top,kkHor:su.hor,kkSunD:su.sunDir,kkSunC:su.sunCol,kkCl:su.clouds,kkCov:su.cover,kkLit:su.cloudLit,kkTime:su.time,kkQ:FAC.q,kkDay:FAC.day,kkSign:{value:signTex()},
-      kkStreet:{value:new THREE.Color(typeof XSNOW!=='undefined'&&XSNOW?0xb9c2cc:0x77766f)}});
+      kkStreet:{value:new THREE.Color(typeof XSNOW!=='undefined'&&XSNOW?0xb9c2cc:AIRPORT?0x9c9d99:0x86847c)}});
     sh.vertexShader='attribute vec4 aFac;varying vec4 vFac;varying vec3 vFP;varying vec3 vFN;varying vec2 vFU;\n'+sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nvFac=aFac;vFU=uv;vFP=(modelMatrix*vec4(transformed,1.0)).xyz;vFN=normalize((modelMatrix*vec4(normal,0.0)).xyz);');
     sh.fragmentShader=GLSL+sh.fragmentShader
@@ -125,6 +125,8 @@ const FAC={mats:[],q:{value:1},day:{value:1},houses:0};
       this.u.push(uv[0]+(uv[2]-uv[0])*x,uv[1]+(uv[3]-uv[1])*y);const s=y?s1:s0;this.c.push(cA.r*s,cA.g*s,cA.b*s);this.f.push(fac[0],fac[1],fac[2],fac[3]);}
     this.i.push(k,k+1,k+2,k,k+2,k+3);
   };
+  // the triangle o, o+a, o+b
+  Build.prototype.tri=function(o,a,b,col,s){this.quad(o,a,b,[0,0,1,1],col,[4,0,1,1],s);const k=this.p.length/3-4;this.i.length-=6;this.i.push(k,k+1,k+3);};
   // axis-aligned box; tops may have their own colour (snow)
   Build.prototype.box=function(x0,x1,y0,y1,z0,z1,col,top,kind){
     const w=x1-x0,h=y1-y0,d=z1-z0,f=[kind===undefined?4:kind,0,1,1],m=0.5;

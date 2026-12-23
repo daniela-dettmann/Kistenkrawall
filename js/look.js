@@ -53,6 +53,7 @@ const LOOK={coat:{value:0.4},shiny:[],rim:{value:0.36},rimC:{value:new THREE.Col
   };
   {const _spawn=spawnUnit;spawnUnit=function(){const u=_spawn.apply(this,arguments);try{dress(u);}catch(e){console.warn(e);}return u;};}
   for(const u of units)dress(u);
+  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.userData&&o.material.userData.kkGloss)shine(o.material,'paint');});   // the planes at the airport
 
   /* ---------- Wind: trees, bushes and palms sway; the trunk stays put, the crown moves ---------- */
   const swayMats=new Set([...leafPal,...pineMat,trunkMat,charMat]);

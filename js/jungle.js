@@ -45,15 +45,9 @@ if(JUNGLE)(function(){
 
   /* ---------- materials ---------- */
   // old stone: grey-green blocks, dark joints, moss creeping in from below
-  const stoneTex=canvasTex(128,(g,S)=>{
-    const n=fbm(S,[32,16,8]);paintPixels(g,S,(x,y)=>{const k=0.78+n[y*S+x]*0.32,m=clamp((y/S)*0.6+n[((y*3)%S)*S+((x*3)%S)]*0.8-0.55,0,1);
-      return [c8((180-60*m)*k),c8((178-30*m)*k),c8((158-70*m)*k)];});
-    g.fillStyle='rgba(40,44,30,.55)';
-    for(let r=0;r<4;r++){const y=r*S/4;g.fillRect(0,y,S,3);for(let k=0;k<3;k++){const x=((k+(r%2)*0.5)*S/3)%S;g.fillRect(x,y,3,S/4);}}
-    g.fillStyle='rgba(60,70,40,.25)';for(let i=0;i<30;i++){g.beginPath();g.arc((i*53)%S,(i*37)%S,2+(i%4),0,TAU);g.fill();}
-  });
-  const stone=new THREE.MeshLambertMaterial({color:0xc8c6ae,map:stoneTex});
-  const stoneDark=new THREE.MeshLambertMaterial({color:0x8e8c78,map:stoneTex});
+  const stoneTex=blockTex([0.72,0.92,0.55]);   // moss in the joints
+  const stone=new THREE.MeshPhongMaterial({color:0xc8c6ae,map:stoneTex,bumpMap:stoneTex,bumpScale:0.05,specular:0x10120c,shininess:6});
+  const stoneDark=new THREE.MeshPhongMaterial({color:0x8e8c78,map:stoneTex,bumpMap:stoneTex,bumpScale:0.05,specular:0x10120c,shininess:6});
   const mossM=texMat(0x4f7a2e,TX.leaf,0.06,{shininess:4});
   const vineM=new THREE.MeshLambertMaterial({color:0x3f6a2a,side:THREE.DoubleSide});
   const barkM=texMat(0x8a7656,TX.bark,0.08,{shininess:4}),barkDark=texMat(0x5e4e38,TX.bark,0.08,{shininess:4});

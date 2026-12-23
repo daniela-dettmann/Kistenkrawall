@@ -145,6 +145,27 @@ async function main() {
     }), name + ': Gebäude halten Schüsse auf, nur der Mörser schießt darüber');
   }
   const clickHidden = (p, sel) => p.evaluate(sel => document.querySelector(sel).click(), sel);
+  // streets with standing water (Stadt, Flughafen, Weihnachtsmarkt): the puddles mirror the scene, rain fills them
+  const streetChecks = async (page, name) => check(await page.evaluate(() => {
+    const keep = updateMood, cam = updateCamera, pose = (c, l) => { updateCamera = () => { camera.position.set(...c); camera.lookAt(...l); camera.updateMatrixWorld(); }; updateCamera(); };
+    updateMood = () => {};
+    // a puddle in the open, seen at a flat angle
+    let P = null; for (let x = -30; x <= 30 && !P; x += 1.5) for (let z = -30; z <= 30 && !P; z += 1.5) if (STREET.water(x, z) && STREET.water(x + 0.7, z) && STREET.water(x, z + 0.7) && STREET.water(x - 0.7, z - 0.7) && urbanFree(x, z, 1.5) && urbanFree(x, z + 5, 1)) P = [x, z];
+    if (!P) { updateMood = keep; updateCamera = cam; return false; }
+    pose([P[0], 1.9, P[1] + 5], [P[0], 0.3, P[1]]);
+    const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const shot = () => { const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    gfxRender(); gfxRender(); const a = MIRROR.on.value === 1 && MIRROR.seen ? shot() : null, calls = renderer.info.render.calls;
+    const r = window.mirrorRender; window.mirrorRender = null; MIRROR.on.value = 0; gfxRender(); const b = shot(); window.mirrorRender = r;
+    let diff = 0; if (a) for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 18) diff++;
+    const ground = scene.children.find(o => o.material === STREET.mat), hidden = !ground.layers.test(new THREE.Layers()) && ground.layers.test(camera.layers);
+    const m = GFX.mode; GFX.mode = 'schnell'; const f = MIRROR.frames; gfxRender(); gfxRender(); const low = MIRROR.frames === f; GFX.mode = m;
+    updateMood = keep; updateCamera = cam;
+    // rain raises the water
+    const c0 = STREET.cover.value, wet = WX.wet; WX.wet = 1; updateMood(0.001); const more = STREET.cover.value > c0 + 0.1 && STREET.film.value > 0.9; WX.wet = wet; updateMood(0.001);
+    return !!a && diff > w * h * 0.004 && hidden && low && more && calls < 500 && gl.getError() === 0;
+  }), name + ': Pfützen spiegeln die Umgebung, bei Regen steigt das Wasser, auf „Niedrig“ ohne Spiegelbild');
+
   if (part(1)) {   // Spiel
   console.log('Spiel');
   await page.goto(base);
@@ -682,7 +703,15 @@ async function main() {
   }
   if (part(3)) {   // Flughafen und Stadt
   console.log('Flughafen und Stadt');
-  for (const [m, name] of [['stadt', 'Stadt'], ['flughafen', 'Flughafen']]) await urbanMapChecks(page, m, name);
+  for (const [m, name] of [['stadt', 'Stadt'], ['flughafen', 'Flughafen']]) {
+    await urbanMapChecks(page, m, name);
+    await streetChecks(page, name);
+    check(await page.evaluate(m => {   // the buildings (facade.js): one mesh each, windows that are panes of their own, still see-through when in the way
+      const own = FAC.mats.filter(x => x.userData.kkFade !== undefined), kinds = new Set(); let tris = 0;
+      scene.traverse(o => { if (o.isMesh && o.geometry.attributes.aFac) { const f = o.geometry.attributes.aFac; tris += o.geometry.index.count / 3; for (let i = 0; i < f.count; i += 4) kinds.add(f.getX(i)); } });
+      return (m === 'stadt' ? FAC.houses === URB.boxes.length && [0, 1, 2, 4, 5, 6].every(k => kinds.has(k)) && !!URB.skyline : kinds.has(3) && kinds.has(1)) && own.length >= 10 && tris < 60000 && FAC.q.value === 1;
+    }, m), name + ': Gebäude mit echten Fenstern, Glas spiegelt Himmel und Wolken');
+  }
   check(await page.evaluate(() => URB.flyer && URB.boxes.filter(b => b.k === 'plane').length === 2 && URB.boxes.some(b => b.k === 'tower')), 'Flughafen: Flugzeuge, Tower, Flugzeug am Himmel');
   await page.evaluate(() => pause(true));
   await page.goto(base + '?normal&karte=insel');
@@ -818,6 +847,7 @@ async function main() {
   if (part(4)) {   // Weihnachtsmarkt
   console.log('Weihnachtsmarkt');
   await urbanMapChecks(page, 'weihnachtsmarkt', 'Weihnachtsmarkt', '?weihnachten');
+  await streetChecks(page, 'Weihnachtsmarkt');
   check(await page.evaluate(() => {
     // stalls are cover; crates land round the tree, never on it or on a stall roof; the Ferris wheel and carousel turn
     // outside the fence, visitors walk round it and are nobody's target

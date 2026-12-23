@@ -9,7 +9,7 @@
    - Kleinkram (Gras, Blumen, Kiesel, Schattenflecken, Staub) spiegelt sich nicht: Er liegt auf Ebene 1, die nur die
      Spielkamera sieht. */
 'use strict';
-const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},y:-1.65,frames:0,seen:false,skipped:0,wetAt:null,hide(o){o.layers.set(1);}};
+const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},y:-1.65,frames:0,seen:false,skipped:0,reach:1e9,wetAt:null,hide(o){o.layers.set(1);}};
 camera.layers.enable(1);
 (function(){
   const rt=new THREE.WebGLRenderTarget(512,256,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
@@ -29,7 +29,7 @@ camera.layers.enable(1);
   // Does the reflection of something at (x, y..y+h, z) fall on water? The line from the camera to its mirror image meets
   // the surface at a point that depends only on the two heights above the water; on land there is nothing to see.
   function reflects(x,y,z,h,r){
-    const D=wet(),c=camera.position,cy=c.y-MIRROR.y;if(Math.hypot(x-c.x,z-c.z)<r+1)return true;
+    const D=wet(),c=camera.position,cy=c.y-MIRROR.y;const far=Math.hypot(x-c.x,z-c.z);if(far<r+1)return true;if(far>MIRROR.reach)return false;
     for(let i=0;i<=4;i++){const py=Math.max(0.05,y+h*i/4-MIRROR.y),t=cy/(cy+py),px=c.x+(x-c.x)*t,pz=c.z+(z-c.z)*t;
       if(D(px,pz)||D(px+r*t,pz)||D(px-r*t,pz)||D(px,pz+r*t)||D(px,pz-r*t))return true;}
     return false;

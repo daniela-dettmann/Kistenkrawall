@@ -172,9 +172,10 @@ if(URBAN)(function(){
         // control tower: concrete shaft with narrow windows, a gallery, the glazed cab leaning outwards
         const mat=FAC.mat('plaster'),B=new FAC.Build(),x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,y=hgt(x,z),h=b.h;
         FAC.tower(B,x,z,b.x1-b.x0,h,0,0xd3d1ca,0.3);B.box(b.x0-0.8,b.x1+0.8,y+h,y+h+0.35,b.z0-0.8,b.z1+0.8,0xb8bcbe,X?0xf2f6fb:undefined);
-        const N=10;for(let k=0;k<N;k++){const a=k/N*TAU,c=(k+1)/N*TAU,p=(r,q)=>[x+Math.sin(q)*r,z+Math.cos(q)*r],[ax,az]=p(3.4,a),[bx,bz]=p(3.4,c),[tx,tz]=p(4.1,a),L=Math.hypot(bx-ax,bz-az);
-          B.quad([ax,y+h+0.35,az],[bx-ax,0,bz-az],[tx-ax,2.3,tz-az],[0,1,2,2],0xe3e7ea,[3,k*0.1,L/2,2.3]);
-          B.quad([x,y+h+3.05,z],[Math.sin(a)*4.5,-0.1,Math.cos(a)*4.5],[Math.sin(c)*4.5,-0.1,Math.cos(c)*4.5],[0,0,1,1],X?0xf2f6fb:0x9aa2a8,[4,0,1,1]);
+        const N=10;for(let k=0;k<N;k++){const a=k/N*TAU,c=(k+1)/N*TAU,p=(r,q)=>[x+Math.sin(q)*r,z+Math.cos(q)*r],[ax,az]=p(3.9,a),[bx,bz]=p(3.9,c),L=Math.hypot(bx-ax,bz-az);
+          B.quad([ax,y+h+0.35,az],[bx-ax,0,bz-az],[0,2.3,0],[0,1,2,2],0xe3e7ea,[3,k*0.1,L/2,2.3]);
+          B.tri([x,y+h+3.05,z],[Math.sin(a)*4.5,-0.1,Math.cos(a)*4.5],[Math.sin(c)*4.5,-0.1,Math.cos(c)*4.5],X?0xf2f6fb:0x9aa2a8);
+          B.tri([x,y+h+2.65,z],[Math.sin(c)*4.5,0,Math.cos(c)*4.5],[Math.sin(a)*4.5,0,Math.cos(a)*4.5],0xb8bec2,0.8);
           B.quad([x+Math.sin(a)*4.5,y+h+2.65,z+Math.cos(a)*4.5],[(Math.sin(c)-Math.sin(a))*4.5,0,(Math.cos(c)-Math.cos(a))*4.5],[0,0.32,0],[0,0,1,1],0xc8cdd1,[4,0,1,1]);}
         B.box(x-0.06,x+0.06,y+h+3,y+h+6,z-0.06,z+0.06,0xc23a30);
         const m=B.mesh(mat);scene.add(m);fadeable.push({b,mats:[mat]});edgeLights(b,y+h);}
@@ -191,7 +192,7 @@ if(URBAN)(function(){
     // hangar gates: door frames over the three passages between the hangars
     for(const x of [-18,0,18]){const fr=new THREE.Mesh(new THREE.BoxGeometry(5.6,0.8,1),M.metal);fr.position.set(x,6.6,-20.4);scene.add(fr);STATIC_ROOTS.push(fr);}
     // the planes: white with an orange stripe, fuselage along z, nose towards the terminal
-    const white=new THREE.MeshPhongMaterial({color:0xf3f5f8,specular:0x777777,shininess:60}),stripe=new THREE.MeshLambertMaterial({color:0xff8a1f}),win=new THREE.MeshLambertMaterial({color:0x2c3e52});
+    const white=new THREE.MeshPhongMaterial({color:0xf3f5f8,specular:0x777777,shininess:60,userData:{kkGloss:true}}),stripe=new THREE.MeshLambertMaterial({color:0xff8a1f}),win=new THREE.MeshLambertMaterial({color:0x2c3e52});
     for(const cx of [-12,12]){
       const g=new THREE.Group();g.position.set(cx,0.32,0);
       const body=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,15,16),white);body.rotation.x=Math.PI/2;body.position.y=2.0;g.add(body);
@@ -205,13 +206,16 @@ if(URBAN)(function(){
         const wins=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.35,11),win);wins.position.set(s*1.36,2.5,0.6);g.add(wins);
         const st=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.3,13),stripe);st.position.set(s*1.33,1.7,0);g.add(st);}
       for(const [gx,gz] of [[0,6],[-3.6,-0.6],[3.6,-0.6]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.3,10),M.dark);wh.rotation.z=Math.PI/2;wh.position.set(gx,0.35,gz);g.add(wh);}
-      g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);
+      g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);STATIC_ROOTS.push(g);
     }
     // apron life: baggage carts, a fuel truck, a stair truck, runway lights
-    const cartM=new THREE.MeshLambertMaterial({color:0x3a76d2}),truckM=new THREE.MeshLambertMaterial({color:0xe6b93a});
+    const cartM=new THREE.MeshLambertMaterial({color:0x2f5f9e}),truckM=new THREE.MeshLambertMaterial({color:0xcfa03a}),bags=[0x7a4a32,0x2f3b46,0x8a2f2f,0x4f6a52].map(c=>new THREE.MeshPhongMaterial({color:c,shininess:20,specular:0x222222})),gfxBox=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
     [[-22,9],[22,-9],[-22,-9],[22,9]].forEach(([x,z],i)=>{
       const g=new THREE.Group();g.position.set(x,0.32,z);
-      for(let k=0;k<2;k++){const c=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.9,1.8),i%2?truckM:cartM);c.position.set(0,0.65,(k-0.5)*2);g.add(c);}
+      const put=(w,h,d,x,y,z,m,ry)=>{const q=new THREE.Mesh(gfxBox(w,h,d),m);q.position.set(x,y,z);q.rotation.y=ry||0;g.add(q);};
+      for(let k=0;k<2;k++){const cz=(k-0.5)*2.1,m=i%2?truckM:cartM;put(1.3,0.14,1.8,0,0.42,cz,m);put(0.06,1.1,1.8,-0.62,1.0,cz,M.metal);put(1.3,0.07,1.8,0,1.56,cz,m);put(0.06,1.1,0.06,0.62,1.0,cz-0.86,M.metal);put(0.06,1.1,0.06,0.62,1.0,cz+0.86,M.metal);
+        for(const [wx,wz] of [[-0.55,-0.6],[0.55,-0.6],[-0.55,0.6],[0.55,0.6]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.14,10),M.dark);wh.rotation.z=Math.PI/2;wh.position.set(wx,0.2,cz+wz);g.add(wh);}
+        for(let j=0;j<6;j++){const r=(j*37+i*11+k*5)%7;put(0.62+r*0.05,0.3+(r%3)*0.05,0.42,(j%2-0.5)*0.12,0.66+(j%2)*0.36,cz-0.6+Math.floor(j/2)*0.58,bags[(j+i+k)%4],(r-3)*0.04);}}
       g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);STATIC_ROOTS.push(g);obstacles.push({x,z,r:1.5});
     });
     for(let z=-19;z<=19;z+=3)for(const x of [41.2,50.8]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.15,0.25),new THREE.MeshBasicMaterial({color:z%2?0xffe08a:0xfafafa}));l.position.set(x,0.4,z);scene.add(l);STATIC_ROOTS.push(l);}
@@ -231,12 +235,9 @@ if(URBAN)(function(){
 
   if(DESERT){
     /* ----- sandstone: rows of blocks; v follows the height, so the courses stay level on every face ----- */
-    const stoneTex=canvasTex(128,(g,S)=>{g.fillStyle='#ffffff';g.fillRect(0,0,S,S);
-      for(let r=0;r<4;r++){const y=r*S/4;g.fillStyle='rgba(120,90,50,.38)';g.fillRect(0,y,S,2);
-        for(let k=0;k<3;k++){const x=((k+(r%2)*0.5)*S/3)%S;g.fillRect(x,y,2,S/4);}
-        for(let i=0;i<40;i++){g.fillStyle=`rgba(${100+(i*37)%60},${80+(i*23)%40},50,.08)`;g.fillRect((i*53+r*17)%S,y+(i*29)%(S/4),5,3);}}});
-    const sandstone=new THREE.MeshLambertMaterial({color:0xe0c08a,map:stoneTex,side:THREE.DoubleSide});
-    const ruinMat=new THREE.MeshLambertMaterial({color:0xd2b27c,map:stoneTex});
+    const stoneTex=blockTex([1,0.86,0.66]),bumpy=o=>new THREE.MeshPhongMaterial(Object.assign({map:stoneTex,bumpMap:stoneTex,bumpScale:0.05,specular:0x14110c,shininess:6},o));
+    const sandstone=bumpy({color:0xe0c08a,side:THREE.DoubleSide});
+    const ruinMat=bumpy({color:0xd2b27c});
     const P=URB.pyr,base=hgt(P.r+1,0)-0.05,plinth=1.2,H=t=>plinth+(P.h-plinth)*(1-t/P.r);
     // The pyramid: four faces rising to the apex, a plinth all round. The cross-shaped passage runs through it as a
     // tunnel (ceiling at CEIL); where the face is lower than that, near the edge, it is cut open as an entrance.
@@ -334,7 +335,7 @@ if(URBAN)(function(){
       if(X)for(let i=0;i<16;i++){const a=i*1.1,yy=0.8+i*(b.h-1.2)/16,rr=0.72-yy/b.h*0.22;lightPts.push([cx+Math.cos(a)*rr,y+yy,cz+Math.sin(a)*rr]);}
     }
     {  // the sphinx lies outside the field on the west side and looks across at the pyramid
-      const g=new THREE.Group(),sm=new THREE.MeshLambertMaterial({color:0xd4b07a,map:stoneTex}),k=2.2,y=hgt(-68,0);
+      const g=new THREE.Group(),sm=bumpy({color:0xd4b07a}),k=2.2,y=hgt(-68,0);
       const add=(geo,x,yy,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,sm);m.position.set(x*k,yy*k,z*k);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m;};
       add(sizedBox(3.2*k,1.6*k,7*k,1.2),0,0.8,-0.6);                         // body
       add(new THREE.CylinderGeometry(1.6*k,1.6*k,3.2*k,14,1,false,0,Math.PI),0,1.6,-3.9,0,0,Math.PI/2).scale.set(1,1,0.6);   // haunch
