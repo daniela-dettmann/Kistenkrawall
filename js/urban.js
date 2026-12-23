@@ -81,13 +81,6 @@ function navWaypoint(u,gx,gz){
 if(URBAN)(function(){
   const X=typeof XMAS!=='undefined'&&XMAS;
   /* ---------- Textures ---------- */
-  // a façade: one window per 3 x 3 m, the wall colour comes from the material
-  const facade=canvasTex(64,(g,S)=>{g.fillStyle='#ffffff';g.fillRect(0,0,S,S);g.fillStyle='#e9e4dc';g.fillRect(0,S*0.86,S,S*0.14);
-    g.fillStyle='#2c3e52';g.fillRect(S*0.25,S*0.22,S*0.5,S*0.46);g.fillStyle='#4f6f8f';g.fillRect(S*0.27,S*0.24,S*0.22,S*0.2);
-    g.fillStyle='#d6d0c6';g.fillRect(S*0.22,S*0.68,S*0.56,S*0.06);});
-  const glass=canvasTex(64,(g,S)=>{g.fillStyle='#5f8fb3';g.fillRect(0,0,S,S);g.fillStyle='#86b4d4';g.fillRect(0,0,S,S*0.45);
-    g.fillStyle='#d9dde2';for(let i=0;i<=4;i++)g.fillRect(i*S/4-1,0,3,S);g.fillRect(0,S-4,S,4);g.fillRect(0,S*0.5,S,2);});
-  const hangarTex=canvasTex(64,(g,S)=>{g.fillStyle='#b9bec4';g.fillRect(0,0,S,S);g.fillStyle='#a5abb2';for(let i=0;i<S;i+=8)g.fillRect(i,0,3,S);});
   // UVs scaled to the real size, so a window stays 3 m wide on every wall
   function sizedBox(w,h,d,cell){
     const geo=new THREE.BoxGeometry(w,h,d),uv=geo.attributes.uv,dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
@@ -95,15 +88,6 @@ if(URBAN)(function(){
     return geo;
   }
   const fadeable=[];   // building parts that turn see-through between camera and player
-  function building(b,mat,cell,roofCol){
-    mat=mat.clone();   // its own material, so it can fade on its own
-    const w=b.x1-b.x0,d=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,y0=hgt(cx,cz);
-    const m=new THREE.Mesh(sizedBox(w,b.h,d,cell),mat);m.position.set(cx,y0+b.h/2,cz);m.castShadow=m.receiveShadow=true;scene.add(m);
-    const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.5,0.35,d+0.5),new THREE.MeshLambertMaterial({color:X?0xf4f7fb:roofCol}));
-    roof.position.set(cx,y0+b.h+0.17,cz);roof.castShadow=true;roof.receiveShadow=true;scene.add(roof);
-    fadeable.push({b,mats:[mat,roof.material]});
-    return {m,roof,cx,cz,y:y0+b.h};
-  }
   /* ---------- Xmas: lights along the roof edges ---------- */
   const lightPts=[];
   function edgeLights(b,y){
@@ -114,19 +98,20 @@ if(URBAN)(function(){
   }
 
   if(CITY){
-    const cols=[0xd9b48f,0xc98e72,0xe2d3b6,0xa9b9c4,0xd7c58c,0xb7a7c9,0xc7cfb5];
+    // town houses (facade.js): every house has its own plaster or brick, trim, shutters and shops at street level
+    const walls=[0xe6d3b1,0xffffff,0xd9b58c,0xece6d8,0xc98f74,0xffe6d6,0xcfd3c4,0xe9c9a4,0xd8d2c6],shut=[0x4d6b54,0,0x5a4632,0x3f5a70,0,0,0x6d7f6a,0x7a3b30,0];
+    const cloth=[0xa8443a,0x3f6f58,0x3d5f8a,0xb98a3a];
     URB.boxes.forEach((b,i)=>{
-      const mat=new THREE.MeshLambertMaterial({color:cols[i%cols.length],map:facade});
-      const r=building(b,mat,3,[0x8a5a48,0x6d6a6a,0x7c4b3a][i%3]);edgeLights(b,r.y);
-      // small things on the roofs: chimneys, air conditioning
-      for(let k=0;k<2;k++){const cx=b.x0+1.5+(b.x1-b.x0-3)*((i*37+k*53)%10)/10,cz=b.z0+1.5+(b.z1-b.z0-3)*((i*23+k*71)%10)/10;
-        const ch=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.1,0.9),M.metal);ch.position.set(cx,r.y+0.7,cz);ch.castShadow=true;scene.add(ch);STATIC_ROOTS.push(ch);}
+      const br=i%9===1||i%9===5,mat=FAC.mat(br?'brick':'plaster'),y0=hgt((b.x0+b.x1)/2,(b.z0+b.z1)/2);
+      const m=FAC.house(b,y0,{wall:walls[i%9],trim:br?0xd9d0bf:0xe9e2d3,frame:i%4===2?0x5a4632:0xf1eee6,frame2:[0x2f3b36,0x3a2f28,0x2c3440][i%3],door:[0x3d5a4a,0x6b3a2a,0x4a3626,0x31445c][i%4],base:[0xc2b7a4,0xa9a49b,0xcbb394][i%3],
+        shutter:shut[i%9]||0,lintel:i%3!==1,corner:i%4===0,shop:i%5!==4,awn:cloth[i%4],roof:[0x8b857b,0x77736d,0x94897a][i%3]}).mesh(mat);
+      scene.add(m);fadeable.push({b,mats:[mat]});edgeLights(b,y0+b.h);
     });
     // the skyline outside the ring road (beyond reach, no walls needed)
-    const far=new THREE.MeshLambertMaterial({color:0xb7b0a6,map:facade});
     // the taktik camera floats up to about 75 m out over the corners, so the skyline starts beyond that
-    for(let i=0;i<48;i++){const a=i/48*TAU,r=86+((i*7)%5)*4,cx=Math.cos(a)*r,cz=Math.sin(a)*r,w=10+(i%3)*3,h=10+((i*5)%7)*3;
-      const m=new THREE.Mesh(sizedBox(w,h,w,3),far);m.position.set(cx,h/2,cz);m.rotation.y=a;m.receiveShadow=true;scene.add(m);STATIC_ROOTS.push(m);}
+    const B=new FAC.Build(),tc=[0xc9bfae,0xa9a59c,0xd6c8b0,0x8f979c,0xb59a84,0xbcc4c6,0xcabda9];
+    for(let i=0;i<48;i++){const a=i/48*TAU,r=86+((i*7)%5)*4,w=10+(i%3)*3,h=10+((i*5)%7)*3;FAC.tower(B,Math.cos(a)*r,Math.sin(a)*r,w,h,a,tc[(i*3)%7],((i*37)%100)/100);}
+    const sk=B.mesh(FAC.mat('plaster'));sk.castShadow=false;scene.add(sk);URB.skyline=sk;
     // market place: a fountain (Christmas: a big decorated tree), four stalls with awnings, benches
     if(!X){
       const basin=new THREE.Mesh(new THREE.CylinderGeometry(1.9,2.1,0.6,20),M.metal);basin.position.set(0,0.62,0);scene.add(basin);STATIC_ROOTS.push(basin);
@@ -157,34 +142,57 @@ if(URBAN)(function(){
   }
 
   if(AIRPORT){
-    const term=new THREE.MeshLambertMaterial({color:0xffffff,map:glass}),gate=new THREE.MeshLambertMaterial({color:0xe9eef3,map:glass}),
-      hang=new THREE.MeshLambertMaterial({color:0xd8dde2,map:hangarTex}),fence=new THREE.MeshLambertMaterial({color:0x7f8a80,transparent:true,opacity:0.55});
+    const glassM=FAC.mat('plaster'),fence=new THREE.MeshLambertMaterial({color:0x7f8a80,transparent:true,opacity:0.55});
+    const hall=(b,o)=>{const mat=FAC.mat('plaster'),y=hgt((b.x0+b.x1)/2,(b.z0+b.z1)/2),m=FAC.glassHall(b,y,o).mesh(mat);scene.add(m);fadeable.push({b,mats:[mat]});return {y:y+b.h};};
+    const pane=(w,h,d,x,y,z,bar)=>{const B=new FAC.Build(),n=Math.max(1,Math.round(w/1.3)),q=Math.max(1,Math.round(d/1.3)),x0=x-w/2,x1=x+w/2,y0=y-h/2,z0=z-d/2,z1=z+d/2;   // a glazed box (jet bridges)
+      B.quad([x0,y0,z1],[w,0,0],[0,h,0],[0,1,n,2],bar,[3,0.3,w/n,h]);B.quad([x1,y0,z0],[-w,0,0],[0,h,0],[0,1,n,2],bar,[3,0.6,w/n,h]);
+      B.quad([x1,y0,z1],[0,0,-d],[0,h,0],[0,1,q,2],bar,[3,0.4,d/q,h]);B.quad([x0,y0,z0],[0,0,d],[0,h,0],[0,1,q,2],bar,[3,0.8,d/q,h]);
+      B.box(x0-0.08,x1+0.08,y0+h-0.02,y0+h+0.14,z0-0.08,z1+0.08,0xbfc5ca,X?0xf2f6fb:undefined);B.box(x0-0.08,x1+0.08,y0-0.16,y0+0.02,z0-0.08,z1+0.08,0xaab1b7);const m=B.mesh(glassM);scene.add(m);return m;};
     for(const b of URB.boxes){
-      if(b.k==='terminal'){const r=building(b,term,4,0x8c949c);edgeLights(b,r.y);
+      if(b.k==='terminal'){const r=hall(b,{trim:0xc9ced2,bar:0xe6eaee});edgeLights(b,r.y);
         const sign=canvasTex(256,(g,S)=>{g.fillStyle='#1f3c66';g.fillRect(0,0,S,S);g.fillStyle='#fff';g.font='bold 54px sans-serif';g.textAlign='center';g.fillText('TERMINAL',S/2,S*0.62);});
         const sm=new THREE.Mesh(new THREE.PlaneGeometry(10,2.4),new THREE.MeshBasicMaterial({map:sign}));sm.position.set(0,b.h+1.3,b.z0-0.05);sm.rotation.y=Math.PI;scene.add(sm);}
-      else if(b.k==='gate'){const r=building(b,gate,4,0x9aa3ab);edgeLights(b,r.y);}
-      else if(b.k==='hangar'){const r=building(b,hang,3,0x7b8188);edgeLights(b,r.y);
-        // an arched roof and big door panels facing the apron
-        const w=b.x1-b.x0,arch=new THREE.Mesh(new THREE.CylinderGeometry((b.z1-b.z0)/2,(b.z1-b.z0)/2,w,16,1,false,0,Math.PI),hang);
-        arch.rotation.z=Math.PI/2;arch.rotation.y=Math.PI/2;arch.scale.set(1,1,0.35);arch.position.set((b.x0+b.x1)/2,r.y,(b.z0+b.z1)/2);arch.castShadow=true;scene.add(arch);
-        const door=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-2,14),b.h-1.2),new THREE.MeshLambertMaterial({color:0x6c7680}));door.position.set((b.x0+b.x1)/2,hgt(0,0)+(b.h-1.2)/2,b.z1+0.04);scene.add(door);}
-      else if(b.k==='tower'){const r=building(b,gate,3,0x8c949c);
-        const cab=new THREE.Mesh(new THREE.CylinderGeometry(4,3.4,2.6,10),term);cab.position.set((b.x0+b.x1)/2,r.y+1.6,(b.z0+b.z1)/2);cab.castShadow=true;scene.add(cab);}
+      else if(b.k==='gate'){const r=hall(b,{trim:0xa9b1b8,bar:0xd5dade});edgeLights(b,r.y);}
+      else if(b.k==='hangar'){
+        // corrugated walls with a high strip of windows, a vaulted roof, sliding doors in panels facing the apron
+        const mat=FAC.mat('sheet'),B=new FAC.Build(),y=hgt((b.x0+b.x1)/2,(b.z0+b.z1)/2),w=b.x1-b.x0,d=b.z1-b.z0,cz=(b.z0+b.z1)/2,h=b.h,col=0xc3cbd0;
+        for(const [o,t,L] of [[[b.x0,b.z1],[1,0],w],[[b.x1,b.z0],[-1,0],w],[[b.x1,b.z1],[0,-1],d],[[b.x0,b.z0],[0,1],d]]){
+          const q=(y0,y1,k,uv,f)=>B.quad([o[0],y+y0,o[1]],[t[0]*L,0,t[1]*L],[0,y1-y0,0],uv,k,f,y0<0.1?0.72:1,1);
+          q(0,5.6,col,[0,0,L/2,2.8],[0,0,1,1]);const n=Math.max(2,Math.round(L/1.4));q(5.6,6.8,0x8f989e,[0,1,n,2],[3,0.37,L/n,1.2]);q(6.8,h,col,[0,3.4,L/2,h/2],[0,0,1,1]);}
+        for(let k=0;k<10;k++){const a0=k/10*Math.PI,a1=(k+1)/10*Math.PI,R=d/2+0.25,P=a=>[y+h+Math.sin(a)*R*0.35,cz+Math.cos(a)*R],[ya,za]=P(a0),[yb,zb]=P(a1),l=Math.hypot(yb-ya,zb-za)/2;
+          B.quad([b.x0-0.25,ya,za],[w+0.5,0,0],[0,yb-ya,zb-za],[0,k*l,0.001,(k+1)*l],X?0xf2f6fb:0xa9b2b8,[4,0,1,1]);
+          for(const [x,sg] of [[b.x1+0.02,1],[b.x0-0.02,-1]]){const lo=sg>0?za:zb,hi=sg>0?zb:za,yl=sg>0?ya:yb,yh=sg>0?yb:ya,i0=B.p.length/3;   // gable: strips up to the vault
+            for(const [zz,yy] of [[lo,y+h],[hi,y+h],[hi,yh],[lo,yl]]){B.p.push(x,yy,zz);B.n.push(sg,0,0);B.u.push(zz/2,yy/2);B.c.push(0.72,0.76,0.78);B.f.push(0,0,1,1);}B.i.push(i0,i0+1,i0+2,i0,i0+2,i0+3);}}
+        const dw=Math.min(w-2,14),n=Math.max(3,Math.round(dw/2.3)),x0=(b.x0+b.x1)/2-dw/2,pw=dw/n,dh=5.2;
+        for(let k=0;k<n;k++){const o=k&1?0.16:0.08,x=x0+k*pw;B.box(x+0.02,x+pw-0.02,y,y+dh,b.z1,b.z1+o,k&1?0x7f8b92:0x8b979e,undefined,0);
+          B.quad([x+0.35,y+3.3,b.z1+o+0.01],[pw-0.7,0,0],[0,1.0,0],[0,0,1,1],0x59636a,[1,k*0.17+0.1,pw-0.7,1.0]);}
+        B.box(x0-0.3,x0+dw+0.3,y+dh,y+dh+0.35,b.z1,b.z1+0.3,0xd9a53a);
+        const m=B.mesh(mat);scene.add(m);fadeable.push({b,mats:[mat]});edgeLights(b,y+h);}
+      else if(b.k==='tower'){
+        // control tower: concrete shaft with narrow windows, a gallery, the glazed cab leaning outwards
+        const mat=FAC.mat('plaster'),B=new FAC.Build(),x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,y=hgt(x,z),h=b.h;
+        FAC.tower(B,x,z,b.x1-b.x0,h,0,0xd3d1ca,0.3);B.box(b.x0-0.8,b.x1+0.8,y+h,y+h+0.35,b.z0-0.8,b.z1+0.8,0xb8bcbe,X?0xf2f6fb:undefined);
+        const N=10;for(let k=0;k<N;k++){const a=k/N*TAU,c=(k+1)/N*TAU,p=(r,q)=>[x+Math.sin(q)*r,z+Math.cos(q)*r],[ax,az]=p(3.9,a),[bx,bz]=p(3.9,c),L=Math.hypot(bx-ax,bz-az);
+          B.quad([ax,y+h+0.35,az],[bx-ax,0,bz-az],[0,2.3,0],[0,1,2,2],0xe3e7ea,[3,k*0.1,L/2,2.3]);
+          B.tri([x,y+h+3.05,z],[Math.sin(a)*4.5,-0.1,Math.cos(a)*4.5],[Math.sin(c)*4.5,-0.1,Math.cos(c)*4.5],X?0xf2f6fb:0x9aa2a8);
+          B.tri([x,y+h+2.65,z],[Math.sin(c)*4.5,0,Math.cos(c)*4.5],[Math.sin(a)*4.5,0,Math.cos(a)*4.5],0xb8bec2,0.8);
+          B.quad([x+Math.sin(a)*4.5,y+h+2.65,z+Math.cos(a)*4.5],[(Math.sin(c)-Math.sin(a))*4.5,0,(Math.cos(c)-Math.cos(a))*4.5],[0,0.32,0],[0,0,1,1],0xc8cdd1,[4,0,1,1]);}
+        B.box(x-0.06,x+0.06,y+h+3,y+h+6,z-0.06,z+0.06,0xc23a30);
+        const m=B.mesh(mat);scene.add(m);fadeable.push({b,mats:[mat]});edgeLights(b,y+h);}
       else if(b.k==='fence'){const m=new THREE.Mesh(new THREE.BoxGeometry(0.12,b.h,b.z1-b.z0),fence);m.position.set(38,hgt(38,0)+b.h/2,(b.z0+b.z1)/2);scene.add(m);
         for(let z=b.z0;z<=b.z1;z+=2.5){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,b.h+0.3,5),M.metal);p.position.set(38,hgt(38,z)+(b.h+0.3)/2,z);scene.add(p);STATIC_ROOTS.push(p);}
         const strip=new THREE.Mesh(new THREE.BoxGeometry(4,0.06,b.z1-b.z0),new THREE.MeshLambertMaterial({color:0x5d9a43}));strip.position.set(38,0.35,(b.z0+b.z1)/2);scene.add(strip);STATIC_ROOTS.push(strip);}
     }
     // jet bridges: a covered walkway over each of the three passages through the gate building
     for(const x of [-18,0,18]){
-      const tube=new THREE.Mesh(new THREE.BoxGeometry(5,1.1,10.4),gate);tube.position.set(x,4.2,25);tube.castShadow=true;scene.add(tube);
-      const arm=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.6,6),gate);arm.position.set(x,4.0,17.2);arm.castShadow=true;scene.add(arm);
+      pane(5,1.1,10.4,x,4.2,25,0xdfe4e8);
+      pane(2.4,1.6,6,x,4.0,17.2,0xe9edf0);
       const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,3.2,8),M.metal);leg.position.set(x,1.9,15.2);scene.add(leg);obstacles.push({x,z:15.2,r:0.35});
     }
     // hangar gates: door frames over the three passages between the hangars
     for(const x of [-18,0,18]){const fr=new THREE.Mesh(new THREE.BoxGeometry(5.6,0.8,1),M.metal);fr.position.set(x,6.6,-20.4);scene.add(fr);STATIC_ROOTS.push(fr);}
     // the planes: white with an orange stripe, fuselage along z, nose towards the terminal
-    const white=new THREE.MeshPhongMaterial({color:0xf3f5f8,specular:0x777777,shininess:60}),stripe=new THREE.MeshLambertMaterial({color:0xff8a1f}),win=new THREE.MeshLambertMaterial({color:0x2c3e52});
+    const white=new THREE.MeshPhongMaterial({color:0xf3f5f8,specular:0x777777,shininess:60,userData:{kkGloss:true}}),stripe=new THREE.MeshLambertMaterial({color:0xff8a1f}),win=new THREE.MeshLambertMaterial({color:0x2c3e52});
     for(const cx of [-12,12]){
       const g=new THREE.Group();g.position.set(cx,0.32,0);
       const body=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,15,16),white);body.rotation.x=Math.PI/2;body.position.y=2.0;g.add(body);
@@ -198,13 +206,16 @@ if(URBAN)(function(){
         const wins=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.35,11),win);wins.position.set(s*1.36,2.5,0.6);g.add(wins);
         const st=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.3,13),stripe);st.position.set(s*1.33,1.7,0);g.add(st);}
       for(const [gx,gz] of [[0,6],[-3.6,-0.6],[3.6,-0.6]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.3,10),M.dark);wh.rotation.z=Math.PI/2;wh.position.set(gx,0.35,gz);g.add(wh);}
-      g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);
+      g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);STATIC_ROOTS.push(g);
     }
     // apron life: baggage carts, a fuel truck, a stair truck, runway lights
-    const cartM=new THREE.MeshLambertMaterial({color:0x3a76d2}),truckM=new THREE.MeshLambertMaterial({color:0xe6b93a});
+    const cartM=new THREE.MeshLambertMaterial({color:0x2f5f9e}),truckM=new THREE.MeshLambertMaterial({color:0xcfa03a}),bags=[0x7a4a32,0x2f3b46,0x8a2f2f,0x4f6a52].map(c=>new THREE.MeshPhongMaterial({color:c,shininess:20,specular:0x222222})),gfxBox=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
     [[-22,9],[22,-9],[-22,-9],[22,9]].forEach(([x,z],i)=>{
       const g=new THREE.Group();g.position.set(x,0.32,z);
-      for(let k=0;k<2;k++){const c=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.9,1.8),i%2?truckM:cartM);c.position.set(0,0.65,(k-0.5)*2);g.add(c);}
+      const put=(w,h,d,x,y,z,m,ry)=>{const q=new THREE.Mesh(gfxBox(w,h,d),m);q.position.set(x,y,z);q.rotation.y=ry||0;g.add(q);};
+      for(let k=0;k<2;k++){const cz=(k-0.5)*2.1,m=i%2?truckM:cartM;put(1.3,0.14,1.8,0,0.42,cz,m);put(0.06,1.1,1.8,-0.62,1.0,cz,M.metal);put(1.3,0.07,1.8,0,1.56,cz,m);put(0.06,1.1,0.06,0.62,1.0,cz-0.86,M.metal);put(0.06,1.1,0.06,0.62,1.0,cz+0.86,M.metal);
+        for(const [wx,wz] of [[-0.55,-0.6],[0.55,-0.6],[-0.55,0.6],[0.55,0.6]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.14,10),M.dark);wh.rotation.z=Math.PI/2;wh.position.set(wx,0.2,cz+wz);g.add(wh);}
+        for(let j=0;j<6;j++){const r=(j*37+i*11+k*5)%7;put(0.62+r*0.05,0.3+(r%3)*0.05,0.42,(j%2-0.5)*0.12,0.66+(j%2)*0.36,cz-0.6+Math.floor(j/2)*0.58,bags[(j+i+k)%4],(r-3)*0.04);}}
       g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);STATIC_ROOTS.push(g);obstacles.push({x,z,r:1.5});
     });
     for(let z=-19;z<=19;z+=3)for(const x of [41.2,50.8]){const l=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.15,0.25),new THREE.MeshBasicMaterial({color:z%2?0xffe08a:0xfafafa}));l.position.set(x,0.4,z);scene.add(l);STATIC_ROOTS.push(l);}
@@ -224,12 +235,9 @@ if(URBAN)(function(){
 
   if(DESERT){
     /* ----- sandstone: rows of blocks; v follows the height, so the courses stay level on every face ----- */
-    const stoneTex=canvasTex(128,(g,S)=>{g.fillStyle='#ffffff';g.fillRect(0,0,S,S);
-      for(let r=0;r<4;r++){const y=r*S/4;g.fillStyle='rgba(120,90,50,.38)';g.fillRect(0,y,S,2);
-        for(let k=0;k<3;k++){const x=((k+(r%2)*0.5)*S/3)%S;g.fillRect(x,y,2,S/4);}
-        for(let i=0;i<40;i++){g.fillStyle=`rgba(${100+(i*37)%60},${80+(i*23)%40},50,.08)`;g.fillRect((i*53+r*17)%S,y+(i*29)%(S/4),5,3);}}});
-    const sandstone=new THREE.MeshLambertMaterial({color:0xe0c08a,map:stoneTex,side:THREE.DoubleSide});
-    const ruinMat=new THREE.MeshLambertMaterial({color:0xd2b27c,map:stoneTex});
+    const stoneTex=blockTex([1,0.86,0.66]),bumpy=o=>new THREE.MeshPhongMaterial(Object.assign({map:stoneTex,bumpMap:stoneTex,bumpScale:0.05,specular:0x14110c,shininess:6},o));
+    const sandstone=bumpy({color:0xe0c08a,side:THREE.DoubleSide});
+    const ruinMat=bumpy({color:0xd2b27c});
     const P=URB.pyr,base=hgt(P.r+1,0)-0.05,plinth=1.2,H=t=>plinth+(P.h-plinth)*(1-t/P.r);
     // The pyramid: four faces rising to the apex, a plinth all round. The cross-shaped passage runs through it as a
     // tunnel (ceiling at CEIL); where the face is lower than that, near the edge, it is cut open as an entrance.
@@ -327,7 +335,7 @@ if(URBAN)(function(){
       if(X)for(let i=0;i<16;i++){const a=i*1.1,yy=0.8+i*(b.h-1.2)/16,rr=0.72-yy/b.h*0.22;lightPts.push([cx+Math.cos(a)*rr,y+yy,cz+Math.sin(a)*rr]);}
     }
     {  // the sphinx lies outside the field on the west side and looks across at the pyramid
-      const g=new THREE.Group(),sm=new THREE.MeshLambertMaterial({color:0xd4b07a,map:stoneTex}),k=2.2,y=hgt(-68,0);
+      const g=new THREE.Group(),sm=bumpy({color:0xd4b07a}),k=2.2,y=hgt(-68,0);
       const add=(geo,x,yy,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,sm);m.position.set(x*k,yy*k,z*k);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m;};
       add(sizedBox(3.2*k,1.6*k,7*k,1.2),0,0.8,-0.6);                         // body
       add(new THREE.CylinderGeometry(1.6*k,1.6*k,3.2*k,14,1,false,0,Math.PI),0,1.6,-3.9,0,0,Math.PI/2).scale.set(1,1,0.6);   // haunch

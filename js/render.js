@@ -138,6 +138,14 @@ function normalTex(h,S,k){
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const dx=(H(x-1,y)-H(x+1,y))*k,dy=(H(x,y-1)-H(x,y+1))*k,l=Math.hypot(dx,dy,1),i=((S-1-y)*S+x)*4;d[i]=(dx/l*0.5+0.5)*255;d[i+1]=(-dy/l*0.5+0.5)*255;d[i+2]=(1/l*0.5+0.5)*255;d[i+3]=255;}
   const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;
 }
+// Dressed stone blocks in rows: worn edges, chipped corners, every block its own tone (pyramid, ruins, temple). 4 rows, 3 blocks a row.
+function blockTex(tint){
+  const S=256,a=fbm(S,[128,64,32]),f=fbm(S,[8,4,2]),R=4,C=3,tone=[];for(let i=0;i<R*C;i++)tone.push(0.88+Math.random()*0.14);
+  return canvasTex(S,g=>paintPixels(g,S,(x,y)=>{const i=y*S+x,r=Math.floor(y/S*R),u=x/S*C+(r%2)*0.5,c=Math.floor(u)%C,fx=u-Math.floor(u),fy=y/S*R-r,w=(f[i]-0.5)*4;
+    const ex=Math.min(fx,1-fx)*S/C+w,ey=Math.min(fy,1-fy)*S/R+w,e=Math.min(ex,ey),j=smooth((e-0.8)/3.2),up=fy<0.12&&e>2?1.05:1;   // the upper edge catches the light
+    const v=250*tone[r*C+c]*(0.90+(a[i]-0.5)*0.36+(f[i]-0.5)*0.24)*(0.52+0.48*j)*up,k=1-j;
+    return [c8(v*(1-k*(1-tint[0]))),c8(v*(1-k*(1-tint[1]))),c8(v*(1-k*(1-tint[2])))];}));
+}
 { // stone: broad stains, grain, cracks (where a second noise crosses its middle) and pale lichen
   const S=256,a=fbm(S,[64,32,16,8,4,2]),b=fbm(S,[64,32,16,8]),l=fbm(S,[32,16,4]),g=fbm(S,[2,4]),h=new Float32Array(S*S),cr=new Float32Array(S*S);
   for(let i=0;i<S*S;i++){cr[i]=Math.max(0,1-Math.abs(b[i]-0.5)*46)*smooth((a[i]-0.42)*5);h[i]=a[i]*0.9+g[i]*0.28-cr[i]*0.22;}
