@@ -18,7 +18,7 @@ if(STREET.on)(function(){
   const noiseAt=(x,z)=>{const u=((x/T)%1+1)%1*S-0.5,v=((z/T)%1+1)%1*S-0.5,x0=Math.floor(u),y0=Math.floor(v),fx=u-x0,fy=v-y0,g=(a,b)=>N[((b+S)%S)*S+((a+S)%S)];
     return (g(x0,y0)*(1-fx)+g(x0+1,y0)*fx)*(1-fy)+(g(x0,y0+1)*(1-fx)+g(x0+1,y0+1)*fx)*fy;};
   const inBlock=v=>Math.max(Math.min(v+46,-22-v),Math.min(v+14,14-v),Math.min(v-22,46-v));
-  const dry=(x,z)=>CITY?(snowy?Math.hypot(Math.max(-inBlock(x),0),Math.max(-inBlock(z),0))<1.6:x>22&&x<46&&z>22&&z<46):AIRPORT&&x<-41.5&&Math.abs(z)<19.5;
+  const dry=(x,z)=>CITY?(snowy?Math.hypot(Math.max(-inBlock(x),0),Math.max(-inBlock(z),0))<1.6:x>22&&x<46&&z>22&&z<46):AIRPORT?x<-41.5&&Math.abs(z)<19.5:MARKET&&marketSnow(x,z)>0.42;   // under the snow there are no puddles
   STREET.water=(x,z)=>!dry(x,z)&&noiseAt(x,z)>1-STREET.cover.value;
 
   /* ---------- Cobbles: rows of rounded stones, 2 x 2 m ---------- */

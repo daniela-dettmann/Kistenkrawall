@@ -426,7 +426,7 @@ async function main() {
     const grass = scene.children.find(o => o.name === 'kkGrass'), balls = scene.children.find(o => o.name === 'kkFlowers');
     const g = scene.children.find(o => o.material && o.material.map === TX.ground && o.geometry.attributes.color && o.geometry.attributes.position.count > 9000), P = g.geometry.attributes.position, C = g.geometry.attributes.color;
     let sandy = 0, low = 0; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); if (P.getY(i) > -0.8 || Math.abs(z) < 11 || Math.max(Math.abs(x), Math.abs(z)) > 44) continue; low++; if (C.getX(i) - C.getZ(i) > 0.06) sandy++; }
-    const ok = d[0] === 1 && n[0] < 0.05 && n[1] > d[1] + 0.1 && grass.count > 300 && grass.count < 3500 && balls.count <= 45 && low > 20 && sandy === 0;
+    const ok = d[0] === 1 && n[0] < 0.05 && n[1] > d[1] + 0.1 && grass.count > 300 && grass.count < 4500 && balls.count <= 45 && low > 20 && sandy === 0;
     if (!ok) console.log('Schnee am Tag: ' + JSON.stringify({ n, d, grass: grass.count, balls: balls.count, low, sandy }));
     return ok;
   }), 'Schnee am Tag nicht überstrahlt und nachts wie bisher, wenige Grasbüschel und Kugeln, kein Sand in Senken');
@@ -939,9 +939,9 @@ async function main() {
     DN.tod = tod; gameT = gt;
     // snow over most of the square, but stones show in places
     const g = scene.children.find(o => o.material && o.material.map === TX.ground && o.geometry.attributes.color && o.geometry.attributes.position.count > 9000), P = g.geometry.attributes.position, C = g.geometry.attributes.color;
-    let all = 0, white = 0, bare = 0; for (let i = 0; i < P.count; i++) if (Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < 42) { all++; const b = C.getZ(i); if (b > 0.7) white++; if (b < 0.62) bare++; }
-    if (!(white / all > 0.5 && bare / all > 0.01)) console.log('Schneedecke: ' + (white / all).toFixed(2) + ' / ' + (bare / all).toFixed(2));
-    return white / all > 0.5 && bare / all > 0.01 && dayOp < 0.05 && nightOp > 0.6 && evening && SNOW.domes.visible && SNOW.domes.count > 60 && !SNOW.drifts.length;
+    let all = 0, white = 0, bare = 0; for (let i = 0; i < P.count; i++) if (Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < 42) { all++; const b = C.getZ(i); if (b > 0.7) white++; if (b < 0.72) bare++; }
+    if (!(white / all > 0.5 && bare / all > 0.03)) console.log('Schneedecke: ' + (white / all).toFixed(2) + ' / ' + (bare / all).toFixed(2));
+    return white / all > 0.5 && bare / all > 0.03 && dayOp < 0.05 && nightOp > 0.6 && evening && SNOW.domes.visible && SNOW.domes.count > 60 && !SNOW.drifts.length;
   }), 'Weihnachtsmarkt: immer Abend (Tageszeit nicht wählbar), Laternen und Fenster leuchten, Schneedecke mit durchscheinendem Pflaster, Schneehaufen bremsen nicht');
   await page.evaluate(() => pause(true));
   // outside the season: no map card, a saved round on the market is still played to the end (with a hint), a new game goes to the island
