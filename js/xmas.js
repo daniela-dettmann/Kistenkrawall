@@ -313,9 +313,8 @@ if(XMAS)(function(){
     const reinMat=new THREE.LineBasicMaterial({color:0xffd27a});
     const rein=new THREE.BufferGeometry().setFromPoints([V(-0.3,0.9,0.9),V(-0.55,0.8,5.8),V(0.3,0.9,0.9),V(0.55,0.8,5.8)]);
     g.add(new THREE.LineSegments(rein,reinMat));
-    const glowLight=new THREE.PointLight(0xff3030,0,9,2);glowLight.position.set(0,0.7,6.1);g.add(glowLight);
     g.visible=false;g.scale.setScalar(1.15);scene.add(g);
-    return {g,deer,glowLight,t:-1,wait:rand(12,25),dur:26,y:30,z:0,dir:1};
+    return {g,deer,t:-1,wait:rand(12,25),dur:26,y:30,z:0,dir:1};
   })();
 
   let last=performance.now(),tAcc=0;
@@ -340,7 +339,6 @@ if(XMAS)(function(){
       S.t+=dt;const k=S.t/S.dur;
       S.g.position.set(S.dir*(-130+260*k),S.y+Math.sin(S.t*1.3)*1.2,S.z+Math.sin(S.t*0.4)*6);
       for(const [i,r] of S.deer.entries())r.legs.forEach((l,j)=>{l.rotation.x=Math.sin(S.t*9+i+j*Math.PI)*0.6;});
-      S.glowLight.intensity=1.5+Math.sin(S.t*6)*0.6;
       if(k>=1){S.t=-1;S.wait=rand(70,140);S.g.visible=false;}
     }
     // present shells tumble, bows sit only on the top crate of a stack

@@ -50,6 +50,7 @@ const PRECACHE = [
   './js/street.js',
   './js/moon.js',
   './js/rays.js',
+  './js/lights.js',
   './js/menu.js',
   './js/net.js',
   './vendor/peerjs-1.5.4.min.js',
