@@ -93,7 +93,8 @@ const WATER={q:{value:1},dist:null};
   },'water');
   GFX.water={mat:wm,uniforms:U};MIRROR.water=true;
   // not in the mirror: the water itself and everything too small to be recognised there
-  scene.traverse(o=>{if(o.material===wm||(o.isInstancedMesh&&(o.name==='kkGrass'||o.name==='kkFlowers'||o.name==='kkPebbles'||o.geometry.type==='CircleGeometry'))||o===GFX.contact||o.isPoints&&o!==DN.lights.stars)MIRROR.hide(o);});
+  scene.traverse(o=>{if(o.material===wm||(o.isInstancedMesh&&(o.name==='kkGrass'||o.name==='kkFlowers'||o.name==='kkPebbles'||o.geometry.type==='CircleGeometry'||o.geometry.type==='SphereGeometry'))||(o.material&&o.material.transparent&&/^(Ring|Circle)Geometry$/.test(o.geometry.type))||o===GFX.contact||o.isPoints&&o!==DN.lights.stars)MIRROR.hide(o);});
+  for(const b of birds)b.g.traverse(o=>{if(o.isMesh)MIRROR.hide(o);});   // specks high up, three draw calls each
 
   /* Splash: a ring of foam, a few drops that fly up and fall back, a little spray */
   const ringG=new THREE.RingGeometry(0.7,1,24).rotateX(-Math.PI/2),dropG=new THREE.BoxGeometry(0.08,0.08,0.08),dropM=new THREE.MeshBasicMaterial({color:0xf2f8ff});

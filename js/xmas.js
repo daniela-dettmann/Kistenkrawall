@@ -117,7 +117,7 @@ if(XMAS)(function(){
       caps.push({p:tmp.clone(),s:V(r*0.86,r*0.34,r*0.86),ry:srand()*3});
     }
   });
-  instanced(new THREE.SphereGeometry(0.11,7,5),new THREE.MeshPhongMaterial({color:0xffffff,specular:0xffffff,shininess:120}),balls);
+  instanced(new THREE.SphereGeometry(0.11,6,4),new THREE.MeshPhongMaterial({color:0xffffff,specular:0xffffff,shininess:120}),balls);
   instanced(new THREE.OctahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:GOLD}),stars);
   {const capMat=snowMat.clone();capMat.userData.sway=true;instanced(new THREE.IcosahedronGeometry(1,0),capMat,caps);}   // snow on the crowns sways with them (look.js)
 

@@ -228,11 +228,16 @@ if(JUNGLE)(function(){
     placed.push({x,z});jtree(x,z,1+srand()*0.5,false,true);
   }
   // canopy on the horizon, pre-hazed (no fog of its own), so the forest seems to go on and on
-  {const hz=new THREE.Color(0xd6dfbf),haze=(c,k)=>new THREE.Color(c).lerp(hz,k),geo=new THREE.IcosahedronGeometry(1,9);
+  {const hz=new THREE.Color(0xd6dfbf),haze=(c,k)=>new THREE.Color(c).lerp(hz,k),geo=new THREE.IcosahedronGeometry(1,5);
    {const P=geo.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=0.86+0.34*NAT.noise3(x*3+9,y*3+9,z*3+9)+0.14*NAT.noise3(x*9+9,y*9+9,z*9+9);P.setXYZ(i,x*k,y*k,z*k);}geo.computeVertexNormals();}
-   for(let i=0;i<44;i++){const a=i/44*TAU+srand()*0.1,r=100+srand()*50,k=clamp((r-90)/80,0.3,0.7),s=10+srand()*9;
-     const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:haze(i%2?0x2f5e2c:0x3b6a30,k),fog:false}));
-     m.scale.set(s*1.4,s*0.55,s);m.position.set(Math.cos(a)*r,-1+s*0.2,Math.sin(a)*r);m.rotation.y=a;m.userData.kkFar=true;scene.add(m);}}
+   // all hills in one mesh, their hazed colours in the vertices
+   const pos=[],col=[],nor=[],nv=new THREE.Vector3(),P0=geo.attributes.position,q=new THREE.Color();
+   for(let i=0;i<44;i++){const a=i/44*TAU+srand()*0.1,r=100+srand()*50,k=clamp((r-90)/80,0.3,0.7),s=10+srand()*9,c=Math.cos(a),e=Math.sin(a);
+     for(let j=0;j<P0.count;j++){const x=P0.getX(j)*s*1.4,y=P0.getY(j)*s*0.55,z=P0.getZ(j)*s;pos.push(c*r+x*c+z*e,-1+s*0.2+y,e*r-x*e+z*c);
+       nv.set(x/1.96,y/0.3,z).normalize();nor.push(nv.x*c+nv.z*e,nv.y,-nv.x*e+nv.z*c);   // round, not faceted
+       q.copy(haze(i%2?0x2f5e2c:0x3b6a30,k));col.push(q.r,q.g,q.b);}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,fog:false}));m.userData.kkFar=true;scene.add(m);}
 
   /* ---------- undergrowth: ferns and giant leaves (instanced) ---------- */
   {

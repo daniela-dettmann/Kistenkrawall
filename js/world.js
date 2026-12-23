@@ -180,7 +180,7 @@ let lavaMat=null;
     sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfloat sway=sin(uTime*1.8+instanceMatrix[3].x*0.35+instanceMatrix[3].z*0.22);transformed.x+=sway*0.09*position.y;transformed.z+=cos(uTime*1.3+instanceMatrix[3].x*0.2)*0.05*position.y;');
   };
-  const N=URBAN?(CITY?900:DESERT?320:MOON?0:JUNGLE?1900:600):MOUNTAIN?2200:VOLCANO?1500:6500,NF=MOUNTAIN||VOLCANO||AIRPORT||MOON||MARKET?0:CITY?160:DESERT?40:JUNGLE?220:760,im=new THREE.InstancedMesh(g,mat,N*2),fl=new THREE.InstancedMesh(XSNOW?new THREE.IcosahedronGeometry(0.075,2):NAT.flower(),new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:!XSNOW,side:THREE.DoubleSide}),NF);
+  const N=URBAN?(CITY?900:DESERT?320:MOON?0:JUNGLE?1900:600):MOUNTAIN?2200:VOLCANO?1500:6500,NF=MOUNTAIN||VOLCANO||AIRPORT||MOON||MARKET?0:CITY?160:DESERT?40:JUNGLE?220:760,im=new THREE.InstancedMesh(g,mat,N*2),fl=new THREE.InstancedMesh(XSNOW?new THREE.IcosahedronGeometry(0.075,1):NAT.flower(),new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:!XSNOW,side:THREE.DoubleSide}),NF);
   im.name='kkGrass';fl.name='kkFlowers';
   const d=new THREE.Object3D(),c=new THREE.Color();let n=0,f=0,tries=0;
   const FLC=[0xfff7e0,0xffd84a,0xff8fb1,0xb9a7ff];
