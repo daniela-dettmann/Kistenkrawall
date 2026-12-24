@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `6f84fd3` (PR #62: „Tippe zum Starten“ und Hintergrundmusik repariert)
+Stand: 24. Dezember 2026 · Live-Version auf `main`: `0c9ecb4` (PR #63: Schilder unter den Leisten, Seilgeländer im Dschungel gerade)
 
 ## Links
 
