@@ -452,6 +452,14 @@ async function main() {
     const plain = !t.say.classList.contains('off'); t.el.remove(); if (!r.every(Boolean) || !plain) console.log('Sprechblase: ' + JSON.stringify({ r, plain }));
     return r.every(Boolean) && plain;
   }), 'Sprechblasen bleiben unter der Leiste oben und ganz im Bild');
+  { const size = page.viewportSize(), hits = [];   // the pills in the middle never lie on the team bars, the map or the camera button (iPhone sizes, small phone, tablet)
+    for (const [width, height] of [[932, 430], [844, 390], [667, 375], [1180, 820]]) { await page.setViewportSize({ width, height });
+      hits.push(...await page.evaluate(() => { const pills = [...document.querySelectorAll('#status .pill')], was = pills.map(p => [p.hidden, p.textContent]), R = e => e.getBoundingClientRect(), out = [], put = ['Bauruhe · Welle 10 in 5:59', 'Pfefferkuchen · Schrotflinte · 99', 'Trägt Kiste', 'Update bereit'];
+        pills.forEach((p, i) => { p.hidden = false; p.textContent = put[i]; });
+        for (const p of pills) for (const q of ['#card0', '#card1', '#mm', '#toggles', '#pauseBtn']) { const a = R(p), b = R(document.querySelector(q)); if (a.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(innerWidth + ': ' + p.id + ' auf ' + q); }
+        pills.forEach((p, i) => { p.hidden = was[i][0]; p.textContent = was[i][1]; }); return out; })); }
+    await page.setViewportSize(size);
+    check(hits.length === 0, 'Schilder in der Mitte (Bauruhe, Waffe, Kiste) verdecken keine Leiste, Karte oder Kamera-Taste (' + (hits.join(', ') || 'frei') + ')'); }
   await page.evaluate(() => { const t = spawnUnit(0, player.x + 3, player.z, 'fahrzeug', 'tank'); pause(true); });
   await page.click('#attackNowBtn', { force: true });
   await page.waitForTimeout(400);
@@ -841,6 +849,14 @@ async function main() {
     const temple = URB.boxes.filter(b => b.k === 'temple').length === 4 && !urbanFree(6, 6) && urbanFree(0, 0) && urbanFree(6, 0) && navLine(g1, 0, 0, 14, 0) && URB.fadeable.some(f => f.mats === URB.temple);
     return water && bridges && temple && hgt(0, 20) > 0.3 && hgt(30, -2) > 0.3;
   }), 'Dschungel: Fluss sperrt nur das Laufen, Stege, Hängebrücken und Tempelgänge auch für Panzer');
+  { const r = await page.evaluate(() => {   // the hand ropes run along the bridge: every bit of rope stays in the line of the posts
+      const ropes = []; scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.material === URB.ropeMat) ropes.push(o); }); scene.updateMatrixWorld();
+      const v = new THREE.Vector3(); let n = 0, off = 0;
+      for (const b of URB.bridges.filter(b => b.k === 'rope')) { const cx = (b.x0 + b.x1) / 2, line = (b.x1 - b.x0) / 2 - 0.15;
+        for (const o of ropes) { const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+          if (Math.abs(v.x - cx) > 4 || v.z < b.z0 || v.z > b.z1 || v.y < 0.4 || v.y > 2.3) continue; n++; off = Math.max(off, Math.abs(Math.abs(v.x - cx) - line)); } } }
+      return { n, off: +off.toFixed(2) }; });
+    check(r.n > 100 && r.off < 0.1, 'Dschungel: Seilgeländer läuft an den Hängebrücken entlang (' + JSON.stringify(r) + ')'); }
   check(await page.evaluate(() => {
     // a shot across the river flies on; crates never land in the water, in the temple or in the dense forest
     peaceT = 0; const a = spawnUnit(0, -22, 11, 'kaempfer'); const e = spawnUnit(1, -22, -9, 'kaempfer');

@@ -137,6 +137,7 @@ if(JUNGLE)(function(){
   }
 
   /* ---------- bridges ---------- */
+  URB.ropeMat=ropeM;   // for the browser test
   for(const br of URB.bridges){
     const cx=(br.x0+br.x1)/2,cz=(br.z0+br.z1)/2,w=br.x1-br.x0,L=br.z1-br.z0,deck=0.42,g=new THREE.Group();g.position.set(cx,0,cz);
     if(br.k==='steg'){   // stone slabs on pillars, low parapets
@@ -154,7 +155,8 @@ if(JUNGLE)(function(){
         for(const sz of [-1,1]){const post=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.18,2.2,7),barkDark);post.position.set(sx*(w/2-0.15),deck+0.7,sz*(L/2-0.15));g.add(post);}
         const K=8;let prev=null;
         for(let i=0;i<=K;i++){const t=i/K,z=-L/2+0.15+(L-0.3)*t,yy=deck+1.65-Math.sin(t*Math.PI)*0.45,p=new THREE.Vector3(sx*(w/2-0.15),yy,z);
-          if(prev){const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,prev.distanceTo(p),4),ropeM);seg.position.copy(prev).add(p).multiplyScalar(0.5);seg.lookAt(p.x+g.position.x,p.y,p.z+g.position.z);seg.rotateX(Math.PI/2);g.add(seg);
+          if(prev){const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,prev.distanceTo(p),4),ropeM);seg.position.copy(prev).add(p).multiplyScalar(0.5);seg.lookAt(p);   // not in the bridge group yet, so both points count from its middle
+            seg.rotateX(Math.PI/2);g.add(seg);
             const v=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,yy-deck,3),ropeM);v.position.set(p.x,(yy+deck)/2,p.z);g.add(v);}
           prev=p;if(X)lightPts.push([cx+p.x,p.y+0.08,cz+p.z]);}
       }

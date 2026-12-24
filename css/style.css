@@ -39,7 +39,7 @@ button:focus-visible{outline:3px solid var(--crate);outline-offset:2px}
 #card1{margin-left:auto}
 #pauseBtn{pointer-events:auto;flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:0;background:var(--panel);display:grid;place-items:center;padding:0}
 #pauseBtn svg{width:22px;height:22px}
-#status{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 70px);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:70vw}
+#status{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 80px);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:70vw}
 .pill{background:var(--panel);border-radius:999px;padding:4px 11px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pill.crate{background:var(--crate);color:#2b1a08}
 .pill.peace{background:#2f6f8f;color:#eaf7ff}
@@ -105,7 +105,7 @@ button:focus-visible{outline:3px solid var(--crate);outline-offset:2px}
 #top{left:calc(env(safe-area-inset-left,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px)}
 #mm{right:calc(env(safe-area-inset-right,0px) + 10px)}
 @media (orientation:landscape) and (max-height:500px){
-  #status{top:calc(env(safe-area-inset-top,0px) + 54px);max-width:40vw}
+  #status{top:calc(env(safe-area-inset-top,0px) + 76px);max-width:50vw}   /* below the two team bars: the pills are wider than the gap between them */
   .card{max-width:30vw;padding:5px 9px 6px;gap:4px}
   #mm{top:calc(env(safe-area-inset-top,0px) + 74px);width:80px;height:80px}
   #toggles{top:calc(env(safe-area-inset-top,0px) + 74px)}

@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `37d183a` (PR #61: Petrols Anführer Rostkappe mit Plänen für alle drei Schwierigkeitsstufen)
+Stand: 23. Dezember 2026 · Live-Version auf `main`: `6f84fd3` (PR #62: „Tippe zum Starten“ und Hintergrundmusik repariert)
 
 ## Links
 
@@ -77,6 +77,7 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `37d183a` (PR #61: Petrols 
 | #60 | Mikroruckler (Danielas Hinweis: Schatten zucken hinterher, Hänger wie beim Nachladen, lange Wartezeit beim Kartenwechsel). Drei Ursachen behoben: Die Schatten der Figuren werden in jedem Bild gezeichnet statt in jedem zweiten, Stehendes ist gemerkt. Alles, was erst später zu sehen ist (Explosionen, Fahrzeuge, Abend, Nacht, Blitz), wird im Ladebild vorbereitet. Eine Karte antippen wählt sie sofort aus, gebaut wird sie erst bei „Los geht's“, mit Ladebild | gemergt |
 | #61 | Petrols Anführer „Rostkappe“ (Danielas Wunsch: bessere Strategie der Gegner je Schwierigkeit): Er wählt vor jeder Welle einen Plan, sammelt und stapelt dafür gezielt und greift passend an. Leicht: verrät Plan und Seite. Normal: wechselnde Pläne mit Andeutung. Schwer: kontert, womit du spielst, lernt aus den letzten Wellen und steigert sich bis Welle 4. Nach genug Schaden pfeift er seine Leute zurück, damit keine Runde an einer einzigen frühen Welle endet. Behoben: Beim Weiterspielen wurde die gespeicherte Länge der Bauruhe nicht übernommen | gemergt |
 | #62 | „Tippe zum Starten“ und Musik im Hintergrund (Danielas Test vom 23. Dezember: Ton erst nach einer Berührung, nach dem Kartenwechsel wieder stumm, beim Wegwischen still). iPhones erlauben Web-Apps Ton erst nach einem echten Tipp, und zwar nach jedem Laden der Seite neu. Deshalb endet das Ladebild mit „Tippe zum Starten“, auch vor einer Runde auf einer anderen Karte; danach spielt die Musik sofort. Fehler bei der Hintergrundmusik behoben: Das Spiel fragte die Freigabe mit einer stummen Datei ab, die immer erlaubt ist, und hielt sich deshalb schon nach einer Wischbewegung für freigegeben. Unter dem Schalter steht jetzt, ob die Musik zuletzt im Hintergrund weiterlief, und wenn nicht, warum. | gemergt |
+| #63 | Anzeige (Danielas Bildschirmfoto vom 24. Dezember): Die Schilder in der Mitte (Bauruhe, Waffe, Kiste, Update) lagen auf den Leisten von Orange und Petrol; jetzt stehen sie darunter, auf allen Bildschirmgrößen im Querformat. Dschungel: Die Seile am Geländer der Hängebrücken standen quer, jetzt laufen sie an der Brücke entlang. | gemergt |
 
 ## Was umgesetzt ist
 
@@ -355,6 +356,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Kontaktschatten und warmes Randlicht vorhanden, Randlicht auf „Niedrig“ schwächer
 - Schnee: Blechlinge hinterlassen im laufenden Spiel Fußspuren (ohne Nachhilfe im Test), Fußspuren in der Spurenkarte, Verwehungen bremsen leicht, Schneehauben auf Kisten; Weihnachtsedition: Schnee liegt ungleich; am Tag nicht überstrahlt und nachts wie bisher, wenige Grasbüschel und Kugeln, kein Sand in Senken (#59)
 - Sprechblasen bleiben unter der Leiste oben, neben der Minikarte und ganz im Bild (#59)
+- Schilder in der Mitte verdecken keine Leiste, Karte oder Kamera-Taste (iPhone groß und klein, kleines Handy, Tablet); Seilgeländer läuft an den Hängebrücken entlang (#63)
 - Wasser: Küstenabstand berechnet, Tiefenfarbe und Schaum im Shader, Spritzer mit Tropfen und Schaumring
 - Grafik neu: Belichtungskurve, dunklere Ecken nur in „Schön“, Schattierung in Senken, runde Kanten, Wind, Lichtsaum, Metallglanz, Gras blendet aus, Explosion mit Feuerball, Rauch und Glut, Mündungsfeuer
 - Grafik Teil 3: neue Modelle aus mehreren Werkstoffen ohne fehlerhafte Eckpunkte, Schäden im Lack, gröbere Fassung in der Ferne; nachts beleuchten Lampen die Umgebung, Explosion blitzt auf und verlischt, Zahl der Lichter bleibt gleich, alle vier Schalter wirken sofort und werden gemerkt
