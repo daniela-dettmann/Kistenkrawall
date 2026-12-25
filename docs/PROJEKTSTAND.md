@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 24. Dezember 2026 · Live-Version auf `main`: `0c9ecb4` (PR #63: Schilder unter den Leisten, Seilgeländer im Dschungel gerade)
+Stand: 25. Dezember 2026 · Live-Version auf `main`: `e368a40` (PR #64: Boden mit echten Materialien und Tiefe, lebendige Ufer)
 
 ## Links
 
