@@ -35,6 +35,7 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/lights.js` | Licht bei Nacht: Laternen, Schaufenster, Scheinwerfer, Blitze (nur „Hoch“) |
 | `js/hull.js` | Werkstoffe und Baukasten für Figuren, Fahrzeuge und Kisten |
 | `js/models.js` | Modelle: Blechlinge, Waffen, Fahrzeuge, Turm, Kisten |
+| `js/ground.js` | Boden mit vier Materialien je Karte, Tiefe, nasses Ufer, Steine, Schilf, Seerosen |
 | `js/moon.js` | Mond: Himmel, Erde, Sternschnuppen, Meteoritenschauer |
 | `js/urban.js` | Karten Flughafen, Stadt, Wüste, Mond und Dschungel: Wegfindung, Gebäude, Flugzeuge, Pyramide, Oasen, Sphinx, Deko, Durchsicht |
 | `js/jungle.js` | Dschungel: Tempel, Stege, Hängebrücken, Ruinen, Regenwald, Papageien, Schmetterlinge |
@@ -131,6 +132,10 @@ Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin li
 `js/facade.js` baut Häuser aus Vierecken (`FAC.Build`, `FAC.house`, `FAC.tower`, `FAC.glassHall`). Das Attribut `aFac` sagt dem Shader je Viereck, was es ist: 0 Wand, 1 Fenster, 2 Fensterraster, 3 Glasfassade, 4 glatt, 5 Schild, 6 Tür; dazu Zufallszahl und Größe. `kkRoom` rechnet das Zimmer hinter der Scheibe, `kkSky` die Spiegelung (gleiche Uniforms wie die Himmelskuppel in `js/render.js`).
 
 `js/street.js` ersetzt auf Stadt, Flughafen und Weihnachtsmarkt die Bodenfarben durch ein Muster je Bildpunkt. Pfützen stehen, wo das Rauschen `noiseAt` über `1 - STREET.cover` liegt; `STREET.water(x, z)` fragt dasselbe in JavaScript ab. `MIRROR.y` und `MIRROR.wetAt` legen die Spiegelebene auf die Straße, der Boden selbst liegt auf Ebene 1 (nie im eigenen Spiegelbild).
+
+## Boden und Ufer
+
+`js/ground.js` malt beim Laden vier Materialien je Karte (`PAINT`, Auswahl und Maße in `SETS`) in zwei Texturstapel (Farbe und Höhe, Relief) und eine Karte, wo welches Material liegt (`where(x, z)`, abfragbar mit `GROUND.weightAt(x, z)`). Der Bodenshader mischt nach Höhe und sucht nahe der Kamera entlang der Blickrichtung das Relief ab (Tiefe je Material in `DEPTH`); echte Tessellation kennt WebGL nicht. `GFX.grd` schaltet zwischen altem (0) und neuem Boden (1), im Spiegelbild gilt immer der alte. Eigene Zufallszahlen, damit Bäume und Felsen auf beiden Mehrspieler-Geräten gleich stehen.
 
 ## Wasser
 
