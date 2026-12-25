@@ -141,7 +141,7 @@ Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin li
 
 ## Gesten und Tiere
 
-`js/gesture.js` stellt nach der Bewegung jedes Blechlings (`gesture(u, dt)`, aufgerufen in `game.js`) Kopf, Arme und Haltung. Der Kopf dreht sich im Shader: `uLook` (Drehung, Neigung, Kippen) in `js/hull.js` bewegt alles oberhalb des Halses, auch Hüte. `GEST.cheer(team)` lässt jubeln, der Takt kommt aus `music.beat`. `js/animals.js` baut je Tierart eine kleine Form (`BODY`), dazu `RULE` (wo sie leben), `FEAR` (ab welcher Nähe sie flüchten) und `DO` (wie sie sich verhalten). Beides rechnet jedes Gerät für sich, das Spiel selbst ändert sich dadurch nicht.
+`js/gesture.js` stellt nach der Bewegung jedes Blechlings (`gesture(u, dt)`, aufgerufen in `game.js`) Kopf, Arme und Haltung. Der Kopf dreht sich im Shader: `uLook` (Drehung, Neigung, Kippen) in `js/hull.js` bewegt alles oberhalb des Halses, auch Hüte. Gesten beginnen erst nach `WAIT` Sekunden Stillstand. `GEST.cheer(team)` lässt jubeln, der Takt kommt aus `music.beat`. `js/animals.js` baut je Tierart eine kleine Form (`BODY`), dazu `RULE` (wo sie leben), `FEAR` (ab welcher Nähe sie flüchten) und `DO` (wie sie sich verhalten). Beides rechnet jedes Gerät für sich, das Spiel selbst ändert sich dadurch nicht.
 
 ## Wasser
 

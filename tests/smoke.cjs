@@ -719,19 +719,22 @@ async function main() {
     const hold = [peaceT, DN.wx.s, DN.wx.kind], keep = units.map(u => [u.x, u.z, u.h]);
     const u = units.find(v => v !== player && v.alive && v.team === 0 && v.kind === 'bot'), c = u.carry; u.carry = null; peaceT = 60; u.gs = null;
     camera.position.set(u.x, 4, u.z + 6); const look = u.bot.paint.userData.kkU.look.value, o = {};
-    const run = (t, fn) => { for (let i = 0; i < t / 0.03; i++) { gameT += 0.03; u.moving = false; u.lastFire = -9; u.bot.g.position.y = 0; u.bot.g.rotation.set(0, u.h, 0); u.bot.arms[0].rotation.x = 0; if (fn) fn(); gesture(u, 0.03); } };
+    const run = (t, fn) => { for (let i = 0; i < t / 0.03; i++) { gameT += 0.03; u.moving = !!o.walk; u.lastFire = -9; u.bot.g.position.y = 0; u.bot.g.rotation.set(0, u.h, 0); u.bot.arms[0].rotation.x = 0; if (fn) fn(); gesture(u, 0.03); } };
     try {
       for (const v of units) if (v !== u) { v.x = u.x + 40; v.z = u.z; }
       let yaw = 0; run(12, () => { yaw = Math.max(yaw, Math.abs(look.x)); }); o.look = yaw > 0.2;
       player.x = u.x + Math.sin(u.h) * 3; player.z = u.z + Math.cos(u.h) * 3; u.gs.waveCd = 0; run(0.8); o.wave = u.bot.arms[0].rotation.x < -2;
       player.x = u.x + 40; run(3); o.back = u.bot.arms[0].rotation.x > -0.2;
+      o.walk = true; u.gs.waveCd = 0; player.x = u.x + Math.sin(u.h) * 3; player.z = u.z + Math.cos(u.h) * 3; GEST.cheer(0); let any = 0;   // walking: no gesture at all
+      run(1); run(5, () => { any = Math.max(any, Math.abs(look.x), Math.abs(look.y), u.gs.arm, u.gs.up); }); o.walk = false; player.x = u.x + 40; u.gs.cheerIn = -1; run(1);
+      u.gs.waveCd = 0; player.x = u.x + 2; run(1); const early = u.gs.arm; player.x = u.x + 40; run(4); o.still = any < 0.05 && early < 0.05;   // and not right after stopping either
       DN.wx.s = 1; DN.wx.kind = 'regen'; u.gs.shakeCd = 0; const n = GEST.n.shake; run(0.2); o.shake = GEST.n.shake === n + 1; DN.wx.s = 0;
       GEST.cheer(0); let up = 0, hop = 0; run(1.6, () => { up = Math.max(up, u.gs.up); hop = Math.max(hop, u.bot.g.position.y, u.gs.hop); }); o.cheer = up > 0.9 && hop > 0.1 && u.bot.arms[1].rotation.x < -2;
       u.carry = {}; run(0.1); u.carry = null; u.lastFire = gameT; run(0); o.stop = !(u.gs.cheerT > 0);   // whoever carries stops cheering
       const p = renderer.properties.get(u.bot.paint); o.shader = !p.currentProgram || /uLook/.test(renderer.getContext().getShaderSource(p.currentProgram.vertexShader));
     } finally { u.carry = c; [peaceT, DN.wx.s, DN.wx.kind] = hold; units.forEach((v, i) => { [v.x, v.z, v.h] = keep[i]; }); }
-    window.__gest = o; return Object.values(o).every(Boolean);
-  }), 'Gesten: Blechlinge schauen sich um, winken, schütteln sich im Regen und jubeln; beim Tragen lassen sie es ' + JSON.stringify(await page.evaluate(() => window.__gest)));
+    delete o.walk; window.__gest = o; return Object.values(o).every(Boolean);
+  }), 'Gesten: Blechlinge schauen sich um, winken, schütteln sich im Regen und jubeln; beim Tragen und Laufen lassen sie es ' + JSON.stringify(await page.evaluate(() => window.__gest)));
   check(await page.waitForFunction(() => {   // the beat for bobbing, read from the music clock
     if (!music || !music.playing) return false;
     const b = music.beat; return b !== null && Number.isFinite(b) && b < 64;
