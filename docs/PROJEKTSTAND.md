@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 23. Dezember 2026 · Live-Version auf `main`: `6f84fd3` (PR #62: „Tippe zum Starten“ und Hintergrundmusik repariert)
+Stand: 24. Dezember 2026 · Live-Version auf `main`: `0c9ecb4` (PR #63: Schilder unter den Leisten, Seilgeländer im Dschungel gerade)
 
 ## Links
 
@@ -78,6 +78,7 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `6f84fd3` (PR #62: „Tippe
 | #61 | Petrols Anführer „Rostkappe“ (Danielas Wunsch: bessere Strategie der Gegner je Schwierigkeit): Er wählt vor jeder Welle einen Plan, sammelt und stapelt dafür gezielt und greift passend an. Leicht: verrät Plan und Seite. Normal: wechselnde Pläne mit Andeutung. Schwer: kontert, womit du spielst, lernt aus den letzten Wellen und steigert sich bis Welle 4. Nach genug Schaden pfeift er seine Leute zurück, damit keine Runde an einer einzigen frühen Welle endet. Behoben: Beim Weiterspielen wurde die gespeicherte Länge der Bauruhe nicht übernommen | gemergt |
 | #62 | „Tippe zum Starten“ und Musik im Hintergrund (Danielas Test vom 23. Dezember: Ton erst nach einer Berührung, nach dem Kartenwechsel wieder stumm, beim Wegwischen still). iPhones erlauben Web-Apps Ton erst nach einem echten Tipp, und zwar nach jedem Laden der Seite neu. Deshalb endet das Ladebild mit „Tippe zum Starten“, auch vor einer Runde auf einer anderen Karte; danach spielt die Musik sofort. Fehler bei der Hintergrundmusik behoben: Das Spiel fragte die Freigabe mit einer stummen Datei ab, die immer erlaubt ist, und hielt sich deshalb schon nach einer Wischbewegung für freigegeben. Unter dem Schalter steht jetzt, ob die Musik zuletzt im Hintergrund weiterlief, und wenn nicht, warum. | gemergt |
 | #63 | Anzeige (Danielas Bildschirmfoto vom 24. Dezember): Die Schilder in der Mitte (Bauruhe, Waffe, Kiste, Update) lagen auf den Leisten von Orange und Petrol; jetzt stehen sie darunter, auf allen Bildschirmgrößen im Querformat. Dschungel: Die Seile am Geländer der Hängebrücken standen quer, jetzt laufen sie an der Brücke entlang. | gemergt |
+| #64 | Grafik Paket A „Boden und Ufer“ (Danielas Wunsch vom 25. Dezember: mehr Leben, schönere Texturen): Statt einer einzigen Bodentextur hat jede Naturkarte vier eigene Materialien (Wiese, Erde, Sand, Kies, Laub, Moos, Steinplatten, Rippelsand, Asche, Basalt, Schlacke, Mondstaub, Fels), die ineinandergreifen. Nahe der Kamera haben sie echte Tiefe, als Ersatz für Tessellation, die es im Browser nicht gibt. Am Wasser ein nasser, dunkler Rand, Steine, Schilf und Seerosen; die Oasen der Wüste haben klares Wasser. Neuer Schalter „Boden und Ufer“. Nebenbei behoben: Die kleinen Steine auf den Wiesen fehlten seit einem Tippfehler (eine Anweisung stand im Kommentar), und die Türen der Mondkuppeln standen aus demselben Grund in der Mitte der Kuppel | gemergt |
 
 ## Was umgesetzt ist
 
@@ -104,7 +105,7 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `6f84fd3` (PR #62: „Tippe
 - Spielstart: Karten als Bildkarten (Insel, Gebirge, Vulkan, die gewählte orange umrandet), Schwierigkeit Leicht / Normal / Schwer, „Los geht's“, oben „Zurück“. Gibt es einen Spielstand, steht dort oben „Weiterspielen“. Karte und Schwierigkeit werden gemerkt: von „Spielen“ bis zum Start sind es zwei Tipps. Antippen wählt eine Karte sofort aus (#60). Gebaut wird sie erst bei „Los geht's“: Ladebild mit dem Kartennamen, die Seite lädt neu, die Runde startet von selbst. Vor „Mehrspieler“ wird eine neu gewählte Karte genauso erst gebaut.
 - Einstellungen in vier Bereichen als Kacheln (im Hochformat 2×2, auf dem Handy quer in einer Reihe), je höchstens fünf Zeilen, alles wird sofort gespeichert:
   - Spiel: Schwierigkeit, Bauruhe zwischen den Wellen, Tageszeit Auto / Tag / Nacht, Wetter, Tipps anzeigen (Tastenzeile, Wischhinweis, Beschriftung der Sticks); dazu „Wie wird gespielt?“
-  - Grafik: Qualität Niedrig / Hoch, Spiegelungen, Lichter bei Nacht, Lichtstrahlen, scharfes Bild (nur auf „Hoch“), weiche Schatten, Spuren im Schnee (auch Aschespuren), FPS-Anzeige, Weihnachtsedition (nur in der Saison; lädt neu, eine laufende Runde geht pausiert weiter)
+  - Grafik: Qualität Niedrig / Hoch, Spiegelungen, Lichter bei Nacht, Lichtstrahlen, Boden und Ufer, scharfes Bild (nur auf „Hoch“), weiche Schatten, Spuren im Schnee (auch Aschespuren), FPS-Anzeige, Weihnachtsedition (nur in der Saison; lädt neu, eine laufende Runde geht pausiert weiter)
   - Ton: Ton an/aus, Musik und Effekte als Regler mit Zahl
   - Steuerung: Kamera umkehren (Wischen, Ziehen und rechter Stick drehen andersherum), Vibration bei Treffern. Safari auf dem iPhone kann Webseiten nicht vibrieren lassen; der Schalter ist dort ausgegraut und sagt das.
 - Dieselben Einstellungen öffnen sich aus der Pause, der Zurück-Knopf heißt dort „Zurück zur Pause“. Alles wirkt sofort; Schwierigkeit („Gilt ab der nächsten Runde“) und Bauruhe („Gilt ab der nächsten Bauruhe“) sagen, dass sie später greifen. Die laufende Runde behält ihre Schwierigkeit, auch im Spielstand.
@@ -211,6 +212,15 @@ Stand: 23. Dezember 2026 · Live-Version auf `main`: `6f84fd3` (PR #62: „Tippe
 - Licht bei Nacht (`js/lights.js`, nur „Hoch“): Laternen in der Stadt, an den Brücken und auf dem Weihnachtsmarkt, Schaufenster, Wandlampen, Hauptquartiere, Lava und Scheinwerfer beleuchten Boden, Wände und Figuren. Mündungsfeuer und Explosionen blitzen auf, abgeschwächt auch am Tag. Dazu Lichtkegel und Lichthöfe.
 - Es brennen immer höchstens sechs echte Lichter; sie wandern zu den nächsten Lampen und blenden sanft über. Ausgeschaltete Lichter kosten fast nichts.
 - Einstellungen › Grafik: „Spiegelungen“, „Lichter bei Nacht“, „Lichtstrahlen“ und „Scharfes Bild“ einzeln schaltbar, sofort wirksam, werden gemerkt. Auf „Niedrig“ sind alle vier aus.
+
+### Boden und Ufer (#64, `js/ground.js`, nur „Hoch“)
+
+- Vier Materialien je Karte mit eigener Farbe, eigenem Relief und eigener Höhe, beim Laden gemalt (rund eine halbe Sekunde ohne Grafikkarte). Insel: Wiese, Erde, Sand, Kies. Dschungel: Laub, Moos, Erde, Steinplatten am Tempel. Wüste: Rippelsand, fester Sand, Steinplatten um die Pyramide, Wiese an den Oasen. Vulkan: Asche, Basalt, Erde, Schlacke. Mond: Staub mit kleinen Einschlägen, Geröll, Trittspuren, Fels.
+- Wege, Basen, Ufer und Hänge bestimmen, wo was liegt. An den Rändern gewinnt, was höher steht: Halme und Kiesel ragen in das Nachbarmaterial.
+- Tiefe statt Tessellation: Bis etwa 17 m vor der Kamera sucht jeder Bildpunkt entlang der Blickrichtung die Stelle, an der er auf das Relief trifft. Platten, Kiesel und Risse verdecken sich dadurch gegenseitig. Der Umriss des Geländes bleibt, wie er ist.
+- Ufer: Der Boden ist an der Wasserlinie nass und dunkel, die Linie folgt den Wellen. Dazu Steine, Schilf im Wind und Seerosen, die mit dem Wasser schwanken. Nur zum Anschauen, niemand stößt daran; an Brücken und Wegen bleibt alles frei. Oasen in der Wüste mit klarem Wasser und Himmelsspiegelung.
+- Verschneite Karten (Gebirge, Insel in der Weihnachtsedition), Stadt, Flughafen und Weihnachtsmarkt behalten ihren eigenen Boden.
+- Einstellungen › Grafik › „Boden und Ufer“, sofort wirksam. Auf „Niedrig“ der frühere Boden ohne Pflanzen am Ufer.
 
 ### Wasser (Auftrag Grafik-Upgrade, Schritt 1)
 - Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`); die Spiegelung kommt seit #56 aus `js/mirror.js`.
@@ -381,6 +391,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Tonstudio und Update-Hinweis
 - Musiktest (#49, #50): kurzes Stück als Tondatei gerechnet (Kopf, 22 kHz, hörbar), spielt in Schleife, Titel und Zustand in der Media Session; Wechsel ohne Tippen auf ein vorbereitetes Stück mit neuem Titel und Eintrag im Ablauf; Übergabe (#51): vorne Spielmusik laut und Tondatei stumm, im Hintergrund umgekehrt; Link unter Einstellungen › Ton
 - Musik im Hintergrund im Spiel (#52): Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke; Schalter aus hält sie an und wird gemerkt; ab Werk aus, ohne Einschalten wird nichts gerechnet (#53); fertige Stücke bleiben nach dem Neuladen erhalten, Anzeige „Bereit“, Service Worker behält sie bei Updates (#54); startet wie auf dem iPhone erst beim Loslassen des Fingers, ein abgelehnter Versuch blockiert den nächsten nicht (#55)
+- Boden und Ufer (#64) auf Insel, Dschungel, Wüste, Vulkan und Mond: vier Materialien, an bekannten Stellen das richtige, Tiefe verändert das Bild, Schalter wirkt sofort in beide Richtungen, „Niedrig“ wie früher, Schilf, Seerosen und Steine nur am Wasser und nie auf einer Brücke; verschneite Karten behalten ihren Boden
 - Tippe zum Starten (#62), mit nachgebildeten Ton-Regeln des iPhones: eine Berührung ohne echten Tipp gibt nichts frei, ein Tipp öffnet das Menü mit Musik, auf einer anderen Karte beginnt die Runde nach dem Tipp gleich mit Musik, die Einstellungen sagen, ob die Musik im Hintergrund weiterlief
 
 Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikkarte, drei Browserseiten gleichzeitig). Er läuft deshalb nur lokal vor dem Push; mit `KK_MP_TEST=1` lässt er sich auch auf GitHub erzwingen.
@@ -405,6 +416,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/lights.js` | Licht bei Nacht: Laternen, Schaufenster, Scheinwerfer, Lichtkegel, Blitze von Schüssen und Explosionen |
 | `js/hull.js` | Werkstoffe für Figuren, Fahrzeuge und Kisten (Lack, Metall, Gummi, Glas, Schäden) und der Baukasten für ihre Formen |
 | `js/models.js` | Modelle: Blechlinge, Waffen, Fahrzeuge, Turm, Kisten, Fallschirm |
+| `js/ground.js` | Boden mit vier Materialien je Karte, Tiefe, nasses Ufer, Steine, Schilf, Seerosen, Oasenwasser |
 | `js/moon.js` | Mond: schwarzer Himmel, Erde, Sternschnuppen, Meteoritenschauer, Schlitten vor der Erde (Weihnachtsedition) |
 | `js/weather.js` | Wetter: Plan bei „Zufall“, Regenstreifen, Tropfenringe, nasser Glanz, Pfützen, Blitzeinschläge, Schneesturm, Sandsturm (Vorwarnung, Schleier, Heulen, verwehte Kisten), Wind an den Fallschirmkisten |
 | `js/menu.js` | Menü: Hauptmenü, Spielstart, Einstellungen mit vier Bereichen, Pause, Mehrspieler-Pause als Ebene, Schalter für Tipps, Spuren, Kamera umkehren, Vibration |
@@ -433,6 +445,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
+- Boden und Ufer (#64): ohne Grafikkarte kostet der neue Boden je nach Blick 35 bis 100 Prozent mehr Bildzeit, die Tiefe allein nur 3 bis 15 Prozent. Ob das iPhone flüssig bleibt, muss Daniela prüfen; sonst den Schalter „Boden und Ufer“ ausschalten. In der Weihnachtsedition liegt auf der Insel Schnee, dort ist der neue Boden erst nach dem Umschalten auf „normal“ zu sehen.
 - Petrols Anführer (#61): nur in simulierten Runden erprobt. Wie schwer sich die Stufen für Menschen anfühlen, muss Daniela spielen. Idee für später: Claude als Anführer, der in der Bauruhe den Plan und die Sprüche schreibt (braucht Internet, einen Schlüssel auf einem kleinen Server und kostet je Welle etwas).
 - Mikroruckler (#60): gemessen ohne Grafikkarte, ob es sich auf dem iPhone ruhig anfühlt, muss Daniela prüfen. Das Laden selbst ist nicht kürzer geworden: Das Vorbereiten kostet einmalig etwa eine Sekunde Rechenzeit, dafür entfällt das zweite Laden beim Durchtippen der Karten. Die Ladezeit steht mit eingeschalteter FPS-Anzeige im Menü.
 - Realistischere Grafik (#56 bis #58): Ob das iPhone flüssig bleibt, muss Daniela messen (FPS-Anzeige unter Einstellungen › Grafik), am besten am Fluss auf der Insel und nachts in der Stadt. Ruckelt es, helfen die Schalter in dieser Reihenfolge: „Scharfes Bild“, „Spiegelungen“, „Lichter bei Nacht“. Danach folgt der TURN-Server.

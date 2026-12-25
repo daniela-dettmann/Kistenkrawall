@@ -435,7 +435,7 @@ for(const D of (URBAN?[]:DROPS)){
 (function(){
   if(URBAN)return;
   const bush=new THREE.InstancedMesh(NAT.bush(),NAT.bushMat,220);bush.name='kkBush';bush.customDepthMaterial=NAT.bushMat.userData.kkDepth;
-  const peb=new THREE.InstancedMesh(NAT.rock(0.17,1),NAT.rockMat,900);
+  const peb=new THREE.InstancedMesh(NAT.rock(0.17,0),NAT.rockMat,900);
   const d=new THREE.Object3D(),c=new THREE.Color();let nb=0,np=0,tries=0;
   while((nb<220||np<900)&&tries<30000){
     tries++;const x=(srand()*2-1)*51,z=(srand()*2-1)*51,h=hgtRaw(x,z);
@@ -447,7 +447,8 @@ for(const D of (URBAN?[]:DROPS)){
       bush.setMatrixAt(nb,d.matrix);bush.setColorAt(nb,MOUNTAIN?c.setHSL(0.26+srand()*0.05,0.18,0.36+srand()*0.14):VOLCANO?c.setHSL(0.09+srand()*0.05,0.3,0.28+srand()*0.12):c.setHSL(0.19+srand()*0.07,0.30,0.42+srand()*0.16));nb++;
     }else{
       d.position.set(x,h+0.03,z);srand();srand();d.rotation.set(0,srand()*6,0);d.scale.setScalar(0.5+srand()*1.4);d.updateMatrix();
-      peb.setMatrixAt(np>>1,d.matrix);   // half as many as before, but real little stonespeb.setColorAt(np>>1,c.setHSL(0.08,0.05,0.62+srand()*0.3));np++;
+      peb.setMatrixAt(np>>1,d.matrix);   // half as many as before, but real little stones
+      peb.setColorAt(np>>1,c.setHSL(0.08,0.05,0.62+srand()*0.3));np++;
     }
   }
   bush.count=nb;peb.count=np>>1;peb.name='kkPebbles';bush.castShadow=true;bush.receiveShadow=true;peb.receiveShadow=true;scene.add(bush);scene.add(peb);

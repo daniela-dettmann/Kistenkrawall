@@ -25,8 +25,9 @@ const GFX={
 };
 const gfxFine=()=>GFX.mode==='schoen';
 /* Extras that cost the most (settings › Grafik), each with its own switch; they only count on „Hoch“.
-   mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · sharp: full resolution */
-GFX.opt={mirror:true,lamps:true,rays:true,sharp:true};
+   mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · sharp: full resolution · ground: materials of the ground, plants on the banks */
+GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true};
+GFX.grd={value:0};   // 1: the ground wears the materials of ground.js
 for(const k in GFX.opt)try{GFX.opt[k]=localStorage.getItem('kk-g-'+k)!=='0';}catch(e){}
 const gfxOn=k=>gfxFine()&&GFX.opt[k];
 
@@ -81,14 +82,14 @@ scene.traverse(o=>{
   if(!o.isMesh||!o.material||o.material.map!==TX.ground||!o.geometry.attributes.color)return;
   const wet={value:MOUNTAIN?0:1},slope=new THREE.Vector4(...(MOUNTAIN?[0.60,0.62,0.66,1]:VOLCANO?[0.40,0.37,0.36,0.9]:URBAN?[0.62,0.55,0.44,JUNGLE?0.8:0]:[0.66,0.57,0.43,0.75])),lawn=GROUND_KIND==='grass'?1:0;
   gfxChain(o.material,sh=>{
-    sh.uniforms.uWet=wet;sh.uniforms.uRockT={value:TX.rock};sh.uniforms.uSlope={value:slope};
+    sh.uniforms.uWet=wet;sh.uniforms.uGrd=GFX.grd;sh.uniforms.uRockT={value:TX.rock};sh.uniforms.uSlope={value:slope};
     sh.vertexShader='varying vec3 vKkG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKkG=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader='uniform float uWet;uniform sampler2D uRockT;uniform vec4 uSlope;varying vec3 vKkG;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+    sh.fragmentShader='uniform float uWet;uniform float uGrd;uniform sampler2D uRockT;uniform vec4 uSlope;varying vec3 vKkG;\n'+sh.fragmentShader.replace('#include <map_fragment>',
       `#include <map_fragment>
       float kg=texture2D(map,vKkG.xz*0.021).g;float kg2=texture2D(map,vKkG.xz*0.006+0.37).r;
       ${lawn?`// sand and trodden earth: fine grit instead of blades of grass
-      {float kkS=smoothstep(0.012,0.055,vColor.r-vColor.g);float kkR=texture2D(uRockT,vKkG.xz*0.55).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72+0.18*kkR),kkS);}`:''}
-      {float kkN=inverseTransformDirection(normalize(vNormal),viewMatrix).y,kkK=uSlope.w*smoothstep(0.86,0.66,kkN);   // steep ground: bare rock or earth
+      {float kkS=(1.0-uGrd)*smoothstep(0.012,0.055,vColor.r-vColor.g);float kkR=texture2D(uRockT,vKkG.xz*0.55).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72+0.18*kkR),kkS);}`:''}
+      {float kkN=inverseTransformDirection(normalize(vNormal),viewMatrix).y,kkK=uSlope.w*smoothstep(0.86,0.66,kkN)*(1.0-0.65*uGrd);   // steep ground: bare rock or earth
        if(kkK>0.01){vec3 kkR=(texture2D(uRockT,vec2(vKkG.x+vKkG.z,vKkG.y*1.3)*0.23).rgb+texture2D(uRockT,vec2(vKkG.x-vKkG.z,vKkG.y)*0.071).rgb)*0.72;diffuseColor.rgb=mix(diffuseColor.rgb,kkR*uSlope.rgb/max(vColor,vec3(0.2)),kkK);}}
       diffuseColor.rgb*=0.8+0.13*kg+0.07*kg2;   // only ever darkens: bright ground (snow, sand) must not burn out
       diffuseColor.rgb*=1.0-0.3*uWet*smoothstep(-0.95,-1.5,vKkG.y)*step(-1.75,vKkG.y);`);
@@ -404,6 +405,7 @@ function gfxApply(){
   if(renderer.shadowMap.type!==st){renderer.shadowMap.type=st;scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;});renderer.shadowMap.needsUpdate=true;}
   const sb=$('#shadowToggle');if(sb)sb.setAttribute('aria-checked',GFX.soft?'true':'false');
   for(const b of document.querySelectorAll('[data-gopt]')){b.setAttribute('aria-checked',gfxOn(b.dataset.gopt)?'true':'false');b.disabled=!gfxFine();}
+  if(GFX.ground)GFX.ground();
   const ex=$('#gfxExtra');if(ex)ex.classList.toggle('off',!gfxFine());
 }
 function gfxSet(mode,byUser){

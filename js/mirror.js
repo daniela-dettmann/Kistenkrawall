@@ -62,8 +62,9 @@ camera.layers.enable(1);
     q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);clip.multiplyScalar(2/clip.dot(q));
     e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     const keep=renderer.getRenderTarget(),sh=renderer.shadowMap.needsUpdate;renderer.shadowMap.needsUpdate=false;
-    skipUnseen();renderer.setRenderTarget(rt);renderer.clear();
-    try{renderer.render(scene,cam);}finally{for(const o of off)o.visible=true;off.length=0;}
+    skipUnseen();const grd=GFX.grd.value;GFX.grd.value=0;   // in the mirror the plain ground is enough
+    renderer.setRenderTarget(rt);renderer.clear();
+    try{renderer.render(scene,cam);}finally{GFX.grd.value=grd;for(const o of off)o.visible=true;off.length=0;}
     renderer.setRenderTarget(keep);renderer.shadowMap.needsUpdate=sh;
     MIRROR.on.value=1;MIRROR.frames++;
   };

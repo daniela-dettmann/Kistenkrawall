@@ -179,6 +179,27 @@ async function main() {
     return { ok: !!a && diff > w * h * 0.004 && hidden && low && more && calls < 500 && gl.getError() === 0, P, cover, seen: !!a, diff: +(diff / (w * h)).toFixed(4), hidden, low, more, calls };
   }); check(r.ok, name + ': Pfützen spiegeln die Umgebung, bei Regen steigt das Wasser, auf „Niedrig“ ohne Spiegelbild (' + JSON.stringify(r) + ')'); };
 
+  // the ground wears real materials (ground.js): view = [camera, look], spots = [x, z, number of the material that must lie there]
+  const groundChecks = async (page, name, view, spots, plants) => { const r = await page.evaluate(([view, spots, plants]) => {
+    const keep = updateMood, cam = updateCamera; updateMood = () => {};
+    updateCamera = () => { camera.position.set(...view[0]); camera.lookAt(...view[1]); camera.updateMatrixWorld(); }; updateCamera();
+    const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, c = document.querySelector('[data-gopt=ground]');
+    const shot = () => { gfxRender(); const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) n++; return +(n / (w * h)).toFixed(3); };
+    const o = { layers: GROUND.on && GROUND.layers.length === 4 };
+    o.spots = spots.every(([x, z, i]) => GROUND.weightAt(x, z)[i] > 0.6);
+    shot(); const on = shot(), deep = GROUND.U.uGP.value, d0 = deep.clone(); o.mirrorBack = GFX.grd.value === 1; deep.set(0, 0, 0, 0); o.depth = differ(on, shot()); deep.copy(d0);
+    // the switch, live: old ground, no plants; and back again
+    c.click(); o.off = GFX.grd.value === 0 && GROUND.plants.every(p => !p.visible) && localStorage.getItem('kk-g-ground') === '0'; o.change = differ(on, shot());
+    c.click(); o.on = GFX.grd.value === 1 && GROUND.plants.every(p => p.visible) && c.getAttribute('aria-checked') === 'true';
+    const m = GFX.mode; gfxSet('schnell', false); o.low = GFX.grd.value === 0 && GROUND.plants.every(p => !p.visible); gfxSet(m, false);
+    // plants stand at the water, never on a bridge
+    const M = new THREE.Matrix4(), P = new THREE.Vector3(); o.wrong = 0; o.plants = GROUND.plants.length === plants && (!plants || GROUND.counts.Shore > 20);
+    for (const p of GROUND.plants) for (let i = 0; i < p.count; i++) { p.getMatrixAt(i, M); P.setFromMatrixPosition(M);
+      if (onBridge(P.x, P.z) || onJBridge(P.x, P.z) || !(DESERT ? URB.ponds.some(q => Math.hypot(P.x - q.x, P.z - q.z) < q.r + 1) : hgtRaw(P.x, P.z) < -1.05)) o.wrong++; }
+    o.gl = gl.getError(); updateMood = keep; updateCamera = cam;
+    return Object.assign(o, { ok: o.layers && o.spots && o.mirrorBack && o.depth > 0.03 && o.off && o.change > 0.15 && o.on && o.low && o.plants && !o.wrong && !o.gl });
+  }, [view, spots, plants]); check(r.ok, name + ': Boden mit vier Materialien und Tiefe, Pflanzen und Steine nur am Ufer, Schalter wirkt sofort, „Niedrig“ wie früher (' + JSON.stringify(r) + ')'); };
   if (part(1)) {   // Spiel
   console.log('Spiel');
   await page.goto(base);
@@ -469,7 +490,7 @@ async function main() {
   check(await page.evaluate(() => /_x$/.test(music.playing || '') && wantedMusic() === 'angriff_x'), 'Weihnachtsmusik läuft: ' + await page.evaluate(() => music.playing));
   check(await page.evaluate(() => NAMES.includes('Zimtstern') && LINES.kill.includes('Ab in den Kamin!')), 'weihnachtliche Namen und Sprüche');
   await page.waitForTimeout(2000);
-  check(await page.evaluate(() => state === 'play' && renderer.info.render.calls > 50), 'Weihnachtsrunde läuft');
+  check(await page.evaluate(() => state === 'play' && renderer.info.render.calls > 50 && !GROUND.on && !GROUND.plants.length), 'Weihnachtsrunde läuft, der Schnee behält seinen eigenen Boden');
   await page.goto(base + '?normal');
   await page.waitForSelector('#playBtn', { state: 'visible' });
   check(await page.evaluate(() => !XMAS && !document.documentElement.classList.contains('xmas') && units.every(u => !u.bot.costume)) && !(await page.isVisible('.xribbon')), 'mit ?normal die normale Version');
@@ -661,6 +682,7 @@ async function main() {
   check(await page.evaluate(() => { const n = parts.length; const u = units.find(v => v.alive && v.team === 0 && v.kind === 'bot'); const pt = peaceT; peaceT = 0; u.cd = 0; u.carry = null;
     const ok = fire(u, u.h); peaceT = pt; return ok && parts.length > n; }), 'Mündungsfeuer beim Schießen');
   check(await page.evaluate(() => { gfxRender(); return GFX.merged.roots > 200 && GFX.merged.meshes < 160 && renderer.info.render.calls < 700 && obstacles.length > 80; }), 'Bäume, Felsen und Brücken sind zusammengefasst: unter 700 Zeichenvorgänge pro Bild');
+  await groundChecks(page, 'Insel', [[12, 1.2, 16], [10, -0.4, 12]], [[0, 44, 1], [-18, 0, 2]], 4);
   await page.evaluate(() => { pause(true); toMenu(); });
   await clickHidden(page, '#fpsToggle');
   await page.waitForTimeout(1300);
@@ -758,6 +780,7 @@ async function main() {
   if (part(2)) {   // Mond
   console.log('Mond');
   await urbanMapChecks(page, 'mond', 'Mond');
+  await groundChecks(page, 'Mond', [[12, 1.8, 24], [9, 0, 20]], [], 0);
   check(await page.evaluate(() => {
     // no crate in the tube or on a dome: 800 drop spots
     for (let i = 0; i < 800; i++) { const sp = dropSpot(DROPS[i % 2], i % 3 ? 1 : -1, i % 5 === 0);
@@ -841,6 +864,7 @@ async function main() {
   if (part(3)) {   // Dschungel
   console.log('Dschungel');
   await urbanMapChecks(page, 'dschungel', 'Dschungel');
+  await groundChecks(page, 'Dschungel', [[4, 1.8, 14], [0, 0, 9]], [[4, 11, 3], [30, 14, 2]], 4);
   check(await page.evaluate(() => {
     // the river: nobody walks into it, but it stops neither sight nor shots; the bridges and the temple passage are open for tanks too
     const J = URB.jungle, g0 = navGrid(0), g1 = navGrid(1), rz = J.rz(-22);
@@ -891,6 +915,7 @@ async function main() {
   if (part(4)) {   // Wüste
   console.log('Wüste');
   await urbanMapChecks(page, 'wueste', 'Wüste');
+  await groundChecks(page, 'Wüste', [[12, 1.8, 17], [8, 0, 12]], [[19, 45, 3], [0, 40, 1]], 4);
   check(await page.evaluate(() => {
     // the pyramid: four blocks, a cross-shaped passage straight through it, for Blechlinge and tanks alike
     const P = URB.pyr, g0 = navGrid(0), g1 = navGrid(1);
@@ -1171,6 +1196,7 @@ async function main() {
   await page.waitForTimeout(1500);
   check(await page.evaluate(() => state === 'play' && renderer.info.render.calls > 50 && !!window.volcano && crates.length >= 6
     && crates.every(c => onPlatform(c.x, c.z) && Math.hypot(c.x, c.z) > CRATER.r + 0.5)), 'Runde auf dem Vulkan läuft, Kisten liegen auf der Insel neben dem Krater');
+  await groundChecks(page, 'Vulkan', [[9, 1.9, 27], [5, 0, 22]], [[8, 20, 2]], 1);
   check(await page.evaluate(() => {
     const u = spawnUnit(0, 8, 9, 'kaempfer'), v = spawnUnit(0, 8, 30, 'kaempfer');
     volcano.erupt(8, 1);

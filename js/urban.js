@@ -393,7 +393,8 @@ if(URBAN)(function(){
       const y=hgt(d.x,d.z),g=new THREE.Group();g.position.set(d.x,y-0.05,d.z);
       const dome=new THREE.Mesh(new THREE.SphereGeometry(d.r,28,14,0,TAU,0,Math.PI/2),domeM);dome.scale.y=0.82;g.add(dome);
       const ring=new THREE.Mesh(new THREE.CylinderGeometry(d.r+0.15,d.r+0.25,0.6,28),X?icing:ringM);ring.position.y=0.3;g.add(ring);
-      const door=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.9,1.2),ringM);const a=Math.atan2(-d.x,-d.z);   // the door faces the middle of the mapdoor.position.set(Math.sin(a)*d.r,0.95,Math.cos(a)*d.r);door.rotation.y=a;g.add(door);
+      const door=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.9,1.2),ringM);const a=Math.atan2(-d.x,-d.z);   // the door faces the middle of the map
+      door.position.set(Math.sin(a)*d.r,0.95,Math.cos(a)*d.r);door.rotation.y=a;g.add(door);
       if(d.main){const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,3,6),ringM);ant.position.y=d.r*0.82+1.4;g.add(ant);
         const tip=new THREE.Mesh(new THREE.SphereGeometry(0.18,8,6),new THREE.MeshBasicMaterial({color:0xff5040}));tip.position.y=d.r*0.82+2.95;g.add(tip);}
       if(X){for(let i=0;i<10;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(0.28,8,6),new THREE.MeshLambertMaterial({color:[0xd62828,0x3fa0ff,0x3fd46a,0xffd24a][i%4]}));
