@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 25. Dezember 2026 · Live-Version auf `main`: `e368a40` (PR #64: Boden mit echten Materialien und Tiefe, lebendige Ufer)
+Stand: 25. Dezember 2026 · Live-Version auf `main`: `a8f9ffb` (PR #65: Gesten der Blechlinge und kleine Tiere je Karte)
 
 ## Links
 
