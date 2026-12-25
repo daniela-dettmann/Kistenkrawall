@@ -251,28 +251,28 @@ const GROUND={on:false,layers:[],plants:[],weightAt:null,counts:{}};
     return !BRIDGES.some(b=>Math.abs(x-b)<crossW(b)+0.8+m&&Math.abs(z)<11+ZS)&&islandE(x,z)>1.25+m*0.12;
   };
   const dm=new THREE.Object3D(),col=new THREE.Color();
-  function scatter(name,geo,mat,max,find,shadow){
+  function scatter(name,geo,mat,max,find){
     const im=new THREE.InstancedMesh(geo,mat,max);let n=0;
     for(let t=0;t<max*220&&n<max;t++){const p=find();if(!p)continue;
       dm.position.set(p.x,p.y,p.z);dm.rotation.set(p.rx||0,R()*TAU,p.rz||0);if(p.s.x)dm.scale.copy(p.s);else dm.scale.setScalar(p.s);dm.updateMatrix();im.setMatrixAt(n,dm.matrix);im.setColorAt(n,p.c);n++;}
     GROUND.counts[name]=n;if(!n)return null;
-    im.count=n;im.name='kk'+name;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=!!shadow;scene.add(im);GROUND.plants.push(im);return im;
+    im.count=n;im.name='kk'+name;im.frustumCulled=false;im.receiveShadow=true;scene.add(im);GROUND.plants.push(im);return im;
   }
   const geoOf=(p,n,c)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g;};
   // a clump of reeds: bent blades, dark at the water, and two stalks with brown heads
   function reedGeo(){
     const p=[],n=[],c=[],tri=(a,b,d,k)=>{p.push(...a,...b,...d);for(const v of [a,b,d]){n.push(v[0]*0.5,1,v[2]*0.5);const s=k*(0.42+0.62*clamp(v[1]/1.1,0,1));c.push(0.62*s*1.25,0.78*s*1.25,0.34*s*1.25);}};
-    for(let i=0;i<11;i++){const a=R()*TAU,r=R()*0.26,x=Math.cos(a)*r,z=Math.sin(a)*r,b=a+(R()-0.5),H=0.8+R()*0.75,le=0.12+R()*0.42,w=0.022+R()*0.014,sx=-Math.sin(b)*w,sz=Math.cos(b)*w,k=0.8+R()*0.4;
+    for(let i=0;i<10;i++){const a=R()*TAU,r=R()*0.26,x=Math.cos(a)*r,z=Math.sin(a)*r,b=a+(R()-0.5),H=0.8+R()*0.75,le=0.12+R()*0.42,w=0.022+R()*0.014,sx=-Math.sin(b)*w,sz=Math.cos(b)*w,k=0.8+R()*0.4;
       const at=t=>[x+Math.cos(b)*le*t*t,H*(t-0.22*le*t*t),z+Math.sin(b)*le*t*t];let q=at(0),wq=0.8;
-      for(let j=1;j<=4;j++){const e=at(j/4),we=j===4?0:1-j*0.16;tri([q[0]-sx*wq,q[1],q[2]-sz*wq],[q[0]+sx*wq,q[1],q[2]+sz*wq],[e[0]+sx*we,e[1],e[2]+sz*we],k);if(we)tri([q[0]-sx*wq,q[1],q[2]-sz*wq],[e[0]+sx*we,e[1],e[2]+sz*we],[e[0]-sx*we,e[1],e[2]-sz*we],k);q=e;wq=we;}}
-    for(let i=0;i<2;i++){const a=R()*TAU,x=Math.cos(a)*0.1,z=Math.sin(a)*0.1,H=1.2+R()*0.35,tube=(r,y0,y1,k)=>{for(let j=0;j<5;j++){const a0=j/5*TAU,a1=(j+1)/5*TAU,P=(t,y)=>[x+Math.cos(t)*r,y,z+Math.sin(t)*r];
+      for(let j=1;j<=3;j++){const e=at(j/3),we=j===3?0:1-j*0.2;tri([q[0]-sx*wq,q[1],q[2]-sz*wq],[q[0]+sx*wq,q[1],q[2]+sz*wq],[e[0]+sx*we,e[1],e[2]+sz*we],k);if(we)tri([q[0]-sx*wq,q[1],q[2]-sz*wq],[e[0]+sx*we,e[1],e[2]+sz*we],[e[0]-sx*we,e[1],e[2]-sz*we],k);q=e;wq=we;}}
+    for(let i=0;i<2;i++){const a=R()*TAU,x=Math.cos(a)*0.1,z=Math.sin(a)*0.1,H=1.2+R()*0.35,tube=(m,r,y0,y1,k)=>{for(let j=0;j<m;j++){const a0=j/m*TAU,a1=(j+1)/m*TAU,P=(t,y)=>[x+Math.cos(t)*r,y,z+Math.sin(t)*r];
         for(const q of [[P(a0,y0),P(a1,y1),P(a1,y0)],[P(a0,y0),P(a0,y1),P(a1,y1)]])for(const v of q){p.push(...v);n.push(Math.cos(a0),0.6,Math.sin(a0));c.push(...k);}}};
-      tube(0.009,0,H,[0.42,0.50,0.24]);tube(0.034,H-0.34,H-0.08,[0.36,0.20,0.10]);}
+      tube(3,0.009,0,H,[0.42,0.50,0.24]);tube(5,0.034,H-0.34,H-0.08,[0.36,0.20,0.10]);}
     return geoOf(p,n,c);
   }
   // a water lily: round leaf with a notch, slightly raised rim
   function lilyGeo(){
-    const p=[],n=[],c=[],K=14;for(let i=0;i<K;i++){const a=0.22+i/K*(TAU-0.44),b=0.22+(i+1)/K*(TAU-0.44),P=(t,r,y)=>[Math.cos(t)*r,y,Math.sin(t)*r],k=i%2?1:0.9;
+    const p=[],n=[],c=[],K=10;for(let i=0;i<K;i++){const a=0.22+i/K*(TAU-0.44),b=0.22+(i+1)/K*(TAU-0.44),P=(t,r,y)=>[Math.cos(t)*r,y,Math.sin(t)*r],k=i%2?1:0.9;
       const add=(v,s)=>{p.push(...v);n.push(v[0]*0.2,1,v[2]*0.2);c.push(s,s,s);};
       add([0,0,0],k*0.80);add(P(b,0.8,0.004),k);add(P(a,0.8,0.004),k);
       add(P(a,0.8,0.004),k);add(P(b,0.8,0.004),k);add(P(b,1,0.03),k*1.18);add(P(a,0.8,0.004),k);add(P(b,1,0.03),k*1.18);add(P(a,1,0.03),k*1.18);}
@@ -301,10 +301,10 @@ const GROUND={on:false,layers:[],plants:[],weightAt:null,counts:{}};
       return VOLCANO?{x:rr(-60,60),z:rr(-60,60)}:{x:rr(-56,56),z:rr(-10,10)};};
     const shore=-1.65;
     // stones: half in the water, half on land, dark where they are wet
-    scatter('Shore',NAT.rock(0.30,1),NAT.rockMat,DESERT?60:VOLCANO?220:300,()=>{const s=spot(),h=hgtRaw(s.x,s.z);
+    const sto=scatter('Shore',NAT.rock(0.30,1),NAT.rockMat,DESERT?60:VOLCANO?220:300,()=>{const s=spot(),h=hgtRaw(s.x,s.z);
       if(DESERT?s.d<-0.1||s.d>0.9:h<shore-0.45||h>shore+0.55||(VOLCANO&&Math.abs(s.z)<BANK+5))return null;
       if(!VOLCANO&&nz(s.x,s.z,0.24,41)<0.44||!free(s.x,s.z,0.2))return null;
-      const k=Math.pow(R(),2.2)*1.9+0.35,b=DESERT?0.95:VOLCANO?0.6:0.62+R()*0.3;return {x:s.x,y:(DESERT?hgt(s.x,s.z):h)+k*0.06,z:s.z,rx:rr(-0.3,0.3),rz:rr(-0.3,0.3),s:V(k*rr(0.9,1.5),k*rr(0.6,0.9),k),c:col.setRGB(b*1.02,b,b*0.95)};},true);
+      const k=Math.pow(R(),2.2)*1.9+0.35,b=DESERT?0.95:VOLCANO?0.6:0.62+R()*0.3;return {x:s.x,y:(DESERT?hgt(s.x,s.z):h)+k*0.06,z:s.z,rx:rr(-0.3,0.3),rz:rr(-0.3,0.3),s:V(k*rr(0.9,1.5),k*rr(0.6,0.9),k),c:col.setRGB(b*1.02,b,b*0.95)};});if(sto&&typeof MIRROR!=='undefined')MIRROR.hide(sto);
     if(!VOLCANO){
       scatter('Reed',reedGeo(),reedM,DESERT?46:JUNGLE?230:300,()=>{const s=spot(),h=hgtRaw(s.x,s.z);
         if(DESERT?s.d<-0.55||s.d>0.35:h<shore-0.45||h>shore+0.10)return null;

@@ -435,7 +435,7 @@ for(const D of (URBAN?[]:DROPS)){
 (function(){
   if(URBAN)return;
   const bush=new THREE.InstancedMesh(NAT.bush(),NAT.bushMat,220);bush.name='kkBush';bush.customDepthMaterial=NAT.bushMat.userData.kkDepth;
-  const peb=new THREE.InstancedMesh(NAT.rock(0.17,1),NAT.rockMat,900);
+  const peb=new THREE.InstancedMesh(NAT.rock(0.17,0),NAT.rockMat,900);
   const d=new THREE.Object3D(),c=new THREE.Color();let nb=0,np=0,tries=0;
   while((nb<220||np<900)&&tries<30000){
     tries++;const x=(srand()*2-1)*51,z=(srand()*2-1)*51,h=hgtRaw(x,z);
