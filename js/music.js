@@ -401,6 +401,8 @@ const MUSIC=(function(){
         if(timer){clearInterval(timer);timer=null;}if(listener)listener(null);
       },
       get playing(){return cur?cur.name:null;},
+      /** Beats until the next bar line, for things that move in time (js/gesture.js); null while nothing plays. */
+      get beat(){return cur?(cur.next-ctx.currentTime)*cur.tr.bpm/60:null;},
       set volume(v){master.gain.setTargetAtTime(v,ctx.currentTime,0.05);},
       get volume(){return master.gain.value;},
       onBar(fn){listener=fn;},

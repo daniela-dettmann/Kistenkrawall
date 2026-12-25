@@ -36,6 +36,8 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/hull.js` | Werkstoffe und Baukasten für Figuren, Fahrzeuge und Kisten |
 | `js/models.js` | Modelle: Blechlinge, Waffen, Fahrzeuge, Turm, Kisten |
 | `js/ground.js` | Boden mit vier Materialien je Karte, Tiefe, nasses Ufer, Steine, Schilf, Seerosen |
+| `js/gesture.js` | Gesten der Blechlinge: umschauen, winken, wippen, schütteln, jubeln |
+| `js/animals.js` | Kleine Tiere je Karte und Glühwürmchen |
 | `js/moon.js` | Mond: Himmel, Erde, Sternschnuppen, Meteoritenschauer |
 | `js/urban.js` | Karten Flughafen, Stadt, Wüste, Mond und Dschungel: Wegfindung, Gebäude, Flugzeuge, Pyramide, Oasen, Sphinx, Deko, Durchsicht |
 | `js/jungle.js` | Dschungel: Tempel, Stege, Hängebrücken, Ruinen, Regenwald, Papageien, Schmetterlinge |
@@ -136,6 +138,10 @@ Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin li
 ## Boden und Ufer
 
 `js/ground.js` malt beim Laden vier Materialien je Karte (`PAINT`, Auswahl und Maße in `SETS`) in zwei Texturstapel (Farbe und Höhe, Relief) und eine Karte, wo welches Material liegt (`where(x, z)`, abfragbar mit `GROUND.weightAt(x, z)`). Der Bodenshader mischt nach Höhe und sucht nahe der Kamera entlang der Blickrichtung das Relief ab (Tiefe je Material in `DEPTH`); echte Tessellation kennt WebGL nicht. `GFX.grd` schaltet zwischen altem (0) und neuem Boden (1), im Spiegelbild gilt immer der alte. Eigene Zufallszahlen, damit Bäume und Felsen auf beiden Mehrspieler-Geräten gleich stehen.
+
+## Gesten und Tiere
+
+`js/gesture.js` stellt nach der Bewegung jedes Blechlings (`gesture(u, dt)`, aufgerufen in `game.js`) Kopf, Arme und Haltung. Der Kopf dreht sich im Shader: `uLook` (Drehung, Neigung, Kippen) in `js/hull.js` bewegt alles oberhalb des Halses, auch Hüte. `GEST.cheer(team)` lässt jubeln, der Takt kommt aus `music.beat`. `js/animals.js` baut je Tierart eine kleine Form (`BODY`), dazu `RULE` (wo sie leben), `FEAR` (ab welcher Nähe sie flüchten) und `DO` (wie sie sich verhalten). Beides rechnet jedes Gerät für sich, das Spiel selbst ändert sich dadurch nicht.
 
 ## Wasser
 

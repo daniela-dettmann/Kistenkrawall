@@ -222,6 +222,7 @@ function update(dt){
       u.bot.gun.visible=!u.carry;
       // the moon: Blechlinge bound along in long, floating hops
       g.position.set(u.x,gy+(MOON?Math.abs(Math.sin(u.walk*0.5))*0.55*(u.moving?1:0):Math.abs(Math.sin(u.walk))*0.05),u.z);g.rotation.y=u.h;
+      if(window.gesture)gesture(u,dt);
     }
     u.bot.blob.position.set(u.x,gy+0.04,u.z);u.bot.blob.visible=u.alive;
     if(u.bot.key&&u.alive)u.bot.key.rotation.z+=dt*(u.moving?5:0.8);

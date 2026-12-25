@@ -130,11 +130,16 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
    outgoingLight+=kc*kkFuzz*pow(1.0-nv,2.0)*(ambientLightColor+0.25);}
   #endif`;
   const timeV=()=>typeof timeU!=='undefined'?timeU:{value:0};
+  // The head of a Blechling (everything above the neck, hat included, but not the exhausts behind it) turns in the vertex
+  // shader: uLook = yaw, pitch, tilt, set by gesture.js. The model stays one mesh, one draw call.
+  const HEAD=`float kkHeadW(vec3 p){return dot(uLook,uLook)<1e-6||(p.z<-0.36&&p.y<1.6)?0.0:smoothstep(1.25,1.31,p.y);}
+    mat3 kkTurn(vec3 a){vec3 s=sin(a),c=cos(a);return mat3(c.x,0.0,-s.x, 0.0,1.0,0.0, s.x,0.0,c.x)*mat3(1.0,0.0,0.0, 0.0,c.y,s.y, 0.0,-s.y,c.y)*mat3(c.z,s.z,0.0, -s.z,c.z,0.0, 0.0,0.0,1.0);}\n`;
   function compile(sh){
     const u=this.userData.kkU;
-    Object.assign(sh.uniforms,{uWear:{value:tex},uDmg:u.dmg,uId:u.id,uSym:u.sym,uGlow:u.glow,uTime:timeV(),uWet:HULL.wet,uNight:HULL.night,uQ:HULL.q,uDust:HULL.dust,uDustK:HULL.dustK,uRoll:u.roll});
-    sh.vertexShader='attribute vec4 aFace;attribute vec3 aSurf;attribute vec3 aTint;uniform float uRoll;varying vec4 vFace;varying vec3 vSurf;varying vec3 vTint;\n'+
-      sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=aFace;vSurf=aSurf;vTint=aTint;if(aSurf.x>7.5&&aSurf.x<8.5)vFace.y+=uRoll;');
+    Object.assign(sh.uniforms,{uWear:{value:tex},uDmg:u.dmg,uId:u.id,uSym:u.sym,uGlow:u.glow,uTime:timeV(),uWet:HULL.wet,uNight:HULL.night,uQ:HULL.q,uDust:HULL.dust,uDustK:HULL.dustK,uRoll:u.roll,uLook:u.look});
+    sh.vertexShader='attribute vec4 aFace;attribute vec3 aSurf;attribute vec3 aTint;uniform float uRoll;uniform vec3 uLook;varying vec4 vFace;varying vec3 vSurf;varying vec3 vTint;\n'+HEAD+
+      sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=aFace;vSurf=aSurf;vTint=aTint;if(aSurf.x>7.5&&aSurf.x<8.5)vFace.y+=uRoll;\nif(kkHw>0.0)transformed=kkHead*(transformed-vec3(0.0,1.27,0.0))+vec3(0.0,1.27,0.0);')
+      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nfloat kkHw=kkHeadW(position);mat3 kkHead=mat3(1.0);if(kkHw>0.0){kkHead=kkTurn(uLook*kkHw);objectNormal=kkHead*objectNormal;}');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>'+PARS)
       .replace('#include <map_fragment>',BODY)
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(kkH!=0.0||true)normal=kkBump(-vViewPosition,normal,kkH);')
@@ -146,7 +151,7 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
   /* A material for a whole model. Every unit gets its own (its damage, its flash, its tracks); the program is shared. */
   HULL.mat=function(color,o){
     o=o||{};const m=new THREE.MeshPhongMaterial({color,emissive:0x000000,reflectivity:1,combine:THREE.MixOperation});
-    m.userData={kkHull:true,kkEnv:true,kkTags:['coat'],kkU:{dmg:{value:0},id:{value:Math.random()},sym:{value:o.sym||0},glow:{value:o.glow||0},roll:{value:0}}};
+    m.userData={kkHull:true,kkEnv:true,kkTags:['coat'],kkU:{dmg:{value:0},id:{value:Math.random()},sym:{value:o.sym||0},glow:{value:o.glow||0},roll:{value:0},look:{value:new THREE.Vector3()}}};
     m.onBeforeCompile=compile;m.customProgramCacheKey=key;m.envMap=HULL.env.value;m.reflectivity=HULL.refl||1;
     if(o.keep)HULL.all.add(m);return m;
   };

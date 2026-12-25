@@ -79,6 +79,7 @@ Stand: 25. Dezember 2026 · Live-Version auf `main`: `e368a40` (PR #64: Boden mi
 | #62 | „Tippe zum Starten“ und Musik im Hintergrund (Danielas Test vom 23. Dezember: Ton erst nach einer Berührung, nach dem Kartenwechsel wieder stumm, beim Wegwischen still). iPhones erlauben Web-Apps Ton erst nach einem echten Tipp, und zwar nach jedem Laden der Seite neu. Deshalb endet das Ladebild mit „Tippe zum Starten“, auch vor einer Runde auf einer anderen Karte; danach spielt die Musik sofort. Fehler bei der Hintergrundmusik behoben: Das Spiel fragte die Freigabe mit einer stummen Datei ab, die immer erlaubt ist, und hielt sich deshalb schon nach einer Wischbewegung für freigegeben. Unter dem Schalter steht jetzt, ob die Musik zuletzt im Hintergrund weiterlief, und wenn nicht, warum. | gemergt |
 | #63 | Anzeige (Danielas Bildschirmfoto vom 24. Dezember): Die Schilder in der Mitte (Bauruhe, Waffe, Kiste, Update) lagen auf den Leisten von Orange und Petrol; jetzt stehen sie darunter, auf allen Bildschirmgrößen im Querformat. Dschungel: Die Seile am Geländer der Hängebrücken standen quer, jetzt laufen sie an der Brücke entlang. | gemergt |
 | #64 | Grafik Paket A „Boden und Ufer“ (Danielas Wunsch vom 25. Dezember: mehr Leben, schönere Texturen): Statt einer einzigen Bodentextur hat jede Naturkarte vier eigene Materialien (Wiese, Erde, Sand, Kies, Laub, Moos, Steinplatten, Rippelsand, Asche, Basalt, Schlacke, Mondstaub, Fels), die ineinandergreifen. Nahe der Kamera haben sie echte Tiefe, als Ersatz für Tessellation, die es im Browser nicht gibt. Am Wasser ein nasser, dunkler Rand, Steine, Schilf und Seerosen; die Oasen der Wüste haben klares Wasser. Neuer Schalter „Boden und Ufer“. Nebenbei behoben: Die kleinen Steine auf den Wiesen fehlten seit einem Tippfehler (eine Anweisung stand im Kommentar), und die Türen der Mondkuppeln standen aus demselben Grund in der Mitte der Kuppel | gemergt |
+| #65 | Grafik Paket B „Gesten und Tiere“ (Danielas Auftrag vom 25. Dezember): Blechlinge schauen sich um, winken, reden mit der Hand, wippen in der Bauruhe im Takt der Musik, schütteln sich bei Regen und Schnee und jubeln nach einer überstandenen Welle und am Ende der Runde. Auf jeder Karte außer dem Mond leben kleine Tiere, die flüchten, wenn jemand kommt oder es knallt: Krebse, Frösche, Fische, Eidechsen, Feuersalamander, Schneehasen, Tauben, dazu nachts Glühwürmchen | gemergt |
 
 ## Was umgesetzt ist
 
@@ -221,6 +222,14 @@ Stand: 25. Dezember 2026 · Live-Version auf `main`: `e368a40` (PR #64: Boden mi
 - Ufer: Der Boden ist an der Wasserlinie nass und dunkel, die Linie folgt den Wellen. Dazu Steine, Schilf im Wind und Seerosen, die mit dem Wasser schwanken. Nur zum Anschauen, niemand stößt daran; an Brücken und Wegen bleibt alles frei. Oasen in der Wüste mit klarem Wasser und Himmelsspiegelung.
 - Verschneite Karten (Gebirge, Insel in der Weihnachtsedition), Stadt, Flughafen und Weihnachtsmarkt behalten ihren eigenen Boden.
 - Einstellungen › Grafik › „Boden und Ufer“, sofort wirksam. Auf „Niedrig“ der frühere Boden ohne Pflanzen am Ufer.
+
+### Gesten und kleine Tiere (#65, `js/gesture.js`, `js/animals.js`)
+
+- Gesten: Wer steht, schaut sich um (zu Freunden, zu fallenden Kisten am Himmel, in die Gegend). Kommt man vorbei, winken die eigenen Leute, in der Bauruhe auch im Gehen. Beim Reden hebt sich die Hand. In der Bauruhe wippen manche im Takt der laufenden Musik. Bei Regen und Schnee schütteln sie sich, Tropfen oder Flocken fliegen. Nach einer überstandenen Welle werfen beide Seiten die Arme hoch, am Ende der Runde jubeln die Sieger.
+- Wer eine Kiste trägt oder schießt, lässt es bleiben; Zielen, Tempo und Treffer ändern sich nicht. Der Kopf dreht sich samt Hut im Shader, der Blechling bleibt ein Zeichenvorgang.
+- Tiere: Insel Krebse, Frösche, Fische · Dschungel Frösche, Eidechsen, Fische · Wüste Eidechsen, Frösche an den Oasen · Vulkan Feuersalamander, Krebse · Gebirge Schneehasen · verschneite Insel Schneehasen, Fische · Stadt, Flughafen, Weihnachtsmarkt Tauben in Schwärmen · Mond keine. In klaren Nächten Glühwürmchen auf der grünen Insel und im Dschungel.
+- Kommt jemand näher oder knallt es, bringen sie sich in Sicherheit: Krebse graben sich ein, Frösche springen ins Wasser, Tauben fliegen als Schwarm davon. Später kommen sie wieder. Fische springen ab und zu.
+- Nur zum Anschauen: Niemand stößt daran, Schüsse treffen sie nicht, im Mehrspieler sieht jedes Gerät seine eigenen. Je Tierart ein Zeichenvorgang, gezeichnet wird nur, was nah und vor der Kamera ist. Tiere nur auf „Hoch“, Gesten immer.
 
 ### Wasser (Auftrag Grafik-Upgrade, Schritt 1)
 - Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`); die Spiegelung kommt seit #56 aus `js/mirror.js`.
@@ -392,6 +401,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Musiktest (#49, #50): kurzes Stück als Tondatei gerechnet (Kopf, 22 kHz, hörbar), spielt in Schleife, Titel und Zustand in der Media Session; Wechsel ohne Tippen auf ein vorbereitetes Stück mit neuem Titel und Eintrag im Ablauf; Übergabe (#51): vorne Spielmusik laut und Tondatei stumm, im Hintergrund umgekehrt; Link unter Einstellungen › Ton
 - Musik im Hintergrund im Spiel (#52): Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke; Schalter aus hält sie an und wird gemerkt; ab Werk aus, ohne Einschalten wird nichts gerechnet (#53); fertige Stücke bleiben nach dem Neuladen erhalten, Anzeige „Bereit“, Service Worker behält sie bei Updates (#54); startet wie auf dem iPhone erst beim Loslassen des Fingers, ein abgelehnter Versuch blockiert den nächsten nicht (#55)
 - Boden und Ufer (#64) auf Insel, Dschungel, Wüste, Vulkan und Mond: vier Materialien, an bekannten Stellen das richtige, Tiefe verändert das Bild, Schalter wirkt sofort in beide Richtungen, „Niedrig“ wie früher, Schilf, Seerosen und Steine nur am Wasser und nie auf einer Brücke; verschneite Karten behalten ihren Boden
+- Gesten und Tiere (#65): Umschauen, Winken, Schütteln und Jubeln bewegen Kopf und Arme, Tragen beendet das Jubeln, der Takt der Musik ist ablesbar; auf allen neun Karten die richtigen Tierarten, nie in Häusern, sie flüchten, auf „Niedrig“ keine; Glühwürmchen nur nachts
 - Tippe zum Starten (#62), mit nachgebildeten Ton-Regeln des iPhones: eine Berührung ohne echten Tipp gibt nichts frei, ein Tipp öffnet das Menü mit Musik, auf einer anderen Karte beginnt die Runde nach dem Tipp gleich mit Musik, die Einstellungen sagen, ob die Musik im Hintergrund weiterlief
 
 Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikkarte, drei Browserseiten gleichzeitig). Er läuft deshalb nur lokal vor dem Push; mit `KK_MP_TEST=1` lässt er sich auch auf GitHub erzwingen.
@@ -417,6 +427,8 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/hull.js` | Werkstoffe für Figuren, Fahrzeuge und Kisten (Lack, Metall, Gummi, Glas, Schäden) und der Baukasten für ihre Formen |
 | `js/models.js` | Modelle: Blechlinge, Waffen, Fahrzeuge, Turm, Kisten, Fallschirm |
 | `js/ground.js` | Boden mit vier Materialien je Karte, Tiefe, nasses Ufer, Steine, Schilf, Seerosen, Oasenwasser |
+| `js/gesture.js` | Gesten der Blechlinge: umschauen, winken, wippen, schütteln, jubeln |
+| `js/animals.js` | Kleine Tiere je Karte und Glühwürmchen |
 | `js/moon.js` | Mond: schwarzer Himmel, Erde, Sternschnuppen, Meteoritenschauer, Schlitten vor der Erde (Weihnachtsedition) |
 | `js/weather.js` | Wetter: Plan bei „Zufall“, Regenstreifen, Tropfenringe, nasser Glanz, Pfützen, Blitzeinschläge, Schneesturm, Sandsturm (Vorwarnung, Schleier, Heulen, verwehte Kisten), Wind an den Fallschirmkisten |
 | `js/menu.js` | Menü: Hauptmenü, Spielstart, Einstellungen mit vier Bereichen, Pause, Mehrspieler-Pause als Ebene, Schalter für Tipps, Spuren, Kamera umkehren, Vibration |
@@ -445,6 +457,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
+- Gesten und Tiere (#65): Die Tiere werfen keine Schatten. Fische sieht man nur dicht unter der Oberfläche. In der Weihnachtsedition leben auf der Insel Schneehasen statt Krebse und Frösche; Glühwürmchen gibt es dort nicht.
 - Boden und Ufer (#64): ohne Grafikkarte kostet der neue Boden je nach Blick 35 bis 100 Prozent mehr Bildzeit, die Tiefe allein nur 3 bis 15 Prozent. Ob das iPhone flüssig bleibt, muss Daniela prüfen; sonst den Schalter „Boden und Ufer“ ausschalten. In der Weihnachtsedition liegt auf der Insel Schnee, dort ist der neue Boden erst nach dem Umschalten auf „normal“ zu sehen.
 - Petrols Anführer (#61): nur in simulierten Runden erprobt. Wie schwer sich die Stufen für Menschen anfühlen, muss Daniela spielen. Idee für später: Claude als Anführer, der in der Bauruhe den Plan und die Sprüche schreibt (braucht Internet, einen Schlüssel auf einem kleinen Server und kostet je Welle etwas).
 - Mikroruckler (#60): gemessen ohne Grafikkarte, ob es sich auf dem iPhone ruhig anfühlt, muss Daniela prüfen. Das Laden selbst ist nicht kürzer geworden: Das Vorbereiten kostet einmalig etwa eine Sekunde Rechenzeit, dafür entfällt das zweite Laden beim Durchtippen der Karten. Die Ladezeit steht mit eingeschalteter FPS-Anzeige im Menü.

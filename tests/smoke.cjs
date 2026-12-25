@@ -179,6 +179,36 @@ async function main() {
     return { ok: !!a && diff > w * h * 0.004 && hidden && low && more && calls < 500 && gl.getError() === 0, P, cover, seen: !!a, diff: +(diff / (w * h)).toFixed(4), hidden, low, more, calls };
   }); check(r.ok, name + ': Pfützen spiegeln die Umgebung, bei Regen steigt das Wasser, auf „Niedrig“ ohne Spiegelbild (' + JSON.stringify(r) + ')'); };
 
+  // small animals (animals.js): the right kinds, in places that are free, they flee, one draw call each, nothing on „Niedrig“
+  const animalChecks = async (page, name, kinds) => {
+    const res = await page.evaluate(() => {
+      const keep = units.map(u => [u.x, u.z]), o = { kinds: Object.keys(ANIMALS.kinds).sort().join(','), meshes: 0, bad: [], fled: {} };
+      scene.traverse(q => { if (q.name === 'kkTier') o.meshes++; });
+      const away = () => { for (const u of units) { u.x = 0; u.z = LIM + 60; } };
+      const run = n => { for (let i = 0; i < n; i++) ANIMALS.step(0.03); };
+      away(); run(500);   // 15 s on their own
+      for (const a of ANIMALS.list) {
+        if (![a.x, a.y, a.z, a.h].every(Number.isFinite)) o.bad.push(a.k + ' NaN');
+        else if (a.st !== 'flug' && a.st !== 'weg' && !(JUNGLE && a.k !== 'eidechse') && !urbanFree(a.x, a.z, 0)) o.bad.push(a.k + ' im Haus');
+        else if (Math.abs(a.x) > LIM + 5 || Math.abs(a.z) > LIM + 5) o.bad.push(a.k + ' draußen');
+      }
+      for (const k in ANIMALS.kinds) {   // someone steps up to one of them
+        o.fled[k] = false;
+        for (const a of ANIMALS.kinds[k].items.filter(a => a.st === 'ruhe' || a.st === 'lauf').slice(0, 4)) {
+          const x = a.x, z = a.z; units[0].x = x + 1.4; units[0].z = z + 0.3; run(45);
+          if (a.st === 'weg' || Math.hypot(a.x - x, a.z - z) > 0.8) o.fled[k] = true;
+          away(); run(5);
+          if (o.fled[k]) break;
+        }
+      }
+      units.forEach((u, i) => { [u.x, u.z] = keep[i]; });
+      const m = GFX.mode; GFX.mode = 'schnell'; updateMood(0.02); o.low = ANIMALS.meshes.every(q => !q.visible); GFX.mode = m; updateMood(0.02); o.high = ANIMALS.meshes.every(q => q.visible);
+      return o;
+    });
+    const want = kinds.slice().sort();
+    check(res.kinds === want.join(',') && res.meshes === want.length && !res.bad.length && Object.values(res.fled).every(Boolean) && (!want.length || (res.low && res.high)),
+      name + ': kleine Tiere (' + (want.join(', ') || 'keine') + ') laufen frei herum und flüchten, wenn jemand kommt' + (res.bad.length || !Object.values(res.fled).every(Boolean) ? ' ' + JSON.stringify(res) : ''));
+  };
   // the ground wears real materials (ground.js): view = [camera, look], spots = [x, z, number of the material that must lie there]
   const groundChecks = async (page, name, view, spots, plants) => { const r = await page.evaluate(([view, spots, plants]) => {
     const keep = updateMood, cam = updateCamera; updateMood = () => {};
@@ -535,6 +565,7 @@ async function main() {
   await startRound(page);
   await page.waitForTimeout(1500);
   check(await page.evaluate(() => state === 'play' && renderer.info.render.calls > 50 && !!window.mountainDrift), 'Runde auf dem Gebirge läuft, mit Schneetreiben');
+  await animalChecks(page, 'Gebirge', ['hase']);
   { const s0 = await page.evaluate(() => SNOW.stamps); await page.waitForTimeout(2500);
     check(await page.evaluate(s0 => SNOW.stamps > s0, s0), 'Schnee: Blechlinge hinterlassen im laufenden Spiel Fußspuren (ohne Nachhilfe im Test)'); }
   check(await page.evaluate(() => {
@@ -683,6 +714,32 @@ async function main() {
     const ok = fire(u, u.h); peaceT = pt; return ok && parts.length > n; }), 'Mündungsfeuer beim Schießen');
   check(await page.evaluate(() => { gfxRender(); return GFX.merged.roots > 200 && GFX.merged.meshes < 160 && renderer.info.render.calls < 700 && obstacles.length > 80; }), 'Bäume, Felsen und Brücken sind zusammengefasst: unter 700 Zeichenvorgänge pro Bild');
   await groundChecks(page, 'Insel', [[12, 1.2, 16], [10, -0.4, 12]], [[0, 44, 1], [-18, 0, 2]], 4);
+  await animalChecks(page, 'Insel', ['krebs', 'frosch', 'fisch']);
+  check(await page.evaluate(() => {   // gestures: look round, wave, move in time, shake off the rain, cheer; the head turns in the shader
+    const hold = [peaceT, DN.wx.s, DN.wx.kind], keep = units.map(u => [u.x, u.z, u.h]);
+    const u = units.find(v => v !== player && v.alive && v.team === 0 && v.kind === 'bot'), c = u.carry; u.carry = null; peaceT = 60; u.gs = null;
+    camera.position.set(u.x, 4, u.z + 6); const look = u.bot.paint.userData.kkU.look.value, o = {};
+    const run = (t, fn) => { for (let i = 0; i < t / 0.03; i++) { gameT += 0.03; u.moving = false; u.lastFire = -9; u.bot.g.position.y = 0; u.bot.g.rotation.set(0, u.h, 0); u.bot.arms[0].rotation.x = 0; if (fn) fn(); gesture(u, 0.03); } };
+    try {
+      for (const v of units) if (v !== u) { v.x = u.x + 40; v.z = u.z; }
+      let yaw = 0; run(12, () => { yaw = Math.max(yaw, Math.abs(look.x)); }); o.look = yaw > 0.2;
+      player.x = u.x + Math.sin(u.h) * 3; player.z = u.z + Math.cos(u.h) * 3; u.gs.waveCd = 0; run(0.8); o.wave = u.bot.arms[0].rotation.x < -2;
+      player.x = u.x + 40; run(3); o.back = u.bot.arms[0].rotation.x > -0.2;
+      DN.wx.s = 1; DN.wx.kind = 'regen'; u.gs.shakeCd = 0; const n = GEST.n.shake; run(0.2); o.shake = GEST.n.shake === n + 1; DN.wx.s = 0;
+      GEST.cheer(0); let up = 0, hop = 0; run(1.6, () => { up = Math.max(up, u.gs.up); hop = Math.max(hop, u.bot.g.position.y, u.gs.hop); }); o.cheer = up > 0.9 && hop > 0.1 && u.bot.arms[1].rotation.x < -2;
+      u.carry = {}; run(0.1); u.carry = null; u.lastFire = gameT; run(0); o.stop = !(u.gs.cheerT > 0);   // whoever carries stops cheering
+      const p = renderer.properties.get(u.bot.paint); o.shader = !p.currentProgram || /uLook/.test(renderer.getContext().getShaderSource(p.currentProgram.vertexShader));
+    } finally { u.carry = c; [peaceT, DN.wx.s, DN.wx.kind] = hold; units.forEach((v, i) => { [v.x, v.z, v.h] = keep[i]; }); }
+    window.__gest = o; return Object.values(o).every(Boolean);
+  }), 'Gesten: Blechlinge schauen sich um, winken, schütteln sich im Regen und jubeln; beim Tragen lassen sie es ' + JSON.stringify(await page.evaluate(() => window.__gest)));
+  check(await page.waitForFunction(() => {   // the beat for bobbing, read from the music clock
+    if (!music || !music.playing) return false;
+    const b = music.beat; return b !== null && Number.isFinite(b) && b < 64;
+  }, null, { timeout: 15000 }).then(() => true, () => false), 'Gesten: Takt der Musik ist ablesbar');
+  check(await page.evaluate(() => {   // fireflies only on a clear night
+    const f = DN.fixed, s = DN.wx.s; DN.wx.s = 0; DN.fixed = 0; for (let i = 0; i < 60; i++) updateMood(0.1); const night = ANIMALS.glow.m.visible;
+    DN.fixed = 0.5; for (let i = 0; i < 60; i++) updateMood(0.1); const day = ANIMALS.glow.m.visible; DN.fixed = f; DN.wx.s = s; return night && !day;
+  }), 'Glühwürmchen leuchten nur nachts');
   await page.evaluate(() => { pause(true); toMenu(); });
   await clickHidden(page, '#fpsToggle');
   await page.waitForTimeout(1300);
@@ -781,6 +838,7 @@ async function main() {
   console.log('Mond');
   await urbanMapChecks(page, 'mond', 'Mond');
   await groundChecks(page, 'Mond', [[12, 1.8, 24], [9, 0, 20]], [], 0);
+  await animalChecks(page, 'Mond', []);
   check(await page.evaluate(() => {
     // no crate in the tube or on a dome: 800 drop spots
     for (let i = 0; i < 800; i++) { const sp = dropSpot(DROPS[i % 2], i % 3 ? 1 : -1, i % 5 === 0);
@@ -836,6 +894,7 @@ async function main() {
   for (const [m, name] of [['stadt', 'Stadt'], ['flughafen', 'Flughafen']]) {
     await urbanMapChecks(page, m, name);
     await streetChecks(page, name);
+    await animalChecks(page, name, ['taube']);
     check(await page.evaluate(m => {   // the buildings (facade.js): one mesh each, windows that are panes of their own, still see-through when in the way
       const own = FAC.mats.filter(x => x.userData.kkFade !== undefined), kinds = new Set(); let tris = 0;
       scene.traverse(o => { if (o.isMesh && o.geometry.attributes.aFac) { const f = o.geometry.attributes.aFac; tris += o.geometry.index.count / 3; for (let i = 0; i < f.count; i += 4) kinds.add(f.getX(i)); } });
@@ -865,6 +924,7 @@ async function main() {
   console.log('Dschungel');
   await urbanMapChecks(page, 'dschungel', 'Dschungel');
   await groundChecks(page, 'Dschungel', [[4, 1.8, 14], [0, 0, 9]], [[4, 11, 3], [30, 14, 2]], 4);
+  await animalChecks(page, 'Dschungel', ['frosch', 'eidechse', 'fisch']);
   check(await page.evaluate(() => {
     // the river: nobody walks into it, but it stops neither sight nor shots; the bridges and the temple passage are open for tanks too
     const J = URB.jungle, g0 = navGrid(0), g1 = navGrid(1), rz = J.rz(-22);
@@ -916,6 +976,7 @@ async function main() {
   console.log('Wüste');
   await urbanMapChecks(page, 'wueste', 'Wüste');
   await groundChecks(page, 'Wüste', [[12, 1.8, 17], [8, 0, 12]], [[19, 45, 3], [0, 40, 1]], 4);
+  await animalChecks(page, 'Wüste', ['frosch', 'eidechse']);
   check(await page.evaluate(() => {
     // the pyramid: four blocks, a cross-shaped passage straight through it, for Blechlinge and tanks alike
     const P = URB.pyr, g0 = navGrid(0), g1 = navGrid(1);
@@ -987,6 +1048,7 @@ async function main() {
   if (part(4)) {   // Weihnachtsmarkt
   console.log('Weihnachtsmarkt');
   await urbanMapChecks(page, 'weihnachtsmarkt', 'Weihnachtsmarkt', '?weihnachten');
+  await animalChecks(page, 'Weihnachtsmarkt', ['taube']);
   await streetChecks(page, 'Weihnachtsmarkt');
   check(await page.evaluate(() => {
     // stalls are cover; crates land round the tree, never on it or on a stall roof; the Ferris wheel and carousel turn
@@ -1197,6 +1259,7 @@ async function main() {
   check(await page.evaluate(() => state === 'play' && renderer.info.render.calls > 50 && !!window.volcano && crates.length >= 6
     && crates.every(c => onPlatform(c.x, c.z) && Math.hypot(c.x, c.z) > CRATER.r + 0.5)), 'Runde auf dem Vulkan läuft, Kisten liegen auf der Insel neben dem Krater');
   await groundChecks(page, 'Vulkan', [[9, 1.9, 27], [5, 0, 22]], [[8, 20, 2]], 1);
+  await animalChecks(page, 'Vulkan', ['krebs', 'eidechse']);
   check(await page.evaluate(() => {
     const u = spawnUnit(0, 8, 9, 'kaempfer'), v = spawnUnit(0, 8, 30, 'kaempfer');
     volcano.erupt(8, 1);
