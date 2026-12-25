@@ -25,10 +25,13 @@ const GFX={
 };
 const gfxFine=()=>GFX.mode==='schoen';
 /* Extras that cost the most (settings › Grafik), each with its own switch; they only count on „Hoch“.
-   mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · sharp: full resolution · ground: materials of the ground, plants on the banks */
-GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true};
+   mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · sharp: full resolution · ground: materials of the ground, plants on the banks
+   Three that save work (Danielas Wunsch, 25 Dec 2026): lean: small things are missing in the mirror image · plain: the distance is drawn
+   more simply · dyn: a little less resolution while it gets tight */
+GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,plain:true,dyn:false};
+GFX.far={value:0};   // 1: simpler ground in the distance (ground.js)
 GFX.grd={value:0};   // 1: the ground wears the materials of ground.js
-for(const k in GFX.opt)try{GFX.opt[k]=localStorage.getItem('kk-g-'+k)!=='0';}catch(e){}
+for(const k in GFX.opt)try{const v=localStorage.getItem('kk-g-'+k);if(v!==null)GFX.opt[k]=v!=='0';}catch(e){}
 const gfxOn=k=>gfxFine()&&GFX.opt[k];
 
 /* ---------- Depth in the distance (Auftrag „Grafik und Atmosphäre“, Schritt 3): aerial perspective ----------
@@ -381,21 +384,59 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
     worst=Math.max(worst,now-prev);prev=now;n++;
     if(now-t0<500)return;
     const fps=n*1000/(now-t0);GFX.fps=fps;
-    if(on)el.textContent=Math.round(fps)+' FPS · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
+    if(on)el.textContent=Math.round(fps)+' FPS · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(GFX.dyn.i?' · Schärfe '+Math.round(GFX.dyn.steps[GFX.dyn.i]*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
     n=0;t0=now;worst=0;
   })(t0);
 })();
 
+/* ---------- Automatic sharpness (settings › Grafik, off unless switched on) ----------
+   While the frame rate is too low the picture is drawn with fewer pixels, in steps; the display and the buttons stay
+   sharp. When it runs smoothly again the steps are taken back one at a time. Whether there is room for more pixels only
+   shows by trying (the screen never goes above 60), so after a failed try the next one waits longer. If fewer pixels do
+   not help at all (low power mode holds web pages at 30), the full resolution comes back. */
+GFX.dyn={steps:[1,0.9,0.8,0.7],i:0,top:1,wait:4,good:0,rest:0,was:0,up:0,
+  ratio(){return Math.max(Math.min(this.top,1.1),this.top*this.steps[this.i]);},
+  reset(){this.i=0;this.wait=4;this.good=this.rest=this.was=this.up=0;},
+  // called about once a second with the frame rate; true when the resolution has to change
+  step(fps){
+    const i0=this.i;
+    if(this.rest>0){this.rest--;return false;}
+    if(this.up>0)this.up--;
+    if(fps<52){
+      this.good=0;
+      if(this.up>0){this.wait=Math.min(60,this.wait*2);this.up=0;}                         // the last try was too much
+      if(this.i===0)this.was=fps;
+      if(this.i<this.steps.length-1)this.i=Math.min(this.steps.length-1,this.i+(fps<42?2:1));
+      else if(this.was&&fps<this.was*1.05){this.i=0;this.rest=90;this.was=0;}               // no help: something else is the limit
+    }else if(fps>57){if(this.i>0&&++this.good>=this.wait){this.i--;this.good=0;this.up=4;}}
+    else this.good=0;
+    return this.i!==i0;
+  }};
+(function(){
+  let n=0,t0=performance.now(),prev=t0;
+  (function tick(now){
+    requestAnimationFrame(tick);
+    const d=now-prev;prev=now;
+    if(state!=='play'||document.hidden||!gfxOn('dyn')||navigator.webdriver||d>250){n=0;t0=now;return;}   // pauses and loading do not count
+    n++;if(now-t0<1000)return;
+    const fps=n*1000/(now-t0);n=0;t0=now;
+    if(GFX.dyn.step(fps))GFX.dyn.change=true;
+  })(t0);
+  // the canvas is emptied when its size changes, so change it right before drawing
+  const _r=window.gfxRender;window.gfxRender=function(){if(GFX.dyn.change){GFX.dyn.change=false;renderer.setPixelRatio(GFX.dyn.ratio());}_r();};
+})();
+
 /* ---------- Quality switch ---------- */
 function gfxApply(){
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5));
+  GFX.dyn.top=Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5);if(!gfxOn('dyn'))GFX.dyn.reset();
+  renderer.setPixelRatio(GFX.dyn.ratio());GFX.far.value=gfxOn('plain')?1:0;
   const s=gfxFine()?2048:1024;
   if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map&&!(typeof SHADOW!=='undefined'&&SHADOW.on)){sun.shadow.map.dispose();sun.shadow.map=null;}}
   if(GFX.contact)GFX.contact.visible=gfxFine();
   if(GFX.vignette)GFX.vignette.hidden=!gfxFine();
   if(GFX.fade){GFX.fade.a.value=gfxFine()?42:34;GFX.fade.b.value=gfxFine()?58:46;}
   // sharper textures at shallow angles: the ground in the distance no longer shimmers
-  const an=Math.min(gfxFine()?16:4,renderer.capabilities.getMaxAnisotropy());
+  const an=Math.min(gfxFine()&&!gfxOn('plain')?16:4,renderer.capabilities.getMaxAnisotropy());
   if(!GFX.texs){GFX.texs=new Set(Object.values(TX));scene.traverse(o=>{if(o.material&&o.material.map)GFX.texs.add(o.material.map);});}
   for(const t of GFX.texs)if(t&&t.isTexture&&t.anisotropy!==an){t.anisotropy=an;t.needsUpdate=true;}
   if(typeof resize==='function')resize();
@@ -404,9 +445,8 @@ function gfxApply(){
   const st=GFX.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   if(renderer.shadowMap.type!==st){renderer.shadowMap.type=st;scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;});renderer.shadowMap.needsUpdate=true;}
   const sb=$('#shadowToggle');if(sb)sb.setAttribute('aria-checked',GFX.soft?'true':'false');
-  for(const b of document.querySelectorAll('[data-gopt]')){b.setAttribute('aria-checked',gfxOn(b.dataset.gopt)?'true':'false');b.disabled=!gfxFine();}
+  for(const b of document.querySelectorAll('[data-gopt]')){b.setAttribute('aria-checked',gfxOn(b.dataset.gopt)?'true':'false');b.disabled=!gfxFine();const r=b.closest('.srow');if(r)r.classList.toggle('off',!gfxFine());}
   if(GFX.ground)GFX.ground();
-  const ex=$('#gfxExtra');if(ex)ex.classList.toggle('off',!gfxFine());
 }
 function gfxSet(mode,byUser){
   GFX.mode=mode==='schnell'?'schnell':'schoen';
