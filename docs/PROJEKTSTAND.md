@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `f6d86f1` (PR #69: Bildrate „Offen“)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `43db526` (PR #70: Blechlinge bündeln)
 
 ## Links
 
