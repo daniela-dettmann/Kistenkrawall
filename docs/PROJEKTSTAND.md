@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `32ecad2` (PR #66: Flüssiger spielen, Grafikeinstellungen in Gruppen)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `6f64c8d` (PR #67: Sparsamer zeichnen)
 
 ## Links
 
