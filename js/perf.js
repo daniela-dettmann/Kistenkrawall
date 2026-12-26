@@ -12,11 +12,11 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
   try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))PERF.rounds=v.filter(r=>r&&Array.isArray(r.rows)).slice(-3);}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(PERF.rounds));}catch(e){}show();};
   // what is switched on, in one short line
-  const setup=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',sharp:'Scharf',dyn:'Autoschärfe',lean:'Spiegelbild einfach',plain:'Ferne einfach'};
-    return gfxFine()?'Hoch: '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');};
+  const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',sharp:'Scharf',dyn:'Autoschärfe',lean:'Spiegelbild einfach',plain:'Ferne einfach'};
+    return gfxFine()?'Hoch: '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>'höchstens '+GFX.cap+' FPS · '+look();
 
   /* ---------- Measuring ---------- */
-  let own=0,t1=0,prev=0,was='',d=[],js=0,calls=0,tri=0;
+  let own=0,t1=0,prev=0,seen=0,was='',d=[],js=0,calls=0,tri=0;
   // own work per frame: everything between the start of the calculation and the last drawing command
   {const _u=update;update=function(dt){t1=performance.now();return _u.apply(this,arguments);};}
   {const _r=window.gfxRender;window.gfxRender=function(){_r();own=t1?performance.now()-t1:0;t1=0;};}
@@ -39,6 +39,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
   };
   (function tick(now){
     requestAnimationFrame(tick);
+    if(state==='play'&&was==='play'&&GFX.drawn===seen)return;seen=GFX.drawn;   // a skipped refresh is not a frame
     const ms=now-prev;prev=now;
     if(state!=='play'||document.hidden){if(was==='play'){if(PERF.cur)PERF.cur.end=Date.now();save();}was=document.hidden?'':state;return;}
     if(was!=='play'){   // a round starts or goes on after a pause

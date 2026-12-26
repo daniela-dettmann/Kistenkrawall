@@ -786,6 +786,21 @@ async function main() {
     let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2 && LAMPS.patched === 2 && !!LAMPS.mesh);
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Lichter bei Nacht: Lampen beleuchten die Umgebung, Explosion blitzt auf, Schalter für Lichter, Spiegelungen, Lichtstrahlen und scharfes Bild');
+  check(await page.evaluate(async () => {   // frame rate limit: exact on 60 and 120 Hz, survives clock jumps, the choice is kept, the loop obeys
+    const r = [], cap0 = GFX.cap, st0 = localStorage.getItem('kk-cap'), btn = c => document.querySelector('#capSeg [data-cap="' + c + '"]');
+    const run = (hz, o) => { let n = 0; for (let k = 0; k < hz * 5; k++) if (!fpsSkip(o + k * 1000 / hz)) n++; return n / 5; };
+    r.push(GFX.cap === (matchMedia('(pointer: coarse)').matches ? 40 : 60));
+    btn(40).click(); r.push(GFX.cap === 40 && localStorage.getItem('kk-cap') === '40' && btn(40).getAttribute('aria-pressed') === 'true' && btn(60).getAttribute('aria-pressed') === 'false');
+    r.push(Math.abs(run(60, 9e6) - 40) < 1 && Math.abs(run(120, 5e6) - 40) < 1 && Math.abs(run(25, 7e6) - 25) < 0.5);
+    btn(30).click(); r.push(Math.abs(run(60, 3e6) - 30) < 1);
+    // automatic sharpness measures against the limit: 40 of 40 is fine, 30 of 40 is not
+    GFX.cap = 40; const d = GFX.dyn, keep = Object.assign({}, d); d.reset(); r.push(!d.step(40) && d.i === 0 && d.step(30) && d.i > 0); Object.assign(d, keep);
+    GFX.cap = 60; r.push(!fpsSkip(1) && !fpsSkip(2));
+    // the loop itself: with a limit far below what this machine manages, frames are left out
+    GFX.cap = 2; await new Promise(q => setTimeout(q, 700)); const n0 = GFX.drawn; await new Promise(q => setTimeout(q, 3000)); const n = GFX.drawn - n0; r.push(n >= 3 && n <= 8 || n);
+    GFX.cap = cap0; btn(cap0).click(); if (st0 === null) localStorage.removeItem('kk-cap'); else localStorage.setItem('kk-cap', st0);
+    return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Bildrate: höchstens 30, 40 oder 60 Bilder pro Sekunde, am Handy 40, die Wahl wird gemerkt');
   check(await page.evaluate(() => {   // measuring report: known frame times have to come out again; three rounds at most, nothing personal
     const r = [], keep = [PERF.rounds, PERF.cur, PERF.last, localStorage.getItem('kk-perf')], feed = (n, ms) => { for (let i = 0; i < n; i++) PERF.frame(ms, 4, 200, 300000); };
     PERF.rounds = []; PERF.begin(); PERF.last = 0; PERF.cur.rows.length = 0;
@@ -794,7 +809,7 @@ async function main() {
     r.push(PERF.cur.rows.length === 10 && Math.abs(a.start - 60) < 1 && Math.abs(a.end - 30) < 1 && Math.abs(a.js - 4) < 0.1 || JSON.stringify(a));
     r.push(/erste 20 s 60, letzte 30 s 30/.test(t) && t.includes('Rechnen 4,0 ms') && t.includes('| 200 | 300k |') && !/\d+\.\d+\.\d+\.\d+(?! \()/.test(t.split('Runde 1')[1]) && !t.includes('NaN') && !t.includes('undefined') || t);
     const n = PERF.cur.rows.length; PERF.frame(5000, 4, 200, 300000); r.push(PERF.cur.rows.length === n);   // a pause is no slow frame
-    const was = GFX.opt.dyn; GFX.opt.dyn = !was; feed(301, 1000 / 60); GFX.opt.dyn = was; r.push(PERF.cur.rows.some(q => q.note && /Autoschärfe/.test(q.note)));
+    const was = GFX.opt.dyn; GFX.opt.dyn = !was; feed(301, 1000 / 60); GFX.opt.dyn = was; r.push(PERF.cur.rows.some(q => q.note && /Autoschärfe/.test(q.note) && /höchstens \d+ FPS/.test(q.note)));
     for (let i = 0; i < 4; i++) PERF.begin(); r.push(PERF.rounds.length === 3 && PERF.cur.gap !== null);
     PERF.cur.rows = [...Array(400)].map((_, i) => ({ t: i * 5, f: 60 })); PERF.last = 0; feed(301, 1000 / 60); r.push(PERF.cur.rows.length === PERF.MAX && PERF.cur.rows[0].t === 0);
     r.push(!!document.querySelector('.pane[data-s=grafik] #perfCopy') && document.querySelector('#perfInfo').textContent.length > 10);
