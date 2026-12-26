@@ -14,6 +14,7 @@ const WARM={done:false,ms:0,keep:[]};
     try{for(const w in WEAPONS){const u=spawnUnit(0,0,0,'kaempfer');if(!isVeh(u))u.weapon=w;u.ammo=9;u.cd=0;const keep=[peaceT,waveT];peaceT=0;waveT=1;try{fire(u,0,1,{x:0,z:-14});}finally{[peaceT,waveT]=keep;}}}catch(e){console.warn(e);}
     try{if(typeof MOONFX!=='undefined'&&MOONFX.sample){tmp.push(MOONFX.sample());}}catch(e){console.warn(e);}
     try{if(WX.sample)tmp.push(WX.sample());}catch(e){console.warn(e);}
+    try{for(const g of MODEL.cache.values())if(g.userData.kkHull)MODEL.low(g);}catch(e){console.warn(e);}   // the simple shapes for the distance and the way there
     try{boom(0,0,3);sparks(0,2,0,2);sparks(0,2,0,2,1);}catch(e){console.warn(e);}
     return ()=>{
       for(const u of units.splice(n0)){scene.remove(u.bot.g);scene.remove(u.bot.blob);u.tag.el.remove();}

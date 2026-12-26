@@ -2,11 +2,11 @@
 'use strict';
 /* ---------- Units ---------- */
 // models: models.js (parts) and hull.js (metal, paint, rubber, glass in one material)
-const toolMat=HULL.mat(0xffffff,{keep:true});
+const toolMat=HULL.mat(0xffffff,{keep:true,near:-0.7});   // near: how much earlier than uEye.z the shape has finished changing (arms and wheels are nearer than the middle)
 const part=(geo,mat,parent,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
 function weaponMesh(type){const g=new THREE.Group();part(MODEL.weapon(type),toolMat,g);return g;}
 function makeBot(team){
-  const g=new THREE.Group(),paint=HULL.mat(TEAMC[team]);
+  const g=new THREE.Group(),paint=HULL.mat(TEAMC[team],{near:-0.7});
   part(MODEL.body(team),paint,g);
   const key=part(MODEL.key(),paint,g,0,0.93,-0.6);key.castShadow=false;
   const antP=new THREE.Group();antP.position.set(0.2,1.73,-0.05);g.add(antP);part(MODEL.antenna(),paint,antP).castShadow=false;
@@ -45,7 +45,7 @@ function finishVeh(g,turret,team,blobX,blobZ,extra){
 }
 // a vehicle: hull, turret on its joint, signal lamp
 function vehicle(team,hull,head,ty,tz,lamp){
-  const g=new THREE.Group(),paint=HULL.mat(TEAMC[team]),turret=new THREE.Group();
+  const g=new THREE.Group(),paint=HULL.mat(TEAMC[team],{near:3}),turret=new THREE.Group();
   part(hull,paint,g);turret.position.set(0,ty,tz||0);g.add(turret);part(head,paint,turret);
   const bulb=new THREE.Mesh(G.bulb,M.visor[team]);bulb.position.set(...lamp);turret.add(bulb);
   return {g,paint,turret,bulb};

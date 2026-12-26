@@ -86,6 +86,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `d7946d0` (PR #71: Nachsch�
 | #69 | Bildrate „Offen“ (Danielas Wunsch vom 26. Dezember): vierte Stufe neben 30, 40 und 60, ohne Begrenzung. Am Handy gilt weiter zuerst 40 | gemergt |
 | #70 | Blechlinge gebündelt (Danielas Wunsch vom 26. Dezember): Körper, Kostüm, Arme, Beine, Antenne und Aufziehschlüssel sind ein Netz. Mit 18 Blechlingen 155 statt 271 Zeichenaufträge, ohne sichtbaren Unterschied. FPS-Anzeige im Hochformat nicht mehr abgeschnitten und nicht mehr über den Einstellungen | gemergt |
 | #71 | Nachschärfen (Danielas Wunsch vom 26. Dezember): Drosselt das iPhone, zeichnet das Spiel weniger Bildpunkte, ein eigener Filter vergrößert und schärft das Bild. Gleitend statt in Stufen, „Automatische Schärfe“ ist jetzt zuerst an | gemergt |
+| #72 | Weiche Übergänge (Danielas Wunsch vom 26. Dezember: nichts soll aufploppen): Blechlinge, Fahrzeuge und Kisten gleiten beim Näherkommen von der einfachen in die feine Form, Schatten blenden zum Rand ihrer Fläche hin aus, der Wechsel der Schattenränder um 22 m ist fließend | gemergt |
 
 ## Was umgesetzt ist
 
@@ -242,6 +243,14 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `d7946d0` (PR #71: Nachsch�
 - Läuft in jeder Runde von selbst mit, eine Zeile alle fünf Sekunden: FPS, Bildzeiten, eigene Rechenzeit, Zeichenvorgänge, Dreiecke, Schärfe, Einheiten, Ort, Wetter. Pausen zählen nicht, geänderte Grafikeinstellungen stehen als eigene Zeile darin.
 - Einstellungen › Grafik › Flüssiger spielen › „Bericht kopieren“ legt die letzten drei Runden als Text in die Zwischenablage. Alles bleibt auf dem Gerät (`kk-perf`), nichts wird verschickt, nichts Persönliches steht darin.
 - So liest man ihn: Ist „Rechnen“ klein und das Bild trotzdem langsam, bremst der Grafikchip. Sinken die FPS bei gleicher Arbeit, drosselt sich das Gerät.
+
+### Weiche Übergänge (#72)
+
+- Blechlinge, Fahrzeuge und Kisten haben je eine feine und eine einfache Form aus demselben Bauplan (`js/hull.js`). Jede Ecke der feinen Form kennt ihren Platz auf der einfachen (`HULL.morph`, Attribute `aLowP`, `aLowN`). Der Shader schiebt sie mit der Entfernung dorthin; erst wenn beide Formen gleich sind, wird getauscht.
+- Der Tausch liegt jetzt etwas weiter weg: auf „Hoch“ bei rund 17 m für Blechlinge, 22 m für Fahrzeuge und 14 m für Kisten (vorher 15, 20 und 12 m), auf „Niedrig“ jeweils 8 m früher.
+- Gemessen in einer Kamerafahrt auf einen Blechling zu: Der Sprung im Bild beim Tausch ist auf weniger als ein Zehntel gesunken.
+- Alle einfachen Formen entstehen hinter dem Ladebild, nicht mehr beim ersten Bedarf im Spiel.
+- Die Schattenfläche reicht rund 30 m um die Spielfigur. Zum Rand hin blenden die Schatten über gut 5 m aus, statt an einer Kante zu enden (`js/render.js`). Sichtweite und Nebel sind unverändert.
 
 ### Nachschärfen (#71, `js/sharp.js`)
 
@@ -455,6 +464,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Musik im Hintergrund im Spiel (#52): Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke; Schalter aus hält sie an und wird gemerkt; ab Werk aus, ohne Einschalten wird nichts gerechnet (#53); fertige Stücke bleiben nach dem Neuladen erhalten, Anzeige „Bereit“, Service Worker behält sie bei Updates (#54); startet wie auf dem iPhone erst beim Loslassen des Fingers, ein abgelehnter Versuch blockiert den nächsten nicht (#55)
 - Boden und Ufer (#64) auf Insel, Dschungel, Wüste, Vulkan und Mond: vier Materialien, an bekannten Stellen das richtige, Tiefe verändert das Bild, Schalter wirkt sofort in beide Richtungen, „Niedrig“ wie früher, Schilf, Seerosen und Steine nur am Wasser und nie auf einer Brücke; verschneite Karten behalten ihren Boden
 - Gesten und Tiere (#65): Umschauen, Winken, Schütteln und Jubeln bewegen Kopf und Arme, im Laufen und kurz danach keine Geste, Tragen beendet das Jubeln, der Takt der Musik ist ablesbar; auf allen neun Karten die richtigen Tierarten, nie in Häusern, sie flüchten, auf „Niedrig“ keine; Glühwürmchen nur nachts
+- Weiche Übergänge (#72): Feine und einfache Form sind beim Tausch gleich, jedes Teil hat sein Gegenstück, Schatten werden zum Rand hin schrittweise heller
 - Nachschärfen (#71): Verkleinertes Bild entspricht dem vollen und ist fast so scharf, gleitet ohne Sprung, kein neuer Shader und kein neuer Speicher im Spiel, bei voller Auflösung kein Filter
 - Blechlinge (#70): höchstens drei sichtbare Netze je Blechling, Arme, Beine und Schlüssel bewegen im gemeinsamen Netz die richtigen Ecken, der Schatten nutzt dieselben Gelenke
 - Bildrate (#68, #69): 40 und 30 stimmen bei 60 und 120 Hz genau, „Offen“ lässt nichts aus, die Wahl wird gemerkt, die Spielschleife hält sich daran, die automatische Schärfe misst an der Grenze
@@ -518,7 +528,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
-- Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Bestellt (26. Dezember) und noch offen: weiche Übergänge statt Umspringen in der Ferne. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
+- Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Jenseits der Schattenfläche (rund 30 m) haben Bäume und Häuser weiterhin keinen Schatten. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
 - Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.
 - Geschwindigkeit (#66): Daniela misst auf dem iPhone 15 Pro Max 30 bis 50 FPS. Die Ersparnis der neuen Schalter ist nur ohne Grafikkarte gemessen. Die Einzelteile eines Blechlings sind seit #70 zusammengefasst.
 - Gesten und Tiere (#65): Die Tiere werfen keine Schatten. Fische sieht man nur dicht unter der Oberfläche. In der Weihnachtsedition leben auf der Insel Schneehasen statt Krebse und Frösche; Glühwürmchen gibt es dort nicht.

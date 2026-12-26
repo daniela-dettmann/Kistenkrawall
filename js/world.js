@@ -295,9 +295,9 @@ function crateTexture(){
 const TEAMC=[0xff8a1f,0x1fb5a8];
 const M={
   crate:texMat(0xffffff,TX.wood,0.045,{shininess:8}),
-  gold:HULL.mat(0xffc648,{sym:3,glow:0.28,keep:true}),
-  blau:HULL.mat(0x2f76d2,{sym:1,keep:true}),
-  gelb:HULL.mat(0xf0b02a,{sym:2,keep:true}),
+  gold:HULL.mat(0xffc648,{sym:3,glow:0.28,near:-3,keep:true}),
+  blau:HULL.mat(0x2f76d2,{sym:1,near:-3,keep:true}),
+  gelb:HULL.mat(0xf0b02a,{sym:2,near:-3,keep:true}),
   lines:new THREE.LineBasicMaterial({color:0x4a4438}),
   goldGlow:new THREE.SpriteMaterial({map:canvasTex(64,(g,S)=>{const r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.35,'#999');r.addColorStop(1,'#000');g.fillStyle=r;g.fillRect(0,0,S,S);}),color:0xffc040,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}),
   chute:new THREE.MeshLambertMaterial({color:0xfff6e6,side:THREE.DoubleSide}),
