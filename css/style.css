@@ -25,7 +25,7 @@ button:focus-visible{outline:3px solid var(--crate);outline-offset:2px}
 
 #hud{position:fixed;inset:0;pointer-events:none}
 #top{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
-.card{background:var(--panel);border-radius:10px;padding:7px 10px 8px;min-width:0;flex:0 1 40%;max-width:220px;display:flex;flex-direction:column;gap:5px;backdrop-filter:blur(4px)}
+.card{background:var(--panel);border-radius:10px;padding:7px 10px 8px;min-width:0;flex:0 1 40%;max-width:220px;display:flex;flex-direction:column;gap:5px}
 .card.r{text-align:right}
 .row{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .card.r .row{flex-direction:row-reverse}
@@ -85,7 +85,7 @@ button:focus-visible{outline:3px solid var(--crate);outline-offset:2px}
 #swapBadge{position:absolute;right:-6px;top:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--orange);color:#2a1300;font-style:normal;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px}
 @media (prefers-reduced-motion:reduce){#bAction.go{animation:none}}
 #toggles{position:absolute;left:calc(env(safe-area-inset-left,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 106px);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
-.tog{border:0;border-radius:12px;background:var(--panel);color:var(--ink);display:flex;align-items:center;gap:8px;padding:6px 12px 6px 7px;min-width:118px;text-align:left;font-family:var(--body);cursor:pointer;backdrop-filter:blur(4px);transition:transform .1s}
+.tog{border:0;border-radius:12px;background:var(--panel);color:var(--ink);display:flex;align-items:center;gap:8px;padding:6px 12px 6px 7px;min-width:118px;text-align:left;font-family:var(--body);cursor:pointer;transition:transform .1s}
 .tog:active{transform:scale(.95)}
 .togIco{flex:0 0 32px;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--orange);color:#2a1300}
 .togIco svg{width:22px;height:22px;fill:currentColor}

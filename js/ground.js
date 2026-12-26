@@ -212,7 +212,7 @@ const GROUND={on:false,layers:[],plants:[],weightAt:null,counts:{}};
             vec3 ref=vec3(0.0);float hs[4];
             for(int i=0;i<4;i++){
               ref+=uGC[i]*w[i];if(w[i]<0.02)continue;float f=uGS[i],l=float(i);
-              vec4 a=vec4(0.5);if(ez<0.99){a=textureGrad(uGA,vec3(p*f,l),dx*f,dy*f);a.a=mix(a.a,0.5,ez);}col[i]=a.rgb;hs[i]=a.a;hh[i]=w[i]*1.3+a.a*0.55*min(1.0,w[i]*6.0);
+              vec4 a=vec4(0.5);if(ez<0.99){a=textureLod(uGA,vec3(p*f,l),max(0.0,px+log2(f)-1.0));a.a=mix(a.a,0.5,ez);}col[i]=a.rgb;hs[i]=a.a;hh[i]=w[i]*1.3+a.a*0.55*min(1.0,w[i]*6.0);
             }
             // whatever stands higher wins at the border: blades and pebbles reach into the neighbour
             float top=max(max(hh.x,hh.y),max(hh.z,hh.w));vec4 k=max(hh-top+0.16,0.0);k/=(k.x+k.y+k.z+k.w);

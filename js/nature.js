@@ -62,6 +62,7 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
   function foliage(map,o){
     const m=new THREE.MeshPhongMaterial(Object.assign({color:0xffffff,map,alphaTest:0.42,side:THREE.DoubleSide,vertexColors:true,specular:0x10140c,shininess:14},o||{}));
     m.alphaToCoverage=true;   // smooth leaf edges with the device's own edge smoothing
+    m.defines=Object.assign({},m.defines,{KK_SOFT4:''});
     m.onBeforeCompile=sh=>{
       sh.uniforms.uSnowOn=NAT.snow;sh.uniforms.uSunD=sky.material.uniforms.sunDir;sh.uniforms.uSunC={value:sun.color};sh.uniforms.uThin={value:map===NAT.leafTex?0.24:0.08};
       sh.fragmentShader='uniform float uSnowOn;uniform float uThin;uniform vec3 uSunD;uniform vec3 uSunC;\n'+sh.fragmentShader
@@ -71,6 +72,8 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
           #include <alphatest_fragment>`)
         // both sides of a card take the crown's normal, so the light does not jump from card to card
         .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+        // the highlight was too faint to see (specular 0x10140c), but cost as much as the light itself
+        .replace('#include <lights_phong_pars_fragment>',THREE.ShaderChunk.lights_phong_pars_fragment.replace(/reflectedLight\.directSpecular \+=[^;]*;/,''))
         .replace('#include <lights_phong_fragment>',`vec3 kkUp=inverseTransformDirection(normal,viewMatrix);
           float kkSn=uSnowOn*smoothstep(0.12,0.62,kkUp.y+(diffuseColor.g-0.3)*0.9);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.90,0.93,0.98)*(0.72+0.28*vColor.g),kkSn);
@@ -88,7 +91,7 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
 
   // grass: lit from above on both sides (three.js would light the back of every card from below, almost black)
   NAT.grassMat=function(o){
-    const m=new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,side:THREE.DoubleSide,map:NAT.grassTex,alphaTest:0.4},o||{}));m.alphaToCoverage=true;return m;
+    const m=new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,side:THREE.DoubleSide,map:NAT.grassTex,alphaTest:0.4},o||{}));m.alphaToCoverage=true;m.defines={KK_SOFT4:''};return m;
   };
   NAT.bothSides=sh=>{sh.fragmentShader=sh.fragmentShader.split('( gl_FrontFacing )').join('( true )');};
 

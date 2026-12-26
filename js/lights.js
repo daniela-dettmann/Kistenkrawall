@@ -4,7 +4,8 @@
    - Lichtkegel an Laternen und Scheinwerfern, Lichthöfe um die Lampen, Lichtflecken am Boden.
    Es gibt viele Lampen, aber immer nur LAMPS.N echte Lichter: Sie wandern zu den nächsten Lampen, und jede Lampe
    blendet sanft ein und aus, bevor ihr Licht weiterzieht. Die Zahl der Lichter ändert sich nie, deshalb muss nichts
-   neu übersetzt werden. Lichter mit Stärke 0 überspringt der Shader. */
+   neu übersetzt werden. Hinter dem letzten brennenden Licht hört der Shader auf (Reichweite kleiner als 0
+   markiert das Ende), und wo eine Lampe nicht hinreicht, rechnet er sie nicht. Vorher kosteten die Lampen auch am Tag rund ein Zehntel der Bildzeit. */
 'use strict';
 const LAMPS={N:6,list:[],flashes:[],pool:[],used:0,cones:0,add(x,y,z,color,power,range,o){const l=Object.assign({x,y,z,c:new THREE.Color(color),p:power,r:range},o);this.list.push(l);return l;}};
 (function(){
@@ -13,10 +14,16 @@ const LAMPS={N:6,list:[],flashes:[],pool:[],used:0,cones:0,add(x,y,z,color,power
   /* three.js writes the light code out once per light. Eight lights made every material's program so long that the page
      loaded over a second slower, so the point lights stay a real loop here (they never cast shadows). */
   const loop=(name,body)=>{const s=SC[name],q='#if '+(name==='lights_lambert_vertex'?'NUM_POINT_LIGHTS > 0':'( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )'),i=s.indexOf(q),e='#pragma unroll_loop_end\n#endif',j=s.indexOf(e,i);
-    if(i<0||j<0)return console.warn('Lichter: Shader-Baustein nicht gefunden',name);SC[name]=s.slice(0,i)+q+'\nfor(int i=0;i<NUM_POINT_LIGHTS;i++){\nif(pointLights[i].color.r+pointLights[i].color.g+pointLights[i].color.b<=0.0)continue;\n'+body+'\n}\n#endif'+s.slice(j+e.length);LAMPS.patched=(LAMPS.patched||0)+1;};
+    if(i<0||j<0)return console.warn('Lichter: Shader-Baustein nicht gefunden',name);SC[name]=s.slice(0,i)+q+'\nfor(int i=0;i<NUM_POINT_LIGHTS;i++){\nif(pointLights[i].distance<0.0)break;\n{vec3 kkD=pointLights[i].position-geometry.position;if(dot(kkD,kkD)>=pointLights[i].distance*pointLights[i].distance)continue;}\n'+body+'\n}\n#endif'+s.slice(j+e.length);LAMPS.patched=(LAMPS.patched||0)+1;};
   loop('lights_fragment_begin','PointLight pointLight=pointLights[i];getPointDirectLightIrradiance(pointLight,geometry,directLight);\nif(directLight.visible){RE_Direct(directLight,geometry,material,reflectedLight);}');
   loop('lights_lambert_vertex','getPointDirectLightIrradiance(pointLights[i],geometry,directLight);dotNL=dot(geometry.normal,directLight.direction);directLightColor_Diffuse=PI*directLight.color;vLightFront+=saturate(dotNL)*directLightColor_Diffuse;\n#ifdef DOUBLE_SIDED\nvLightBack+=saturate(-dotNL)*directLightColor_Diffuse;\n#endif');
   for(let i=0;i<LAMPS.N;i++){const l=new THREE.PointLight(0xffffff,0,10,1.5);l.position.set(0,-50,0);scene.add(l);LAMPS.pool.push(l);}
+  // Right before drawing: mark the first light behind the last one that burns. All point lights of the scene count, also the
+  // muzzle flash (render.js) and the lantern (daynight.js), which come first in the list and are off most of the time.
+  const every=[];
+  LAMPS.mark=()=>{if(!every.length)scene.traverse(o=>{if(o.isPointLight)every.push(o);});
+    let n=0;for(let i=0;i<every.length;i++){const l=every[i];if(l.distance<0)l.distance=-l.distance;if(l.visible&&l.intensity>0)n=i+1;}
+    if(n<every.length)every[n].distance=-Math.abs(every[n].distance||1);LAMPS.burn=n;};
 
   /* ---------- Lamps on the map ---------- */
   const WARM=0xffc27a,{Hull,B}=HULL,K=HK,X=typeof XMAS!=='undefined'&&XMAS,posts=[],walls=[],cones=[];

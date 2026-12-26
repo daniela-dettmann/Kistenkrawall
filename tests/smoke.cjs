@@ -786,6 +786,24 @@ async function main() {
     let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2 && LAMPS.patched === 2 && !!LAMPS.mesh);
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Lichter bei Nacht: Lampen beleuchten die Umgebung, Explosion blitzt auf, Schalter für Lichter, Spiegelungen, Lichtstrahlen und scharfes Bild');
+  check(await page.evaluate(() => {   // point lights: the shader stops behind the last one that burns, and no burning light may get lost
+    const r = [], P = [], gl = renderer.getContext(), px = new Uint8Array(4), keep = LAMPS.mark; scene.traverse(o => { if (o.isPointLight) P.push(o); });
+    const old = P.map(l => [l.intensity, l.distance, l.position.clone()]), only = on => { P.forEach((l, i) => { l.distance = Math.abs(l.distance); l.intensity = on.includes(i) ? 2 : 0; }); LAMPS.mark(); return P.findIndex(l => l.distance < 0); };
+    r.push(P[0] === flashLight && P.length === LAMPS.N + 2);
+    r.push(only([]) === 0 && only([2]) === 3 && only([0]) === 1 && only([1, 4]) === 5 && only([P.length - 1]) === -1);
+    r.push(only([3]) === 4 && P.every((l, i) => i === 4 || l.distance > 0));
+    // a lamp behind lights that are off really lights the ground
+    const x = -6, z = 12, y = hgt(x, z), lum = () => { gfxRender(); gl.readPixels(canvas.width >> 1, canvas.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] + px[1] + px[2]; };
+    DN.fixed = 0; for (let i = 0; i < 40; i++) updateMood(0.1);
+    camera.position.set(x, y + 6, z + 0.1); camera.lookAt(x, y, z); camera.updateMatrixWorld();
+    P.forEach(l => { l.intensity = 0; }); const dark = lum(); P[4].position.set(x, y + 2, z); P[4].distance = 12; P[4].color.set(0xffffff); P[4].intensity = 2; const lit = lum(); P[4].position.x += 60; const far = lum();
+    r.push(lit > dark + 25 && Math.abs(far - dark) < 12 || [dark, lit, far]);
+    P.forEach((l, i) => { l.intensity = old[i][0]; l.distance = Math.abs(old[i][1]); l.position.copy(old[i][2]); }); DN.fixed = null;
+    // cheaper shadows on leaves and in the distance, no blur behind the team cards
+    r.push(renderer.kkSoft4 === true && 'KK_SOFT4' in NAT.leafMat.defines && THREE.ShaderChunk.shadowmap_pars_fragment.includes('gl_FragCoord.w'));
+    r.push([...document.querySelectorAll('#hud *')].every(e => { const c = getComputedStyle(e); return (c.backdropFilter || 'none') === 'none'; }));
+    return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Sparsamer zeichnen: brennende Lampen gehen nie verloren, eine Lampe erhellt nachts den Boden, einfache Schatten auf Blättern, kein Weichzeichner im Spiel');
   check(await page.evaluate(() => {   // the three savers, and the groups in the settings
     const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), d = GFX.dyn, pr = () => renderer.getPixelRatio(), top0 = d.top;
     r.push([...document.querySelectorAll('.pane[data-s=grafik] .sgrp h3')].map(h => h.textContent).join() === 'Licht und Schatten,Wasser und Boden,Schärfe,Flüssiger spielen');
