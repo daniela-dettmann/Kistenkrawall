@@ -60,6 +60,7 @@ const PRECACHE = [
   './js/net.js',
   './vendor/peerjs-1.5.4.min.js',
   './js/update.js',
+  './js/sharp.js',
   './js/perf.js',
   './js/warm.js',
   './icons/icon.svg',

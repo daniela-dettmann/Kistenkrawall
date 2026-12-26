@@ -28,7 +28,7 @@ const gfxFine=()=>GFX.mode==='schoen';
    mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · sharp: full resolution · ground: materials of the ground, plants on the banks
    Three that save work (Danielas Wunsch, 25 Dec 2026): lean: small things are missing in the mirror image · plain: the distance is drawn
    more simply · dyn: a little less resolution while it gets tight */
-GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,plain:true,dyn:false};
+GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,plain:true,dyn:true};
 GFX.far={value:0};   // 1: simpler ground in the distance (ground.js)
 GFX.grd={value:0};   // 1: the ground wears the materials of ground.js
 for(const k in GFX.opt)try{const v=localStorage.getItem('kk-g-'+k);if(v!==null)GFX.opt[k]=v!=='0';}catch(e){}
@@ -383,7 +383,7 @@ GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds we
   return false;};}
 {const _r=window.gfxRender;window.gfxRender=function(){GFX.drawn++;_r();};}
 {const all=document.querySelectorAll('#capSeg button'),mark=()=>{for(const b of all)b.setAttribute('aria-pressed',+b.dataset.cap===GFX.cap?'true':'false');};
- for(const b of all)b.addEventListener('click',()=>{GFX.cap=+b.dataset.cap;try{localStorage.setItem('kk-cap',GFX.cap);}catch(e){}GFX.dyn.reset();GFX.dyn.change=true;mark();});mark();}
+ for(const b of all)b.addEventListener('click',()=>{GFX.cap=+b.dataset.cap;try{localStorage.setItem('kk-cap',GFX.cap);}catch(e){}GFX.dyn.reset();mark();});mark();}
 
 /* ---------- FPS display: frames per second, time per frame, draw calls ---------- */
 (function(){
@@ -402,33 +402,36 @@ GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds we
     if(now-t0<500)return;
     const fps=n*1000/(now-t0);GFX.fps=fps;
     el.style.visibility=on&&['#panelSettings','#panelHelp'].some(q=>{const p=$(q);return p&&!p.hidden&&!$('#menu').hidden;})?'hidden':'';   // never on top of the settings
-    if(on)el.textContent=Math.round(fps)+' FPS'+(GFX.cap<60?' (höchstens '+GFX.cap+')':'')+(GFX.hz>70?' · Bildschirm '+GFX.hz+' Hz':'')+' · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(GFX.dyn.i?' · Schärfe '+Math.round(GFX.dyn.steps[GFX.dyn.i]*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
+    if(on)el.textContent=Math.round(fps)+' FPS'+(GFX.cap<60?' (höchstens '+GFX.cap+')':'')+(GFX.hz>70?' · Bildschirm '+GFX.hz+' Hz':'')+' · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(typeof SHARP!=='undefined'&&SHARP.s<1?' · Auflösung '+Math.round(SHARP.s*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
     n=0;t0=now;worst=0;
   })(t0);
 })();
 
-/* ---------- Automatic sharpness (settings › Grafik, off unless switched on) ----------
-   While the frame rate is too low the picture is drawn with fewer pixels, in steps; the display and the buttons stay
-   sharp. When it runs smoothly again the steps are taken back one at a time. Whether there is room for more pixels only
-   shows by trying (the screen never goes above 60), so after a failed try the next one waits longer. If fewer pixels do
-   not help at all (low power mode holds web pages at 30), the full resolution comes back. */
-GFX.dyn={steps:[1,0.9,0.8,0.7],i:0,top:1,wait:4,good:0,rest:0,was:0,up:0,
-  ratio(){return Math.max(Math.min(this.top,1.1),this.top*this.steps[this.i]);},
-  reset(){this.i=0;this.wait=4;this.good=this.rest=this.was=this.up=0;},
+/* ---------- Automatic sharpness (settings › Grafik) ----------
+   Decides how many pixels are drawn; js/sharp.js draws them and sharpens the picture up to full size. s is the side
+   length, 1 = full resolution. Too slow: down by as much as the missing time suggests, in small portions. Whether there is
+   room for more only shows by trying (the limit hides it), so after a failed try the next one waits longer. If fewer
+   pixels do not help at all (low power mode holds web pages at 30), the full resolution comes back. */
+GFX.dyn={s:1,top:1,wait:4,good:0,rest:0,was:0,up:0,
+  min(){return Math.min(1,Math.max(0.6,1.1/this.top));},
+  ratio(){return this.top*(gfxOn('dyn')?this.s:1);},
+  reset(){this.s=1;this.wait=4;this.good=this.rest=this.was=this.up=0;},
   // called about once a second with the frame rate; true when the resolution has to change
   step(fps){
-    const i0=this.i,top=Math.min(60,GFX.cap)/60;fps/=top;   // measured against what is allowed
+    const s0=this.s,f=fps/Math.min(60,GFX.cap);   // measured against what is allowed
     if(this.rest>0){this.rest--;return false;}
     if(this.up>0)this.up--;
-    if(fps<52){
+    if(f<0.95){
       this.good=0;
-      if(this.up>0){this.wait=Math.min(60,this.wait*2);this.up=0;}                         // the last try was too much
-      if(this.i===0)this.was=fps;
-      if(this.i<this.steps.length-1)this.i=Math.min(this.steps.length-1,this.i+(fps<42?2:1));
-      else if(this.was&&fps<this.was*1.05){this.i=0;this.rest=90;this.was=0;}               // no help: something else is the limit
-    }else if(fps>57){if(this.i>0&&++this.good>=this.wait){this.i--;this.good=0;this.up=4;}}
+      if(this.up>0){this.wait=Math.min(60,this.wait*2);this.up=0;}                 // the last try was too much
+      if(this.s===1)this.was=f;
+      if(this.s>this.min()+1e-6){
+        const want=this.s*Math.sqrt(Math.max(0.1,1-(1-f)/0.7));                     // about 70 % of the time goes into pixels
+        this.s=Math.max(this.min(),this.s-Math.min(0.12,Math.max(0.02,this.s-want)));
+      }else if(this.was&&f<this.was*1.05){this.s=1;this.rest=90;this.was=0;}        // no help: something else is the limit
+    }else if(f>0.98){if(this.s<1&&++this.good>=this.wait){this.s=Math.min(1,this.s+0.03);this.good=0;this.up=4;}}
     else this.good=0;
-    return this.i!==i0;
+    return this.s!==s0;
   }};
 (function(){
   let n=0,t0=performance.now(),prev=t0,seen=0;
@@ -437,17 +440,14 @@ GFX.dyn={steps:[1,0.9,0.8,0.7],i:0,top:1,wait:4,good:0,rest:0,was:0,up:0,
     const d=now-prev;prev=now;
     if(state!=='play'||document.hidden||!gfxOn('dyn')||navigator.webdriver||d>250){n=0;t0=now;return;}   // pauses and loading do not count
     n++;if(now-t0<1000)return;
-    const fps=n*1000/(now-t0);n=0;t0=now;
-    if(GFX.dyn.step(fps))GFX.dyn.change=true;
+    const fps=n*1000/(now-t0);n=0;t0=now;GFX.dyn.step(fps);
   })(t0);
-  // the canvas is emptied when its size changes, so change it right before drawing
-  const _r=window.gfxRender;window.gfxRender=function(){if(GFX.dyn.change){GFX.dyn.change=false;renderer.setPixelRatio(GFX.dyn.ratio());}_r();};
 })();
 
 /* ---------- Quality switch ---------- */
 function gfxApply(){
   GFX.dyn.top=Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5);if(!gfxOn('dyn'))GFX.dyn.reset();
-  renderer.setPixelRatio(GFX.dyn.ratio());GFX.far.value=gfxOn('plain')?1:0;
+  renderer.setPixelRatio(GFX.dyn.top);if(!gfxOn('dyn')&&typeof SHARP!=='undefined'&&SHARP.free)SHARP.free();GFX.far.value=gfxOn('plain')?1:0;
   const s=gfxFine()?2048:1024;
   if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map&&!(typeof SHADOW!=='undefined'&&SHADOW.on)){sun.shadow.map.dispose();sun.shadow.map=null;}}
   if(GFX.contact)GFX.contact.visible=gfxFine();

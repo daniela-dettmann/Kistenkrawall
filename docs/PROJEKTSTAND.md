@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `f6d86f1` (PR #69: Bildrate „Offen“)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `43db526` (PR #70: Blechlinge bündeln)
 
 ## Links
 
@@ -85,6 +85,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `f6d86f1` (PR #69: Bildrate
 | #68 | Messbericht (Danielas Wunsch vom 26. Dezember): Das Spiel schreibt in jeder Runde Bildzeiten und Arbeit mit, „Bericht kopieren“ unter Einstellungen › Grafik › Flüssiger spielen legt die letzten drei Runden in die Zwischenablage. Dazu eine Bildrate zum Einstellen: höchstens 30, 40 oder 60, am Handy zuerst 40 | gemergt |
 | #69 | Bildrate „Offen“ (Danielas Wunsch vom 26. Dezember): vierte Stufe neben 30, 40 und 60, ohne Begrenzung. Am Handy gilt weiter zuerst 40 | gemergt |
 | #70 | Blechlinge gebündelt (Danielas Wunsch vom 26. Dezember): Körper, Kostüm, Arme, Beine, Antenne und Aufziehschlüssel sind ein Netz. Mit 18 Blechlingen 155 statt 271 Zeichenaufträge, ohne sichtbaren Unterschied. FPS-Anzeige im Hochformat nicht mehr abgeschnitten und nicht mehr über den Einstellungen | gemergt |
+| #71 | Nachschärfen (Danielas Wunsch vom 26. Dezember): Drosselt das iPhone, zeichnet das Spiel weniger Bildpunkte, ein eigener Filter vergrößert und schärft das Bild. Gleitend statt in Stufen, „Automatische Schärfe“ ist jetzt zuerst an | gemergt |
 
 ## Was umgesetzt ist
 
@@ -242,6 +243,15 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `f6d86f1` (PR #69: Bildrate
 - Einstellungen › Grafik › Flüssiger spielen › „Bericht kopieren“ legt die letzten drei Runden als Text in die Zwischenablage. Alles bleibt auf dem Gerät (`kk-perf`), nichts wird verschickt, nichts Persönliches steht darin.
 - So liest man ihn: Ist „Rechnen“ klein und das Bild trotzdem langsam, bremst der Grafikchip. Sinken die FPS bei gleicher Arbeit, drosselt sich das Gerät.
 
+### Nachschärfen (#71, `js/sharp.js`)
+
+- Solange das iPhone die eingestellte Bildrate hält, zeichnet das Spiel wie bisher direkt in voller Auflösung, ohne Filter.
+- Wird es zu langsam, verkleinert `GFX.dyn` (`js/gfx.js`) das Zwischenbild, höchstens bis auf 60 % der Seitenlänge. Die Größe gleitet um höchstens 0,4 % je Bild. Geht es wieder flüssig, wird in kleinen Schritten vergrößert; hilft das Verkleinern nicht (Stromsparmodus), kommt die volle Auflösung zurück.
+- Der Filter vergrößert mit steilen Kanten (Catmull-Rom, fünf Zugriffe), hebt den Kontrast zu den Nachbarn leicht an und bleibt in den Grenzen der vier nächsten Bildpunkte, damit keine hellen Säume entstehen.
+- Der Speicher wird einmal hinter dem Ladebild angelegt; ein Größenwechsel im Spiel legt nichts neu an und lädt keinen Shader. Sterne, Schnee und Funken werden passend kleiner gezeichnet. Tiefe (24 Bit), Kantenglättung und Farbformat sind dieselben wie beim Bildschirm; mit einem anderen Farbformat müsste der Grafikchip beim Laden alles doppelt vorbereiten.
+- Kantenschärfe im Vergleich zur vollen Auflösung (Insel / Dschungel): bei 80 % 88 / 96 % statt 62 / 73 % ohne Filter, bei 60 % 74 / 85 % statt 49 / 61 %.
+- Zeit pro Bild ohne Grafikkarte: bei 80 % etwa 15 % weniger, bei 60 % etwa ein Drittel weniger. Die Wirkung auf dem iPhone zeigt der Messbericht (Spalte „Schärfe“).
+
 ### Blechlinge gebündelt (#70, `js/hull.js`)
 
 - `HULL.pack(bot)` fasst nach dem Bauen (mit Kostüm) alle Teile aus dem Baukasten zu einem Netz zusammen. `aPart` sagt je Ecke, zu welchem Gelenk sie gehört, `uPart` enthält die Gelenke und zeigt direkt auf deren Matrizen.
@@ -272,7 +282,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `f6d86f1` (PR #69: Bildrate
 
 - Ferne vereinfachen (an): Muster auf Boden und Wänden werden bei flachem Blick weniger aufwendig gelesen. Der Boden der Naturkarten hat Tiefe nur noch bis etwa 11 m statt 17 m, ab etwa 27 m reicht das grobe Muster. Ohne Grafikkarte gemessen 12 bis 27 Prozent weniger Zeit pro Bild.
 - Spiegelbild vereinfachen (an): Kleine Teile und Schmuck fehlen im Wasser, das Spiegelbild ist höchstens 600 statt 720 Bildpunkte breit. Spart auf der Insel 40 von 124 Zeichenvorgängen in jedem zweiten Bild; die reine Rechenzeit ändert sich kaum.
-- Automatische Schärfe (aus): Unter 52 FPS zeichnet das Spiel mit 90, 80 oder 70 Prozent der Auflösung, bei rund 60 FPS geht es stufenweise zurück. Hilft es nicht (Stromsparmodus, 30 FPS), bleibt das Bild scharf und das Spiel versucht es erst nach anderthalb Minuten wieder. Knöpfe und Schrift bleiben immer scharf. Die FPS-Anzeige nennt die Schärfe, wenn sie unter 100 Prozent liegt.
+- Automatische Schärfe (seit #71 an und mit Nachschärfen, siehe dort; ursprünglich): Unter 52 FPS zeichnet das Spiel mit 90, 80 oder 70 Prozent der Auflösung, bei rund 60 FPS geht es stufenweise zurück. Hilft es nicht (Stromsparmodus, 30 FPS), bleibt das Bild scharf und das Spiel versucht es erst nach anderthalb Minuten wieder. Knöpfe und Schrift bleiben immer scharf. Die FPS-Anzeige nennt die Schärfe, wenn sie unter 100 Prozent liegt.
 
 ### Wasser (Auftrag Grafik-Upgrade, Schritt 1)
 - Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`); die Spiegelung kommt seit #56 aus `js/mirror.js`.
@@ -445,6 +455,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Musik im Hintergrund im Spiel (#52): Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke; Schalter aus hält sie an und wird gemerkt; ab Werk aus, ohne Einschalten wird nichts gerechnet (#53); fertige Stücke bleiben nach dem Neuladen erhalten, Anzeige „Bereit“, Service Worker behält sie bei Updates (#54); startet wie auf dem iPhone erst beim Loslassen des Fingers, ein abgelehnter Versuch blockiert den nächsten nicht (#55)
 - Boden und Ufer (#64) auf Insel, Dschungel, Wüste, Vulkan und Mond: vier Materialien, an bekannten Stellen das richtige, Tiefe verändert das Bild, Schalter wirkt sofort in beide Richtungen, „Niedrig“ wie früher, Schilf, Seerosen und Steine nur am Wasser und nie auf einer Brücke; verschneite Karten behalten ihren Boden
 - Gesten und Tiere (#65): Umschauen, Winken, Schütteln und Jubeln bewegen Kopf und Arme, im Laufen und kurz danach keine Geste, Tragen beendet das Jubeln, der Takt der Musik ist ablesbar; auf allen neun Karten die richtigen Tierarten, nie in Häusern, sie flüchten, auf „Niedrig“ keine; Glühwürmchen nur nachts
+- Nachschärfen (#71): Verkleinertes Bild entspricht dem vollen und ist fast so scharf, gleitet ohne Sprung, kein neuer Shader und kein neuer Speicher im Spiel, bei voller Auflösung kein Filter
 - Blechlinge (#70): höchstens drei sichtbare Netze je Blechling, Arme, Beine und Schlüssel bewegen im gemeinsamen Netz die richtigen Ecken, der Schatten nutzt dieselben Gelenke
 - Bildrate (#68, #69): 40 und 30 stimmen bei 60 und 120 Hz genau, „Offen“ lässt nichts aus, die Wahl wird gemerkt, die Spielschleife hält sich daran, die automatische Schärfe misst an der Grenze
 - Messbericht (#68): Bekannte Bildzeiten kommen richtig wieder heraus, Pausen zählen nicht mit, höchstens drei Runden, geänderte Einstellungen werden vermerkt
@@ -488,6 +499,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/water.js` | Wasser: Tiefenfarbe, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/chief.js` | Petrols Anführer: Pläne, Bauen, Angriff, Gedächtnis |
 | `js/shadow.js` | Schattenkarte: Stehendes gemerkt, Bewegtes in jedem Bild |
+| `js/sharp.js` | Nachschärfen: kleineres Zwischenbild bei Drosselung, Filter vergrößert auf volle Größe |
 | `js/perf.js` | Messbericht: Bildzeiten je Runde mitschreiben und kopieren |
 | `js/warm.js` | Vorbereiten im Ladebild, Start der Runde nach dem Kartenwechsel |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
@@ -506,7 +518,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
-- Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Bestellt (26. Dezember), nach dem Bündeln der Blechlinge: Auflösung bei Drosselung in kleinen Schritten senken und nachschärfen, weiche Übergänge statt Umspringen in der Ferne. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
+- Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Bestellt (26. Dezember) und noch offen: weiche Übergänge statt Umspringen in der Ferne. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
 - Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.
 - Geschwindigkeit (#66): Daniela misst auf dem iPhone 15 Pro Max 30 bis 50 FPS. Die Ersparnis der neuen Schalter ist nur ohne Grafikkarte gemessen. Die Einzelteile eines Blechlings sind seit #70 zusammengefasst.
 - Gesten und Tiere (#65): Die Tiere werfen keine Schatten. Fische sieht man nur dicht unter der Oberfläche. In der Weihnachtsedition leben auf der Insel Schneehasen statt Krebse und Frösche; Glühwürmchen gibt es dort nicht.
