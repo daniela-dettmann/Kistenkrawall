@@ -791,11 +791,11 @@ async function main() {
     const run = (hz, o) => { let n = 0; for (let k = 0; k < hz * 5; k++) if (!fpsSkip(o + k * 1000 / hz)) n++; return n / 5; };
     r.push(GFX.cap === (matchMedia('(pointer: coarse)').matches ? 40 : 60));
     btn(40).click(); r.push(GFX.cap === 40 && localStorage.getItem('kk-cap') === '40' && btn(40).getAttribute('aria-pressed') === 'true' && btn(60).getAttribute('aria-pressed') === 'false');
-    r.push(Math.abs(run(60, 9e6) - 40) < 1 && Math.abs(run(120, 5e6) - 40) < 1 && Math.abs(run(25, 7e6) - 25) < 0.5);
+    r.push(Math.abs(run(60, 9e6) - 40) < 1 && Math.abs(run(120, 5e6) - 40) < 1 && Math.abs(run(25, 7e6) - 25) < 0.5 && GFX.hz === 120);
     btn(30).click(); r.push(Math.abs(run(60, 3e6) - 30) < 1);
     // automatic sharpness measures against the limit: 40 of 40 is fine, 30 of 40 is not
     GFX.cap = 40; const d = GFX.dyn, keep = Object.assign({}, d); d.reset(); r.push(!d.step(40) && d.i === 0 && d.step(30) && d.i > 0); Object.assign(d, keep);
-    GFX.cap = 60; r.push(!fpsSkip(1) && !fpsSkip(2));
+    GFX.cap = 60; r.push(Math.abs(run(60, 2e6) - 60) < 0.5 && Math.abs(run(120, 4e6) - 60) < 1); GFX.hz = 0;
     // the loop itself: with a limit far below what this machine manages, frames are left out
     GFX.cap = 2; await new Promise(q => setTimeout(q, 700)); const n0 = GFX.drawn; await new Promise(q => setTimeout(q, 3000)); const n = GFX.drawn - n0; r.push(n >= 3 && n <= 8 || n);
     GFX.cap = cap0; btn(cap0).click(); if (st0 === null) localStorage.removeItem('kk-cap'); else localStorage.setItem('kk-cap', st0);

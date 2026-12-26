@@ -57,7 +57,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
     return {all:mean(a,'f'),start:mean(from.length?from:a.slice(0,1),'f'),end:mean(end,'f'),min:Math.min(...a.map(q=>q.f)),js:mean(a,'j'),t:a[a.length-1].t};};
   PERF.text=()=>{
     const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),L=['Kistenkrawall Messbericht','Version: '+appVersion()+' · '+diagDevice(),
-      'Bild: '+renderer.domElement.width+' × '+renderer.domElement.height+' · Bildschirm '+num(window.devicePixelRatio||1,1)+'-fach · '+(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))];
+      'Bild: '+renderer.domElement.width+' × '+renderer.domElement.height+' · Bildschirm '+num(window.devicePixelRatio||1,1)+'-fach, '+(GFX.hz||'?')+' Hz im Browser · '+(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))];
     if(!PERF.rounds.some(r=>r.rows.length))L.push('Noch keine Runde gemessen.');
     PERF.rounds.forEach((r,i)=>{const s=PERF.sum(r);if(!s)return;
       L.push('','Runde '+(i+1)+': '+r.map+(r.xmas?' (Weihnachten)':'')+(r.gap!==null?' · '+r.gap+' s nach der vorigen':''),'Einstellungen: '+(r.set0||r.set),

@@ -246,6 +246,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `6f64c8d` (PR #67: Sparsame
 - Zweck: Der Grafikchip bekommt Pausen und bleibt unter der Grenze, ab der das iPhone drosselt. Danielas Beobachtung: Der Einbruch kommt nach 10 bis 15 Sekunden und bleibt nach dem Neuladen derselben Karte.
 - `fpsSkip(now)` lässt Bildwechsel aus, `GFX.drawn` zählt gezeichnete Bilder. FPS-Anzeige, automatische Schärfe und Messbericht zählen danach.
 - Bei 60 Hz gehen 40 Bilder nicht gleichmäßig auf (Abstände 17 und 33 ms im Wechsel), 30 schon.
+- Safari begrenzt Webseiten und Web-Apps ab Werk auf rund 60 Hz, auch auf Danielas 120-Hz-Display. Abschalten: Einstellungen › Apps › Safari › Erweitert › Feature-Flags › „Prefer Page Rendering Updates near 60fps“ aus (soll ab iOS 26 auch für Web-Apps auf dem Home-Bildschirm wirken, Berichte sind uneinheitlich). Dann gehen 40 Bilder genau auf. `GFX.hz` misst, was der Browser liefert; ab 70 Hz steht es in der FPS-Anzeige, im Messbericht immer.
 
 ### Sparsamer zeichnen (#67, `js/lights.js`, `js/render.js`, `js/nature.js`, `js/ground.js`, `js/snow.js`, `js/gfx.js`)
 

@@ -373,8 +373,9 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
    the chip gets breaks and stays below that limit, without any change to the picture itself. 40 on phones and tablets, 60
    elsewhere. The game loop skips the screen refreshes in between; everything that counts frames counts drawn ones. */
 GFX.drawn=0;GFX.cap=(function(){let v=0;try{v=+localStorage.getItem('kk-cap');}catch(e){}return [30,40,60].includes(v)?v:matchMedia('(pointer: coarse)').matches?40:60;})();
-{let next=0;window.fpsSkip=now=>{
-  if(GFX.cap>=60)return false;
+GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds web pages at 60 even on 120 Hz screens, unless that is switched off
+{let next=0,n=0,t0=0;window.fpsSkip=now=>{
+  n++;if(now<t0||now-t0>1500){n=0;t0=now;}else if(now-t0>=1000){GFX.hz=Math.max(GFX.hz,Math.round(n*1000/(now-t0)));n=0;t0=now;}
   const step=1000/GFX.cap;if(next>now+step)next=now;   // the clock jumped or the limit changed
   if(now<next-1.5)return true;
   next=Math.max(next,now-step)+step;   // when it is too slow anyway, the next refresh is drawn
@@ -399,7 +400,7 @@ GFX.drawn=0;GFX.cap=(function(){let v=0;try{v=+localStorage.getItem('kk-cap');}c
     worst=Math.max(worst,now-prev);prev=now;n++;
     if(now-t0<500)return;
     const fps=n*1000/(now-t0);GFX.fps=fps;
-    if(on)el.textContent=Math.round(fps)+' FPS'+(GFX.cap<60?' (höchstens '+GFX.cap+')':'')+' · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(GFX.dyn.i?' · Schärfe '+Math.round(GFX.dyn.steps[GFX.dyn.i]*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
+    if(on)el.textContent=Math.round(fps)+' FPS'+(GFX.cap<60?' (höchstens '+GFX.cap+')':'')+(GFX.hz>70?' · Bildschirm '+GFX.hz+' Hz':'')+' · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(GFX.dyn.i?' · Schärfe '+Math.round(GFX.dyn.steps[GFX.dyn.i]*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
     n=0;t0=now;worst=0;
   })(t0);
 })();
