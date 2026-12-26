@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `43db526` (PR #70: Blechlinge bündeln)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `d7946d0` (PR #71: Nachschärfen)
 
 ## Links
 
