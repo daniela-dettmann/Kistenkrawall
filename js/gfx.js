@@ -368,6 +368,22 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
    }catch(e){console.warn(e);}
  };}
 
+/* ---------- Frame rate (settings › Grafik › Bildrate, Danielas Wunsch vom 26. Dezember 2026) ----------
+   An iPhone gives full power only for a few seconds, then it slows its graphics chip down. With fewer pictures per second
+   the chip gets breaks and stays below that limit, without any change to the picture itself. 40 on phones and tablets, 60
+   elsewhere. The game loop skips the screen refreshes in between; everything that counts frames counts drawn ones. */
+GFX.drawn=0;GFX.cap=(function(){let v=0;try{v=+localStorage.getItem('kk-cap');}catch(e){}return [30,40,60].includes(v)?v:matchMedia('(pointer: coarse)').matches?40:60;})();
+GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds web pages at 60 even on 120 Hz screens, unless that is switched off
+{let next=0,n=0,t0=0;window.fpsSkip=now=>{
+  n++;if(now<t0||now-t0>1500){n=0;t0=now;}else if(now-t0>=1000){GFX.hz=Math.max(GFX.hz,Math.round(n*1000/(now-t0)));n=0;t0=now;}
+  const step=1000/GFX.cap;if(next>now+step)next=now;   // the clock jumped or the limit changed
+  if(now<next-1.5)return true;
+  next=Math.max(next,now-step)+step;   // when it is too slow anyway, the next refresh is drawn
+  return false;};}
+{const _r=window.gfxRender;window.gfxRender=function(){GFX.drawn++;_r();};}
+{const all=document.querySelectorAll('#capSeg button'),mark=()=>{for(const b of all)b.setAttribute('aria-pressed',+b.dataset.cap===GFX.cap?'true':'false');};
+ for(const b of all)b.addEventListener('click',()=>{GFX.cap=+b.dataset.cap;try{localStorage.setItem('kk-cap',GFX.cap);}catch(e){}GFX.dyn.reset();GFX.dyn.change=true;mark();});mark();}
+
 /* ---------- FPS display: frames per second, time per frame, draw calls ---------- */
 (function(){
   const el=document.createElement('div');el.id='fps';el.hidden=true;
@@ -378,13 +394,13 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
   const btn=$('#fpsToggle'),label=()=>{if(btn)btn.setAttribute('aria-checked',on?'true':'false');el.hidden=!on;};
   if(btn)btn.addEventListener('click',()=>{on=!on;try{localStorage.setItem('kk-fps',on?'1':'0');}catch(e){}label();});
   label();
-  let n=0,t0=performance.now(),worst=0,prev=t0;
+  let n=0,t0=performance.now(),worst=0,prev=t0,seen=0;
   (function tick(now){
-    requestAnimationFrame(tick);
+    requestAnimationFrame(tick);if(GFX.drawn===seen)return;seen=GFX.drawn;
     worst=Math.max(worst,now-prev);prev=now;n++;
     if(now-t0<500)return;
     const fps=n*1000/(now-t0);GFX.fps=fps;
-    if(on)el.textContent=Math.round(fps)+' FPS · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(GFX.dyn.i?' · Schärfe '+Math.round(GFX.dyn.steps[GFX.dyn.i]*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
+    if(on)el.textContent=Math.round(fps)+' FPS'+(GFX.cap<60?' (höchstens '+GFX.cap+')':'')+(GFX.hz>70?' · Bildschirm '+GFX.hz+' Hz':'')+' · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(GFX.dyn.i?' · Schärfe '+Math.round(GFX.dyn.steps[GFX.dyn.i]*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
     n=0;t0=now;worst=0;
   })(t0);
 })();
@@ -399,7 +415,7 @@ GFX.dyn={steps:[1,0.9,0.8,0.7],i:0,top:1,wait:4,good:0,rest:0,was:0,up:0,
   reset(){this.i=0;this.wait=4;this.good=this.rest=this.was=this.up=0;},
   // called about once a second with the frame rate; true when the resolution has to change
   step(fps){
-    const i0=this.i;
+    const i0=this.i,top=Math.min(60,GFX.cap)/60;fps/=top;   // measured against what is allowed
     if(this.rest>0){this.rest--;return false;}
     if(this.up>0)this.up--;
     if(fps<52){
@@ -413,9 +429,9 @@ GFX.dyn={steps:[1,0.9,0.8,0.7],i:0,top:1,wait:4,good:0,rest:0,was:0,up:0,
     return this.i!==i0;
   }};
 (function(){
-  let n=0,t0=performance.now(),prev=t0;
+  let n=0,t0=performance.now(),prev=t0,seen=0;
   (function tick(now){
-    requestAnimationFrame(tick);
+    requestAnimationFrame(tick);if(GFX.drawn===seen)return;seen=GFX.drawn;
     const d=now-prev;prev=now;
     if(state!=='play'||document.hidden||!gfxOn('dyn')||navigator.webdriver||d>250){n=0;t0=now;return;}   // pauses and loading do not count
     n++;if(now-t0<1000)return;
@@ -460,9 +476,9 @@ for(const b of document.querySelectorAll('[data-gopt]'))b.addEventListener('clic
 gfxApply();
 /* Slow device: after two slow stretches in a row, switch to "Schnell" unless the player chose a mode themselves */
 (function(){
-  let n=0,t0=performance.now(),slow=0;
+  let n=0,t0=performance.now(),slow=0,seen=0;
   (function tick(now){
-    requestAnimationFrame(tick);
+    requestAnimationFrame(tick);if(GFX.drawn===seen)return;seen=GFX.drawn;
     if(state!=='play'||document.hidden){n=0;t0=now;return;}
     n++;
     if(now-t0>=4000){

@@ -428,6 +428,7 @@ let last=performance.now(),hudT=0;
 let frameErrors=0,frameErrorT=0;
 function loop(now){
   requestAnimationFrame(loop);
+  if(window.fpsSkip&&window.fpsSkip(now))return;   // settings › Grafik › Bildrate (gfx.js)
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   try{
     checkOrientation();

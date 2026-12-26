@@ -188,9 +188,11 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
       <div class="srow"><span class="slbl">Automatische Schärfe<small>Wird es eng, kurz etwas gröber, danach wieder scharf</small></span><button class="sw" data-gopt="dyn" role="switch" aria-checked="false" aria-label="Automatische Schärfe"><i></i></button></div>
       </section>
       <section class="sgrp" aria-label="Flüssiger spielen"><h3>Flüssiger spielen</h3>
+      <div class="srow col"><span class="slbl">Bildrate<small>Bilder pro Sekunde, höchstens. Weniger hält das iPhone kühler, das Bild selbst bleibt gleich</small></span><div class="seg" id="capSeg"><button data-cap="30" aria-pressed="false">30</button><button data-cap="40" aria-pressed="false">40</button><button data-cap="60" aria-pressed="true">60</button></div></div>
       <div class="srow"><span class="slbl">Spiegelbild vereinfachen<small>Kleinkram spiegelt sich nicht im Wasser</small></span><button class="sw" data-gopt="lean" role="switch" aria-checked="true" aria-label="Spiegelbild vereinfachen"><i></i></button></div>
       <div class="srow"><span class="slbl">Ferne vereinfachen<small>Boden und Muster weiter weg einfacher</small></span><button class="sw" data-gopt="plain" role="switch" aria-checked="true" aria-label="Ferne vereinfachen"><i></i></button></div>
       <div class="srow"><span class="slbl">FPS-Anzeige<small>Zeigt, wie flüssig das Spiel gerade läuft</small></span><button class="sw" id="fpsToggle" role="switch" aria-checked="false" aria-label="FPS-Anzeige"><i></i></button></div>
+      <div class="srow"><span class="slbl">Messbericht<small id="perfInfo" role="status">Das Spiel misst beim Spielen mit</small></span><button class="mini" id="perfCopy">Bericht kopieren</button></div>
       </section>
       <div class="srow" id="xmasRow" hidden><span class="slbl">Weihnachtsedition<small>Lädt das Spiel neu</small></span><button class="sw" id="xmasToggle" role="switch" aria-checked="true" aria-label="Weihnachtsedition"><i></i></button></div>
     </div>
@@ -363,6 +365,7 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
 <script src="js/net.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/update.js"></script>
+<script src="js/perf.js"></script>
 <script src="js/warm.js"></script>
 
 <script>

@@ -52,6 +52,7 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/street.js` | Straßen und Plätze der ebenen Karten: Asphalt, Pflaster, Pfützen, nasser Boden |
 | `js/water.js` | Wasser: Tiefenfarbe aus Küstenabstand, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/shadow.js` | Schattenkarte: Stehendes gemerkt und stückweise erneuert, Bewegtes in jedem Bild |
+| `js/perf.js` | Messbericht: schreibt während der Runde Bildzeiten mit, „Bericht kopieren“ in den Grafikeinstellungen |
 | `js/warm.js` | Lädt zuletzt: zeichnet hinter dem Ladebild (`#loading`) alles einmal, danach startet bei `kk-go` die Runde |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
 | `js/daynight.js` | Tag, Nacht und Wetter |
