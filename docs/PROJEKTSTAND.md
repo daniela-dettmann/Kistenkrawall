@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `db8373b` (PR #68: Bildrate begrenzen und Messbericht)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `f6d86f1` (PR #69: Bildrate „Offen“)
 
 ## Links
 
