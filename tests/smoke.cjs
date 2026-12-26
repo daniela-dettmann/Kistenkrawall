@@ -782,10 +782,25 @@ async function main() {
     sw('lamps'); updateMood(0.02); r.push(on() >= 1 && document.querySelector('[data-gopt=lamps]').getAttribute('aria-checked') === 'true');
     sw('mirror'); r.push(!gfxOn('mirror')); mirrorRender(true); r.push(MIRROR.on.value === 0); sw('mirror'); r.push(gfxOn('mirror'));
     sw('rays'); r.push(!gfxOn('rays')); sw('rays'); sw('sharp'); r.push(renderer.getPixelRatio() <= 1.5 && localStorage.getItem('kk-g-sharp') === '0'); sw('sharp');
-    const m = GFX.mode; gfxSet('schnell', false); updateMood(0.02); r.push(on() === 0 && [...document.querySelectorAll('[data-gopt]')].every(b => b.disabled)); gfxSet(m, false); updateMood(0.02); r.push([...document.querySelectorAll('[data-gopt]')].every(b => !b.disabled && b.getAttribute('aria-checked') === 'true'));
+    const m = GFX.mode; gfxSet('schnell', false); updateMood(0.02); r.push(on() === 0 && [...document.querySelectorAll('[data-gopt]')].every(b => b.disabled)); gfxSet(m, false); updateMood(0.02); r.push([...document.querySelectorAll('[data-gopt]')].every(b => !b.disabled && b.getAttribute('aria-checked') === (b.dataset.gopt === 'dyn' ? 'false' : 'true')));
     let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2 && LAMPS.patched === 2 && !!LAMPS.mesh);
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Lichter bei Nacht: Lampen beleuchten die Umgebung, Explosion blitzt auf, Schalter für Lichter, Spiegelungen, Lichtstrahlen und scharfes Bild');
+  check(await page.evaluate(() => {   // the three savers, and the groups in the settings
+    const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), d = GFX.dyn, pr = () => renderer.getPixelRatio(), top0 = d.top;
+    r.push([...document.querySelectorAll('.pane[data-s=grafik] .sgrp h3')].map(h => h.textContent).join() === 'Licht und Schatten,Wasser und Boden,Schärfe,Flüssiger spielen');
+    r.push(gfxOn('plain') && GFX.far.value === 1 && TX.ground.anisotropy <= 4); sw('plain'); r.push(GFX.far.value === 0 && localStorage.getItem('kk-g-plain') === '0'); sw('plain');
+    // sharpness: off by default; once on it goes down while it is slow, comes back step by step, and gives up if it does not help
+    r.push(!gfxOn('dyn')); sw('dyn'); r.push(gfxOn('dyn') && d.i === 0);
+    d.top = 2; r.push(d.step(48) && d.i === 1 && Math.abs(d.ratio() - 1.8) < 0.01 && d.step(38) && d.i === 3);
+    for (let i = 0; i < 40 && d.i; i++) d.step(60); r.push(d.i === 0); d.reset(); for (let i = 0; i < 4; i++) d.step(30); r.push(d.i === 0 && d.rest > 0);
+    d.reset(); d.i = 2; d.top = 2; d.change = true; gfxRender(); r.push(Math.abs(pr() - 1.6) < 0.01); d.top = top0; sw('dyn'); r.push(d.i === 0 && pr() === top0);
+    // mirror image: small things are out while it is drawn and back afterwards
+    const n = () => { let c = 0; scene.traverse(o => { if (o.visible) c++; }); return c; }, a = n(); MIRROR.water = MIRROR.water || true;
+    camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld(); MIRROR.small = 0; mirrorRender(true); r.push(MIRROR.small > 20 && n() === a);
+    for (const k of ['plain', 'lean', 'dyn']) localStorage.removeItem('kk-g-' + k);
+    return r.every(Boolean) || JSON.stringify(r);
+  }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, automatische Schärfe geht in Stufen herunter und wieder hoch');
   await page.evaluate(() => { DN.fixed = 0.5; DN.setWeather('regen', true); });
   await mood(400);
   check(await page.evaluate(() => DN.night === 0 && DN.wx.s > 0.8 && WX.streakMesh.visible && WX.streaks > 300 && WX.wet > 0.5 && WX.puddleMesh.visible && WX.puddles > 10 && scene.fog.far < 150 && DN.wx.storm && !RAYS.mesh.visible), 'Regen und Gewitter (ohne Lichtstrahlen): Regenstreifen, nasser Glanz, Pfützen, dichterer Dunst');

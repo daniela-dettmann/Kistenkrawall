@@ -183,7 +183,7 @@ const GROUND={on:false,layers:[],plants:[],weightAt:null,counts:{}};
   if(set&&renderer.capabilities.isWebGL2){
     const t0=performance.now();tex=build();GROUND.ms=performance.now()-t0;GROUND.layers=set.map(s=>s[0]);
     const col4=(i,f)=>set.map(s=>f(s[i])),U={
-      uGA:{value:tex.a},uGN:{value:tex.n},uGW:{value:tex.w},uGrd:GFX.grd,uTimeG:timeU,
+      uGA:{value:tex.a},uGN:{value:tex.n},uGW:{value:tex.w},uGrd:GFX.grd,uFarG:GFX.far,uTimeG:timeU,
       uGC:{value:col4(3,h=>new THREE.Vector3(...hex(h)))},uGS:{value:new THREE.Vector4(...col4(1,v=>1/v))},uGB:{value:new THREE.Vector4(...col4(2,v=>v))},uGP:{value:new THREE.Vector4(...col4(0,v=>DEPTH[v]))},
       uSwash:{value:river||VOLCANO?1:0},uSkyHor:sky.material.uniforms.hor,uSkyTop:sky.material.uniforms.top
     };
@@ -193,7 +193,7 @@ const GROUND={on:false,layers:[],plants:[],weightAt:null,counts:{}};
       gfxChain(o.material,sh=>{
         Object.assign(sh.uniforms,U);
         sh.fragmentShader=`precision highp sampler2DArray;
-          uniform sampler2DArray uGA;uniform sampler2DArray uGN;uniform sampler2D uGW;uniform vec3 uGC[4];uniform vec4 uGS;uniform vec4 uGB;uniform vec4 uGP;uniform float uTimeG;uniform float uSwash;uniform vec3 uSkyHor;uniform vec3 uSkyTop;
+          uniform sampler2DArray uGA;uniform sampler2DArray uGN;uniform sampler2D uGW;uniform vec3 uGC[4];uniform vec4 uGS;uniform vec4 uGB;uniform vec4 uGP;uniform float uFarG;uniform float uTimeG;uniform float uSwash;uniform vec3 uSkyHor;uniform vec3 uSkyTop;
           vec3 kkGn=vec3(0.0,1.0,0.0);float kkGw=0.0;float kkGh=0.5;\n`+sh.fragmentShader
         .replace('#include <map_fragment>',`#include <map_fragment>
           if(uGrd>0.5){
@@ -202,17 +202,17 @@ const GROUND={on:false,layers:[],plants:[],weightAt:null,counts:{}};
             // Relief with depth (instead of tessellation, which WebGL does not have): step down along the line of sight until the
             // height of the material is met. Only near the camera and inside one material, so nothing jumps at the borders.
             {int L=0;float a=w.x;for(int i=1;i<4;i++)if(w[i]>a){a=w[i];L=i;}
-             float D=uGP[L]*smoothstep(0.55,0.85,a)*smoothstep(17.0,8.0,dist);
+             float D=uGP[L]*smoothstep(0.55,0.85,a)*mix(smoothstep(17.0,8.0,dist),smoothstep(11.0,6.0,dist),uFarG);
              if(D>0.004){vec3 v=vViewPosition/dist,vw=inverseTransformDirection(v,viewMatrix);vec2 st=vw.xz/max(dot(v,normalize(vNormal)),0.28)*D/7.0;
                float f=uGS[L],l=float(L),z=0.0,g0=0.0,lod=max(0.0,px+log2(f)-0.7);
                for(int i=0;i<7;i++){float g=(1.0-textureLod(uGA,vec3(p*f,l),lod).a)-z;if(g<=0.0){p+=st*(g/min(g-g0,-0.001));break;}g0=g;p-=st;z+=1.0/7.0;}
              }}
             vec2 q=vec2(p.x*0.83-p.y*0.56,p.x*0.56+p.y*0.83)*0.29+0.37;   // a second, turned and larger copy hides the repeat
-            vec3 col[4];vec4 hh=vec4(-1.0);float far=0.30+0.45*smoothstep(8.0,40.0,dist);
+            vec3 col[4];vec4 hh=vec4(-1.0);float ez=uFarG*smoothstep(16.0,27.0,dist),far=mix(0.30+0.45*smoothstep(8.0,40.0,dist),1.0,ez);   // ez: „Ferne vereinfachen“, from 27 m on the large copy alone is enough
             vec3 ref=vec3(0.0);float hs[4];
             for(int i=0;i<4;i++){
               ref+=uGC[i]*w[i];if(w[i]<0.02)continue;float f=uGS[i],l=float(i);
-              vec4 a=textureGrad(uGA,vec3(p*f,l),dx*f,dy*f);col[i]=a.rgb;hs[i]=a.a;hh[i]=w[i]*1.3+a.a*0.55*min(1.0,w[i]*6.0);
+              vec4 a=vec4(0.5);if(ez<0.99){a=textureGrad(uGA,vec3(p*f,l),dx*f,dy*f);a.a=mix(a.a,0.5,ez);}col[i]=a.rgb;hs[i]=a.a;hh[i]=w[i]*1.3+a.a*0.55*min(1.0,w[i]*6.0);
             }
             // whatever stands higher wins at the border: blades and pebbles reach into the neighbour
             float top=max(max(hh.x,hh.y),max(hh.z,hh.w));vec4 k=max(hh-top+0.16,0.0);k/=(k.x+k.y+k.z+k.w);
@@ -220,7 +220,7 @@ const GROUND={on:false,layers:[],plants:[],weightAt:null,counts:{}};
             vec3 c=vec3(0.0),n=vec3(0.0);float hgt=0.0;
             for(int i=0;i<4;i++){   // the finer reading only for layers that show
               if(k[i]<0.02)continue;float f=uGS[i],l=float(i);
-              vec3 b=textureLod(uGA,vec3(q*f,l),max(0.0,px+log2(f*0.29)-0.6)).rgb,m=vec3(0.5,0.5,0.9);if(dist<45.0)m=textureLod(uGN,vec3(p*f,l),max(0.0,px+log2(f)-0.8)).xyz;
+              vec3 b=textureLod(uGA,vec3(q*f,l),max(0.0,px+log2(f*0.29)-0.6)).rgb,m=vec3(0.5,0.5,0.9);if(ez<0.99&&dist<45.0)m=mix(textureLod(uGN,vec3(p*f,l),max(0.0,px+log2(f)-0.8)).xyz,m,ez);
               c+=k[i]*mix(col[i],b,far)*2.318*mix(1.0,m.z,0.55)*mix(uGC[i]*shade,vColor,0.35);n+=k[i]*vec3((m.xy*2.0-1.0)*uGB[i],0.0);hgt+=k[i]*hs[i];}
             // the water line rises and falls with the waves (world.js); above it the ground stays damp, and hollows between the stones stay wet longest
             float wl=-1.65+sin(p.x*0.15+uTimeG)*0.12+cos(-p.y*0.2+uTimeG*1.3)*0.10,wy=vKkG.y+(hgt-0.5)*0.10;

@@ -6,10 +6,11 @@
    - halbe Auflösung (höchstens 720 Bildpunkte breit), Wellen verdecken den Unterschied,
    - jedes zweite Bild, abwechselnd mit den Schatten; dazwischen bleibt das letzte Spiegelbild an seinem Platz,
    - Blechlinge, Kisten und Hauptquartiere nur, wenn ihr Spiegelbild von hier aus wirklich aufs Wasser fällt,
+   - „Spiegelbild vereinfachen“ (Einstellungen, an): auch kleine Teile und Schmuck fehlen im Spiegelbild,
    - Kleinkram (Gras, Blumen, Kiesel, Schattenflecken, Staub) spiegelt sich nicht: Er liegt auf Ebene 1, die nur die
      Spielkamera sieht. */
 'use strict';
-const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},y:-1.65,frames:0,seen:false,skipped:0,reach:1e9,wetAt:null,hide(o){o.layers.set(1);}};
+const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},y:-1.65,frames:0,seen:false,skipped:0,small:0,reach:1e9,wetAt:null,hide(o){o.layers.set(1);}};
 camera.layers.enable(1);
 (function(){
   const rt=new THREE.WebGLRenderTarget(512,256,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
@@ -41,13 +42,31 @@ camera.layers.enable(1);
     for(const u of units)if(u.bot&&u.bot.g){const v=isVeh(u);skip(u.bot.g,u.x,hgt(u.x,u.z),u.z,v?3.4:2.4,v?2.2:1);}
     for(const c of crates)skip(c.m,c.x,c.y,c.z,c.state==='fall'?5:1.4,1);
     for(const q of hqs)skip(q.g,q.x,hgt(q.x,q.z),q.z,6,3.4);
-    MIRROR.skipped=off.length;
+    MIRROR.skipped=off.length;if(gfxOn('lean'))skipSmall();
+  }
+  // „Spiegelbild vereinfachen“: what is too small to be made out in the waves is left out. Buildings, trees, bridges,
+  // sky and the Blechlinge stay; they only lose key, lamp, antenna and weapon there.
+  let small=null,smallT=-99;
+  function skipSmall(){
+    if(!small||gameT-smallT>12||gameT<smallT){
+      small=[];smallT=gameT;const own=new Set();for(const u of units)own.add(u.bot.g);for(const c of crates)own.add(c.m);for(const h of hqs)own.add(h.g);
+      const s=new THREE.Vector3(),all=(o,moving)=>{if(own.has(o))return;const mv=moving||o.userData.kkMove;
+        if(o.isMesh&&!mv&&!(Array.isArray(o.material))&&o.layers.mask&1&&o.geometry&&o.geometry.attributes.position){
+          if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius*o.getWorldScale(s).length()/1.73;
+          if(o.isInstancedMesh?r<0.45:r<1.1)small.push(o);}
+        else if(o.isSprite&&o.scale.x<1.5)small.push(o);
+        for(const q of o.children)all(q,mv);};
+      all(scene,false);
+    }
+    for(const o of small)if(o.visible){o.visible=false;off.push(o);}
+    for(const u of units){const b=u.bot;if(!b||isVeh(u)||!b.g.visible)continue;for(const o of [b.key,b.bulb,b.antP,b.gun,b.blob])if(o&&o.visible){o.visible=false;off.push(o);}}
+    MIRROR.small=small.length;
   }
   window.mirrorRender=function(turn){
     if(!MIRROR.water||!gfxOn('mirror')){MIRROR.on.value=0;return;}
     if(!turn&&MIRROR.on.value>0&&state!=='menu')return;
     camera.updateMatrixWorld();MIRROR.seen=waterSeen();if(!MIRROR.seen||camera.position.y<MIRROR.y+0.05)return;
-    renderer.getDrawingBufferSize(sz);const w=Math.min(720,Math.round(sz.x/2)),h=Math.max(1,Math.round(w*sz.y/sz.x));
+    renderer.getDrawingBufferSize(sz);const w=Math.min(gfxOn('lean')?600:720,Math.round(sz.x/2)),h=Math.max(1,Math.round(w*sz.y/sz.x));
     if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
     // the camera under the surface
     const y2=2*MIRROR.y;camera.getWorldDirection(look);
