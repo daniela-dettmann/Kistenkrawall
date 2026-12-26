@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 25. Dezember 2026 · Live-Version auf `main`: `a8f9ffb` (PR #65: Gesten der Blechlinge und kleine Tiere je Karte)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `32ecad2` (PR #66: Flüssiger spielen, Grafikeinstellungen in Gruppen)
 
 ## Links
 
