@@ -637,8 +637,23 @@ async function main() {
   check(await page.evaluate(() => {
     const u = spawnUnit(0, 0, 30, 'kaempfer'); let n = 0; u.bot.g.traverse(o => { if (o.isMesh && o.visible) n++; });
     u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1);
-    return n <= 17 && renderer.shadowMap.autoUpdate === false;
-  }), 'Blechlinge sind je Gelenk zusammengefasst, stehende und bewegte Schatten sind getrennt');
+    return n <= 3 && renderer.shadowMap.autoUpdate === false || n;
+  }) === true, 'Blechlinge: ein Netz für Körper, Arme, Beine und Schlüssel, stehende und bewegte Schatten sind getrennt');
+  check(await page.evaluate(() => {   // the joints still move the right corners: where the shader puts them, worked out by hand
+    const u = spawnUnit(0, 0, 30, 'kaempfer'), b = u.bot, m = b.mesh, a = m.geometry.attributes, r = [], v = new THREE.Vector3(), P = b.paint.userData.kkU.parts.value;
+    const joints = [b.g, ...b.legs, ...b.arms, b.antP, b.key], rest = i => v.fromBufferAttribute(a.position, i).applyMatrix4(P[a.aPart.getX(i)]).clone();
+    b.g.updateMatrixWorld(true); const used = new Set(a.aPart.array); r.push([0, 1, 2, 3, 4, 6].every(j => used.has(j)));
+    const all = [...a.aPart.array.keys()], before = all.map(rest), far = [0, 0, 0, 0, 0, 0, 0];   // how far the corner that moves most has moved, per joint
+    b.legs[0].rotation.x = 0.5; b.arms[1].rotation.x = -2.7; b.key.rotation.z = 1; b.g.updateMatrixWorld(true);
+    for (const i of all) { const j = a.aPart.getX(i); far[j] = Math.max(far[j], rest(i).distanceTo(before[i])); }
+    r.push([1, 4, 6].every(j => far[j] > 0.05) && [0, 2, 3, 5].every(j => far[j] < 1e-6) || far);
+    r.push([1, 2, 3, 4, 5, 6].every(j => P[j] === joints[j].matrix) && P[0].equals(new THREE.Matrix4()));
+    r.push(m.customDepthMaterial.userData.parts.value === P && m.castShadow);   // the shadow moves along
+    let out = 0; for (let i = 0; i < a.position.count; i++) if (rest(i).distanceTo(m.geometry.boundingSphere.center) > m.geometry.boundingSphere.radius) out++; r.push(out === 0 || out);
+    const v2 = spawnUnit(0, 3, 30, 'kaempfer'); r.push(v2.bot.paint !== b.paint && v2.bot.mesh.customDepthMaterial !== m.customDepthMaterial);
+    for (const w of [u, v2]) { w.alive = false; scene.remove(w.bot.g); scene.remove(w.bot.blob); w.tag.el.remove(); units.splice(units.indexOf(w), 1); }
+    return r.every(q => q === true) || JSON.stringify(r);
+  }) === true, 'Blechlinge: Arme, Beine und Schlüssel bewegen sich im gemeinsamen Netz, der Schatten auch');
   check(await page.evaluate(() => {
     // a figure's shadow sits right in every single picture: move it, draw once, look into the shadow map at the old and the new place
     const u = units.find(q => q !== player && q.team === 0 && q.bot.g.visible && !isVeh(q)) || player, g = u.bot.g, p0 = g.position.clone();
@@ -747,6 +762,13 @@ async function main() {
   await clickHidden(page, '#fpsToggle');
   await page.waitForTimeout(1300);
   check(await page.evaluate(() => !document.querySelector('#fps').hidden && /FPS/.test(document.querySelector('#fps').textContent) && localStorage.getItem('kk-fps') === '1'), 'FPS-Anzeige lässt sich einschalten');
+  check(await page.evaluate(async () => {   // the display wraps on narrow screens and never covers the settings
+    const e = document.querySelector('#fps'), s = document.querySelector('#panelSettings'), m = document.querySelector('#menu'), was = [s.hidden, m.hidden], r = [];
+    const wait = async v => { for (let i = 0; i < 60; i++) { if ((e.style.visibility === 'hidden') === v) return true; await new Promise(q => setTimeout(q, 250)); } return false; };
+    r.push(e.style.maxWidth !== '' && getComputedStyle(e).whiteSpace === 'normal');
+    m.hidden = false; s.hidden = false; r.push(await wait(true)); s.hidden = true; r.push(await wait(false)); [s.hidden, m.hidden] = was;
+    return r.every(Boolean) || JSON.stringify(r);
+  }) === true, 'FPS-Anzeige passt aufs Hochformat und verdeckt die Einstellungen nicht');
   await page.evaluate(() => localStorage.removeItem('kk-fps'));
   await clickHidden(page, '#gfxSeg [data-g=schnell]');
   check(await page.evaluate(() => GFX.mode === 'schnell' && localStorage.getItem('kk-gfx') === 'schnell' && document.querySelector('#gfxSeg [data-g=schnell]').getAttribute('aria-pressed') === 'true' && !GFX.contact.visible && sun.shadow.mapSize.x === 1024) && await lit() > 200,

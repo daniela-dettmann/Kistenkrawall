@@ -70,7 +70,7 @@ function makeTurm(team){
 }
 function spawnUnit(team,x,z,role,kind){
   const vk=VEH[kind]?kind:null,V=vk?VEH[vk]:null;
-  const bot=vk==='tank'?makeTank(team):vk==='buggy'?makeBuggy(team):vk==='moerser'?makeMortar(team):vk==='turm'?makeTurm(team):makeBot(team);
+  const bot=vk==='tank'?makeTank(team):vk==='buggy'?makeBuggy(team):vk==='moerser'?makeMortar(team):vk==='turm'?makeTurm(team):HULL.pack(makeBot(team));
   const nm=freshName();
   const u={id:nextId++,team,kind:vk||'bot',name:vk?(vk==='turm'?'Turm':V.label+' '+nm):nm,x,z,h:team?0:Math.PI,hull:team?0:Math.PI,
     hp:V?V.hp:100,maxHp:V?V.hp:100,r:V?V.r:0.45,alive:true,dying:0,lastFire:-9,

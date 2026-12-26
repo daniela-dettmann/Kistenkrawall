@@ -134,12 +134,14 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
   // shader: uLook = yaw, pitch, tilt, set by gesture.js. The model stays one mesh, one draw call.
   const HEAD=`float kkHeadW(vec3 p){return dot(uLook,uLook)<1e-6||(p.z<-0.36&&p.y<1.6)?0.0:smoothstep(1.25,1.31,p.y);}
     mat3 kkTurn(vec3 a){vec3 s=sin(a),c=cos(a);return mat3(c.x,0.0,-s.x, 0.0,1.0,0.0, s.x,0.0,c.x)*mat3(1.0,0.0,0.0, 0.0,c.y,s.y, 0.0,-s.y,c.y)*mat3(c.z,s.z,0.0, -s.z,c.z,0.0, 0.0,0.0,1.0);}\n`;
+  const PARTS='attribute float aPart;uniform mat4 uPart[7];mat4 kkPart(){return uPart[int(aPart+0.5)];}';let packN=0;
   function compile(sh){
     const u=this.userData.kkU;
     Object.assign(sh.uniforms,{uWear:{value:tex},uDmg:u.dmg,uId:u.id,uSym:u.sym,uGlow:u.glow,uTime:timeV(),uWet:HULL.wet,uNight:HULL.night,uQ:HULL.q,uDust:HULL.dust,uDustK:HULL.dustK,uRoll:u.roll,uLook:u.look});
-    sh.vertexShader='attribute vec4 aFace;attribute vec3 aSurf;attribute vec3 aTint;uniform float uRoll;uniform vec3 uLook;varying vec4 vFace;varying vec3 vSurf;varying vec3 vTint;\n'+HEAD+
-      sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=aFace;vSurf=aSurf;vTint=aTint;if(aSurf.x>7.5&&aSurf.x<8.5)vFace.y+=uRoll;\nif(kkHw>0.0)transformed=kkHead*(transformed-vec3(0.0,1.27,0.0))+vec3(0.0,1.27,0.0);')
-      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nfloat kkHw=kkHeadW(position);mat3 kkHead=mat3(1.0);if(kkHw>0.0){kkHead=kkTurn(uLook*kkHw);objectNormal=kkHead*objectNormal;}');
+    sh.vertexShader='#ifdef KK_PARTS\n'+PARTS+'\n#endif\nattribute vec4 aFace;attribute vec3 aSurf;attribute vec3 aTint;uniform float uRoll;uniform vec3 uLook;varying vec4 vFace;varying vec3 vSurf;varying vec3 vTint;\n'+HEAD+
+      sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=aFace;vSurf=aSurf;vTint=aTint;if(aSurf.x>7.5&&aSurf.x<8.5)vFace.y+=uRoll;\nif(kkHw>0.0)transformed=kkHead*(transformed-vec3(0.0,1.27,0.0))+vec3(0.0,1.27,0.0);\n#ifdef KK_PARTS\ntransformed=(kkPart()*vec4(transformed,1.0)).xyz;\n#endif')
+      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nfloat kkHw=kkHeadW(position);mat3 kkHead=mat3(1.0);if(kkHw>0.0){kkHead=kkTurn(uLook*kkHw);objectNormal=kkHead*objectNormal;}\n#ifdef KK_PARTS\nobjectNormal=mat3(kkPart())*objectNormal;\n#endif');
+    if(u.parts)sh.uniforms.uPart=u.parts;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>'+PARS)
       .replace('#include <map_fragment>',BODY)
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(kkH!=0.0||true)normal=kkBump(-vViewPosition,normal,kkH);')
@@ -148,6 +150,36 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
       .replace('#include <envmap_fragment>',LIGHT);
   }
   const key=()=>'kkHull';
+  /* One Blechling, one mesh (Danielas Wunsch vom 26. Dezember 2026): body, costume, arms, legs, antenna and key used to be
+     up to eight meshes, each drawn twice (picture and shadow). Now they share one geometry; aPart says to which joint a
+     corner belongs, uPart holds the joints. The joints stay ordinary objects, so game.js and gesture.js turn them as before,
+     and the uniform points straight at their matrices. */
+  const depthKey=()=>'kkPartDepth';
+  function depthCompile(sh){sh.uniforms.uPart=this.userData.parts;sh.vertexShader=PARTS+'\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(kkPart()*vec4(transformed,1.0)).xyz;');}
+  function join(list){
+    const at={position:3,normal:3,aFace:4,aSurf:3,aTint:3},g=new THREE.BufferGeometry();let n=0,m=0;for(const q of list){n+=q.g.attributes.position.count;m+=q.g.index.count;}
+    for(const k in at){const a=new Float32Array(n*at[k]);let o=0;for(const q of list){a.set(q.g.attributes[k].array,o);o+=q.g.attributes[k].array.length;}g.setAttribute(k,new THREE.BufferAttribute(a,at[k]));}
+    const id=new Float32Array(n),ix=new (n>65535?Uint32Array:Uint16Array)(m);let o=0,p=0;
+    for(const q of list){const c=q.g.attributes.position.count,I=q.g.index.array;id.fill(q.j,o,o+c);for(let i=0;i<I.length;i++)ix[p++]=I[i]+o;o+=c;}
+    g.setAttribute('aPart',new THREE.BufferAttribute(id,1));g.setIndex(new THREE.BufferAttribute(ix,1));
+    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1.15,0),1.75);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1,-0.1,-1),new THREE.Vector3(1,2.6,1));   // arms up, hat on
+    g.userData.kkHull=g.userData.kkRound=true;return g;
+  }
+  HULL.pack=function(b){
+    {const k=new THREE.Object3D();k.position.copy(b.key.position);k.add(b.key);b.key.position.set(0,0,0);b.g.add(k);b.key=k;}   // the key becomes a joint, too
+    const joints=[null,b.legs[0],b.legs[1],b.arms[0],b.arms[1],b.antP,b.key],list=[],old=[];
+    const take=(o,j)=>{if(o.isMesh&&o.visible&&o.material===b.paint&&o.geometry.userData.kkHull){list.push({g:o.geometry,j});old.push(o);}};
+    for(const o of b.g.children)take(o,0);
+    joints.forEach((o,j)=>{if(o&&o.visible)for(const c of o.children)take(c,j);});
+    if(list.length<2)return b;
+    const name='pack'+list.map(q=>q.j+':'+(q.g.userData.kkId||(q.g.userData.kkId=++packN))).join(',');
+    const geo=MODEL.get(name,()=>join(list));geo.userData.build=()=>join(list.map(q=>({g:MODEL.low(q.g),j:q.j})));
+    const parts={value:joints.map(o=>o?o.matrix:new THREE.Matrix4())},m=new THREE.Mesh(geo,b.paint);
+    for(const o of old)o.parent.remove(o);
+    b.paint.userData.kkU.parts=parts;b.paint.defines=Object.assign({},b.paint.defines,{KK_PARTS:''});
+    const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});dm.userData.parts=parts;dm.onBeforeCompile=depthCompile;dm.customProgramCacheKey=depthKey;
+    m.customDepthMaterial=dm;m.castShadow=m.receiveShadow=true;b.g.add(m);b.mesh=m;return b;   // added last: the joints are up to date when it is drawn
+  };
   /* A material for a whole model. Every unit gets its own (its damage, its flash, its tracks); the program is shared. */
   HULL.mat=function(color,o){
     o=o||{};const m=new THREE.MeshPhongMaterial({color,emissive:0x000000,reflectivity:1,combine:THREE.MixOperation});
