@@ -81,6 +81,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `32ecad2` (PR #66: Flüssig
 | #64 | Grafik Paket A „Boden und Ufer“ (Danielas Wunsch vom 25. Dezember: mehr Leben, schönere Texturen): Statt einer einzigen Bodentextur hat jede Naturkarte vier eigene Materialien (Wiese, Erde, Sand, Kies, Laub, Moos, Steinplatten, Rippelsand, Asche, Basalt, Schlacke, Mondstaub, Fels), die ineinandergreifen. Nahe der Kamera haben sie echte Tiefe, als Ersatz für Tessellation, die es im Browser nicht gibt. Am Wasser ein nasser, dunkler Rand, Steine, Schilf und Seerosen; die Oasen der Wüste haben klares Wasser. Neuer Schalter „Boden und Ufer“. Nebenbei behoben: Die kleinen Steine auf den Wiesen fehlten seit einem Tippfehler (eine Anweisung stand im Kommentar), und die Türen der Mondkuppeln standen aus demselben Grund in der Mitte der Kuppel | gemergt |
 | #65 | Grafik Paket B „Gesten und Tiere“ (Danielas Auftrag vom 25. Dezember): Blechlinge schauen sich um, winken, reden mit der Hand, wippen in der Bauruhe im Takt der Musik, schütteln sich bei Regen und Schnee und jubeln nach einer überstandenen Welle und am Ende der Runde. Auf jeder Karte außer dem Mond leben kleine Tiere, die flüchten, wenn jemand kommt oder es knallt: Krebse, Frösche, Fische, Eidechsen, Feuersalamander, Schneehasen, Tauben, dazu nachts Glühwürmchen | gemergt |
 | #66 | Flüssiger spielen (Danielas Rückmeldung vom 25. Dezember: 30 bis 50 FPS auf dem iPhone): drei neue Schalter unter Einstellungen › Grafik, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ (beide an) und „Automatische Schärfe“ (aus). Der Grafikbereich ist in die Gruppen Licht und Schatten, Wasser und Boden, Schärfe und Flüssiger spielen sortiert | gemergt |
+| #67 | Sparsamer zeichnen (Danielas Beobachtung vom 26. Dezember: Es beginnt mit 60 FPS und bricht dann auf 25 bis 40 ein): Lampen, Schatten, Blätter, Boden und Schneespuren rechnen nur noch, was man sieht. 8 bis 38 Prozent weniger Zeit pro Bild je nach Karte, das Bild bleibt fast gleich. Kein Weichzeichner mehr hinter Team-Anzeigen und Kamera-Knopf | gemergt |
 
 ## Was umgesetzt ist
 
@@ -231,6 +232,17 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `32ecad2` (PR #66: Flüssig
 - Tiere: Insel Krebse, Frösche, Fische · Dschungel Frösche, Eidechsen, Fische · Wüste Eidechsen, Frösche an den Oasen · Vulkan Feuersalamander, Krebse · Gebirge Schneehasen · verschneite Insel Schneehasen, Fische · Stadt, Flughafen, Weihnachtsmarkt Tauben in Schwärmen · Mond keine. In klaren Nächten Glühwürmchen auf der grünen Insel und im Dschungel.
 - Kommt jemand näher oder knallt es, bringen sie sich in Sicherheit: Krebse graben sich ein, Frösche springen ins Wasser, Tauben fliegen als Schwarm davon. Später kommen sie wieder. Fische springen ab und zu.
 - Nur zum Anschauen: Niemand stößt daran, Schüsse treffen sie nicht, im Mehrspieler sieht jedes Gerät seine eigenen. Je Tierart ein Zeichenvorgang, gezeichnet wird nur, was nah und vor der Kamera ist. Tiere nur auf „Hoch“, Gesten immer.
+
+### Sparsamer zeichnen (#67, `js/lights.js`, `js/render.js`, `js/nature.js`, `js/ground.js`, `js/snow.js`, `js/gfx.js`)
+
+Über zwei Spielminuten gemessen wird das Spiel nicht schwerer. Der Einbruch nach dem Start passt zu einem iPhone, das seinen Grafikchip drosselt, wenn er dauerhaft voll ausgelastet ist; bewiesen ist das nicht. Deshalb braucht jedes Bild jetzt weniger Rechenzeit. Gemessen ohne Grafikkarte, je nach Karte 8 bis 38 Prozent weniger.
+
+- Lampen: `LAMPS.mark()` markiert vor jedem Bild das erste Licht hinter dem letzten brennenden (Reichweite kleiner als 0), dort hört der Shader auf. Außer Reichweite rechnet er eine Lampe nicht. Vorher kostete das auch am Tag rund ein Zehntel der Bildzeit.
+- Schatten: ab 22 m sowie auf Blättern und Gras (`KK_SOFT4`) vier statt 16 Ablesungen.
+- Blätter: ohne den kaum sichtbaren Glanz.
+- Boden: einfachere Ablesung der Materialien und der großen Flecken.
+- Schneespuren: genau geprüft nur dort, wo es Spuren gibt.
+- Team-Anzeigen und Kamera-Knopf: kein `backdrop-filter` mehr. Der Browser müsste ihn über dem 3D-Bild ständig neu berechnen.
 
 ### Flüssiger spielen (#66, `js/gfx.js`, `js/mirror.js`, `js/ground.js`)
 
@@ -409,6 +421,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Musik im Hintergrund im Spiel (#52): Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke; Schalter aus hält sie an und wird gemerkt; ab Werk aus, ohne Einschalten wird nichts gerechnet (#53); fertige Stücke bleiben nach dem Neuladen erhalten, Anzeige „Bereit“, Service Worker behält sie bei Updates (#54); startet wie auf dem iPhone erst beim Loslassen des Fingers, ein abgelehnter Versuch blockiert den nächsten nicht (#55)
 - Boden und Ufer (#64) auf Insel, Dschungel, Wüste, Vulkan und Mond: vier Materialien, an bekannten Stellen das richtige, Tiefe verändert das Bild, Schalter wirkt sofort in beide Richtungen, „Niedrig“ wie früher, Schilf, Seerosen und Steine nur am Wasser und nie auf einer Brücke; verschneite Karten behalten ihren Boden
 - Gesten und Tiere (#65): Umschauen, Winken, Schütteln und Jubeln bewegen Kopf und Arme, im Laufen und kurz danach keine Geste, Tragen beendet das Jubeln, der Takt der Musik ist ablesbar; auf allen neun Karten die richtigen Tierarten, nie in Häusern, sie flüchten, auf „Niedrig“ keine; Glühwürmchen nur nachts
+- Sparsamer zeichnen (#67): Das Ende der brennenden Lampen stimmt für jede Reihenfolge, eine Lampe erhellt nachts wirklich den Boden, Blätter haben die einfachen Schatten, im Spiel gibt es keinen Weichzeichner
 - Flüssiger spielen (#66): Gruppen in den Grafikeinstellungen, die drei Schalter wirken sofort und werden gemerkt, die Schärfe geht in Stufen herunter und wieder hoch und gibt auf, wenn es nicht hilft; nach dem Spiegelbild ist alles wieder sichtbar
 - Tippe zum Starten (#62), mit nachgebildeten Ton-Regeln des iPhones: eine Berührung ohne echten Tipp gibt nichts frei, ein Tipp öffnet das Menü mit Musik, auf einer anderen Karte beginnt die Runde nach dem Tipp gleich mit Musik, die Einstellungen sagen, ob die Musik im Hintergrund weiterlief
 
@@ -465,6 +478,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
+- Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.
 - Geschwindigkeit (#66): Daniela misst auf dem iPhone 15 Pro Max 30 bis 50 FPS. Die Ersparnis der neuen Schalter ist nur ohne Grafikkarte gemessen. Weitere Möglichkeit, noch nicht bestellt: die etwa neun Einzelteile eines Blechlings zusammenfassen (mit 18 Blechlingen rund 100 Zeichenvorgänge mehr als mit 6).
 - Gesten und Tiere (#65): Die Tiere werfen keine Schatten. Fische sieht man nur dicht unter der Oberfläche. In der Weihnachtsedition leben auf der Insel Schneehasen statt Krebse und Frösche; Glühwürmchen gibt es dort nicht.
 - Boden und Ufer (#64): ohne Grafikkarte kostet der neue Boden je nach Blick 35 bis 100 Prozent mehr Bildzeit, die Tiefe allein nur 3 bis 15 Prozent. Ob das iPhone flüssig bleibt, muss Daniela prüfen; sonst den Schalter „Boden und Ufer“ ausschalten. In der Weihnachtsedition liegt auf der Insel Schnee, dort ist der neue Boden erst nach dem Umschalten auf „normal“ zu sehen.

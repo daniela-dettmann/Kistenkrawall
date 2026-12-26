@@ -12,6 +12,16 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
   'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; vec3 o = max( color - 0.62, 0.0 ); return min( color, 0.62 ) + 0.33 * ( 1.0 - exp( -o / 0.33 ) ); }');
 renderer.toneMapping=THREE.CustomToneMapping;renderer.toneMappingExposure=1.0;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// Soft shadows read the shadow map 16 times for every pixel. From 22 m on a step of the map is about as small as a pixel,
+// there four reads look the same; leaves and grass (KK_SOFT4) are so restless that four are enough everywhere.
+{const C=THREE.ShaderChunk,k='float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {',s=C.shadowmap_pars_fragment;
+ if(s.includes(k)){C.shadowmap_pars_fragment=s.replace(k,k+`
+  #ifndef KK_SOFT4
+  if(gl_FragCoord.w<1.0/22.0)
+  #endif
+  {vec3 q=shadowCoord.xyz/shadowCoord.w;q.z+=shadowBias;if(q.x<0.0||q.x>1.0||q.y<0.0||q.y>1.0||q.z>1.0)return 1.0;
+   vec2 t=1.0/shadowMapSize,f=fract(q.xy*shadowMapSize+0.5),u=q.xy-f*t;
+   return mix(mix(texture2DCompare(shadowMap,u,q.z),texture2DCompare(shadowMap,u+vec2(t.x,0.0),q.z),f.x),mix(texture2DCompare(shadowMap,u+vec2(0.0,t.y),q.z),texture2DCompare(shadowMap,u+t,q.z),f.x),f.y);}`);renderer.kkSoft4=true;}}
 // If the device resets the GPU (low memory, long time in background), three.js restores the
 // context by itself; meanwhile the game pauses and shows a hint instead of a frozen picture.
 let glLost=false;

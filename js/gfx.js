@@ -89,7 +89,7 @@ scene.traverse(o=>{
     sh.vertexShader='varying vec3 vKkG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKkG=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader='uniform float uWet;uniform float uGrd;uniform sampler2D uRockT;uniform vec4 uSlope;varying vec3 vKkG;\n'+sh.fragmentShader.replace('#include <map_fragment>',
       `#include <map_fragment>
-      float kg=texture2D(map,vKkG.xz*0.021).g;float kg2=texture2D(map,vKkG.xz*0.006+0.37).r;
+      ${renderer.capabilities.isWebGL2?'float kg=textureLod(map,vKkG.xz*0.021,0.7).g;float kg2=textureLod(map,vKkG.xz*0.006+0.37,0.0).r;   // so large that one plain reading is enough':'float kg=texture2D(map,vKkG.xz*0.021).g;float kg2=texture2D(map,vKkG.xz*0.006+0.37).r;'}
       ${lawn?`// sand and trodden earth: fine grit instead of blades of grass
       {float kkS=(1.0-uGrd)*smoothstep(0.012,0.055,vColor.r-vColor.g);float kkR=texture2D(uRockT,vKkG.xz*0.55).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72+0.18*kkR),kkS);}`:''}
       {float kkN=inverseTransformDirection(normalize(vNormal),viewMatrix).y,kkK=uSlope.w*smoothstep(0.86,0.66,kkN)*(1.0-0.65*uGrd);   // steep ground: bare rock or earth
@@ -200,7 +200,7 @@ setInterval(()=>{
   // Shadows: js/shadow.js keeps what stands still and draws what moves in every frame. Without WebGL 2: every second frame.
   renderer.shadowMap.autoUpdate=false;let frameNo=0;
   window.gfxRender=function(){
-    renderer.info.reset();
+    renderer.info.reset();if(typeof LAMPS!=='undefined')LAMPS.mark();
     const sh=(frameNo++&1)===0,own=typeof SHADOW!=='undefined'&&SHADOW.on;renderer.shadowMap.needsUpdate=own||sh||state==='menu';
     const m0=typeof MIRROR!=='undefined'?MIRROR.frames:0;
     if(window.mirrorRender)window.mirrorRender(!sh);   // every second frame (mirror.js)

@@ -75,6 +75,7 @@ if(SNOW.on)(function(){
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.66,0.73,0.85),clamp(kkT*1.6,0.0,1.0)*0.9${MARKET?'*smoothstep(0.45,0.75,vColor.b)':''});
           diffuseColor.rgb+=vec3(0.14,0.14,0.15)*clamp((kkTb-kkT)*2.0,0.0,1.0)${MARKET?'*smoothstep(0.45,0.75,vColor.b)':''};`)
         .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+          if(kkT+kkTb>0.0)   // untouched snow needs no second look
           {float kkX=texture2D(uTrail,kkTU+vec2(uTrailPx,0.0)).r-texture2D(uTrail,kkTU-vec2(uTrailPx,0.0)).r;
            float kkZ=texture2D(uTrail,kkTU+vec2(0.0,uTrailPx)).r-texture2D(uTrail,kkTU-vec2(0.0,uTrailPx)).r;
            normal=normalize(normal+(viewMatrix*vec4(kkX*2.4,0.0,kkZ*2.4,0.0)).xyz);}`);

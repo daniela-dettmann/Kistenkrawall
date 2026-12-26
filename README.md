@@ -123,7 +123,7 @@ Der **Vulkan** weicht davon ab: Der Lavastrom in der Mitte ist breiter, darin li
 
 `js/hull.js` enthält einen Shader für alle Figuren, Fahrzeuge und Kisten. Jede Fläche trägt ihren Werkstoff (`HK`: Lack, Stahl, Gummi, Glas …) und ihre Farbe als Attribut, deshalb kommt eine Einheit mit einem Material aus. Formen entstehen mit `new HULL.Hull()` und den Bausteinen in `HULL.B`; `js/models.js` legt sie im Zwischenspeicher `MODEL.get(name, bau)` ab und tauscht in der Ferne auf eine gröbere Fassung (`MODEL.detail`).
 
-`js/lights.js` führt eine Liste aller Lampen (`LAMPS.add(x, y, z, farbe, stärke, reichweite)`), aber nur `LAMPS.N` echte Lichter, die jedes Bild zu den nächsten Lampen wandern. Die Zahl der Lichter darf sich im Spiel nicht ändern, sonst übersetzt three.js alle Materialien neu. Aufwendige Effekte fragen `gfxOn('mirror' | 'lamps' | 'rays' | 'sharp')` ab (Schalter unter Einstellungen › Grafik, gespeichert als `kk-g-…`).
+`js/lights.js` führt eine Liste aller Lampen (`LAMPS.add(x, y, z, farbe, stärke, reichweite)`), aber nur `LAMPS.N` echte Lichter, die jedes Bild zu den nächsten Lampen wandern. Die Zahl der Lichter darf sich im Spiel nicht ändern, sonst übersetzt three.js alle Materialien neu. Vor jedem Bild markiert `LAMPS.mark()` das Ende der brennenden Lichter, dahinter rechnet der Shader nichts. Aufwendige Effekte fragen `gfxOn('mirror' | 'lamps' | 'rays' | 'sharp')` ab (Schalter unter Einstellungen › Grafik, gespeichert als `kk-g-…`).
 
 ## Spiegelung
 
