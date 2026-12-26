@@ -388,7 +388,7 @@ GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds we
 /* ---------- FPS display: frames per second, time per frame, draw calls ---------- */
 (function(){
   const el=document.createElement('div');el.id='fps';el.hidden=true;
-  el.style.cssText='position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(122px + env(safe-area-inset-top));z-index:60;font:700 11px/1.2 ui-monospace,Menlo,monospace;color:#fff;background:rgba(10,20,26,.72);padding:4px 9px;border-radius:8px;pointer-events:none;white-space:nowrap';
+  el.style.cssText='position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(122px + env(safe-area-inset-top));max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));box-sizing:border-box;z-index:60;font:700 11px/1.2 ui-monospace,Menlo,monospace;color:#fff;background:rgba(10,20,26,.72);padding:4px 9px;border-radius:8px;pointer-events:none';
   document.body.appendChild(el);
   let on=false;try{on=localStorage.getItem('kk-fps')==='1';}catch(e){}
   if(/[?&#]fps\b/i.test(location.search+location.hash))on=true;
@@ -401,6 +401,7 @@ GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds we
     worst=Math.max(worst,now-prev);prev=now;n++;
     if(now-t0<500)return;
     const fps=n*1000/(now-t0);GFX.fps=fps;
+    el.style.visibility=on&&['#panelSettings','#panelHelp'].some(q=>{const p=$(q);return p&&!p.hidden&&!$('#menu').hidden;})?'hidden':'';   // never on top of the settings
     if(on)el.textContent=Math.round(fps)+' FPS'+(GFX.cap<60?' (höchstens '+GFX.cap+')':'')+(GFX.hz>70?' · Bildschirm '+GFX.hz+' Hz':'')+' · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(GFX.dyn.i?' · Schärfe '+Math.round(GFX.dyn.steps[GFX.dyn.i]*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
     n=0;t0=now;worst=0;
   })(t0);
