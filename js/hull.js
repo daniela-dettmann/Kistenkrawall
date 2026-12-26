@@ -134,13 +134,17 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
   // shader: uLook = yaw, pitch, tilt, set by gesture.js. The model stays one mesh, one draw call.
   const HEAD=`float kkHeadW(vec3 p){return dot(uLook,uLook)<1e-6||(p.z<-0.36&&p.y<1.6)?0.0:smoothstep(1.25,1.31,p.y);}
     mat3 kkTurn(vec3 a){vec3 s=sin(a),c=cos(a);return mat3(c.x,0.0,-s.x, 0.0,1.0,0.0, s.x,0.0,c.x)*mat3(1.0,0.0,0.0, 0.0,c.y,s.y, 0.0,-s.y,c.y)*mat3(c.z,s.z,0.0, -s.z,c.z,0.0, 0.0,0.0,1.0);}\n`;
+  // 0: fine, 1: the shape of the coarse model. Depends on the distance alone; models without a coarse version have no aLowN
+  // (then it reads as zero). uEye: camera x and z and the distance of the change, uNear: earlier or later by kind (see look.js).
+  const MORPH=`float kkMorph(){if(dot(aLowN,aLowN)<0.1)return 0.0;float e=uEye.z+uNear;return smoothstep(e*0.66,e,distance(modelMatrix[3].xz,uEye.xy));}\n`;
+  HULL.eye={value:new THREE.Vector3(0,0,15)};
   const PARTS='attribute float aPart;uniform mat4 uPart[7];mat4 kkPart(){return uPart[int(aPart+0.5)];}';let packN=0;
   function compile(sh){
     const u=this.userData.kkU;
-    Object.assign(sh.uniforms,{uWear:{value:tex},uDmg:u.dmg,uId:u.id,uSym:u.sym,uGlow:u.glow,uTime:timeV(),uWet:HULL.wet,uNight:HULL.night,uQ:HULL.q,uDust:HULL.dust,uDustK:HULL.dustK,uRoll:u.roll,uLook:u.look});
-    sh.vertexShader='#ifdef KK_PARTS\n'+PARTS+'\n#endif\nattribute vec4 aFace;attribute vec3 aSurf;attribute vec3 aTint;uniform float uRoll;uniform vec3 uLook;varying vec4 vFace;varying vec3 vSurf;varying vec3 vTint;\n'+HEAD+
-      sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFace=aFace;vSurf=aSurf;vTint=aTint;if(aSurf.x>7.5&&aSurf.x<8.5)vFace.y+=uRoll;\nif(kkHw>0.0)transformed=kkHead*(transformed-vec3(0.0,1.27,0.0))+vec3(0.0,1.27,0.0);\n#ifdef KK_PARTS\ntransformed=(kkPart()*vec4(transformed,1.0)).xyz;\n#endif')
-      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nfloat kkHw=kkHeadW(position);mat3 kkHead=mat3(1.0);if(kkHw>0.0){kkHead=kkTurn(uLook*kkHw);objectNormal=kkHead*objectNormal;}\n#ifdef KK_PARTS\nobjectNormal=mat3(kkPart())*objectNormal;\n#endif');
+    Object.assign(sh.uniforms,{uWear:{value:tex},uDmg:u.dmg,uId:u.id,uSym:u.sym,uGlow:u.glow,uTime:timeV(),uWet:HULL.wet,uNight:HULL.night,uQ:HULL.q,uDust:HULL.dust,uDustK:HULL.dustK,uRoll:u.roll,uLook:u.look,uEye:HULL.eye,uNear:u.near});
+    sh.vertexShader='#ifdef KK_PARTS\n'+PARTS+'\n#endif\nattribute vec4 aFace;attribute vec3 aSurf;attribute vec3 aTint;uniform float uRoll;uniform vec3 uLook;attribute vec3 aLowP;attribute vec3 aLowN;uniform vec3 uEye;uniform float uNear;varying vec4 vFace;varying vec3 vSurf;varying vec3 vTint;\n'+MORPH+HEAD+
+      sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=mix(transformed,aLowP,kkM);vFace=aFace;vSurf=aSurf;vTint=aTint;if(aSurf.x>7.5&&aSurf.x<8.5)vFace.y+=uRoll;\nif(kkHw>0.0)transformed=kkHead*(transformed-vec3(0.0,1.27,0.0))+vec3(0.0,1.27,0.0);\n#ifdef KK_PARTS\ntransformed=(kkPart()*vec4(transformed,1.0)).xyz;\n#endif')
+      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nfloat kkM=kkMorph();if(kkM>0.0)objectNormal=normalize(mix(objectNormal,aLowN,kkM)+vec3(0.0,1e-5,0.0));\nfloat kkHw=kkHeadW(position);mat3 kkHead=mat3(1.0);if(kkHw>0.0){kkHead=kkTurn(uLook*kkHw);objectNormal=kkHead*objectNormal;}\n#ifdef KK_PARTS\nobjectNormal=mat3(kkPart())*objectNormal;\n#endif');
     if(u.parts)sh.uniforms.uPart=u.parts;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>'+PARS)
       .replace('#include <map_fragment>',BODY)
@@ -158,6 +162,7 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
   function depthCompile(sh){sh.uniforms.uPart=this.userData.parts;sh.vertexShader=PARTS+'\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(kkPart()*vec4(transformed,1.0)).xyz;');}
   function join(list){
     const at={position:3,normal:3,aFace:4,aSurf:3,aTint:3},g=new THREE.BufferGeometry();let n=0,m=0;for(const q of list){n+=q.g.attributes.position.count;m+=q.g.index.count;}
+    if(list.every(q=>q.g.attributes.aLowP))at.aLowP=at.aLowN=3;
     for(const k in at){const a=new Float32Array(n*at[k]);let o=0;for(const q of list){a.set(q.g.attributes[k].array,o);o+=q.g.attributes[k].array.length;}g.setAttribute(k,new THREE.BufferAttribute(a,at[k]));}
     const id=new Float32Array(n),ix=new (n>65535?Uint32Array:Uint16Array)(m);let o=0,p=0;
     for(const q of list){const c=q.g.attributes.position.count,I=q.g.index.array;id.fill(q.j,o,o+c);for(let i=0;i<I.length;i++)ix[p++]=I[i]+o;o+=c;}
@@ -172,6 +177,7 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
     for(const o of b.g.children)take(o,0);
     joints.forEach((o,j)=>{if(o&&o.visible)for(const c of o.children)take(c,j);});
     if(list.length<2)return b;
+    for(const q of list)MODEL.low(q.g);
     const name='pack'+list.map(q=>q.j+':'+(q.g.userData.kkId||(q.g.userData.kkId=++packN))).join(',');
     const geo=MODEL.get(name,()=>join(list));geo.userData.build=()=>join(list.map(q=>({g:MODEL.low(q.g),j:q.j})));
     const parts={value:joints.map(o=>o?o.matrix:new THREE.Matrix4())},m=new THREE.Mesh(geo,b.paint);
@@ -183,7 +189,7 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
   /* A material for a whole model. Every unit gets its own (its damage, its flash, its tracks); the program is shared. */
   HULL.mat=function(color,o){
     o=o||{};const m=new THREE.MeshPhongMaterial({color,emissive:0x000000,reflectivity:1,combine:THREE.MixOperation});
-    m.userData={kkHull:true,kkEnv:true,kkTags:['coat'],kkU:{dmg:{value:0},id:{value:Math.random()},sym:{value:o.sym||0},glow:{value:o.glow||0},roll:{value:0},look:{value:new THREE.Vector3()}}};
+    m.userData={kkHull:true,kkEnv:true,kkTags:['coat'],kkU:{dmg:{value:0},id:{value:Math.random()},sym:{value:o.sym||0},glow:{value:o.glow||0},roll:{value:0},look:{value:new THREE.Vector3()},near:{value:o.near||0}}};
     m.onBeforeCompile=compile;m.customProgramCacheKey=key;m.envMap=HULL.env.value;m.reflectivity=HULL.refl||1;
     if(o.keep)HULL.all.add(m);return m;
   };
@@ -201,27 +207,34 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
     const n=[];for(const j of id){const v=acc[j];const l=v.length()||1;n.push(v.x/l,v.y/l,v.z/l);}return n;
   }
   const BX={};
+  /* Where each corner of a fine part lies on its coarse twin: up to four corners of the twin and their shares (HULL.morph).
+     Both come from the same grid, only with fewer lines, so the place is known exactly. */
+  const lin=(i,n,m)=>{const t=i/n*m,q=Math.round(t);if(Math.abs(t-q)<=0.5*m/n+1e-6)return [q,q,0];const a=Math.floor(t);return [a,a+1,t-a];};
+  const gridMap=(na,nb,ma,mb)=>{const o=[];for(let a=0;a<=na;a++)for(let b=0;b<=nb;b++)o.push(four(lin(a,na,ma),lin(b,nb,mb),0,mb+1));return o;};
+  const four=(A,B,o,w)=>[o+A[0]*w+B[0],o+A[0]*w+B[1],o+A[1]*w+B[0],o+A[1]*w+B[1],(1-A[2])*(1-B[2]),(1-A[2])*B[2],A[2]*(1-B[2]),A[2]*B[2]];
   // box with a bevel r (0: sharp); fn(v) may bend the corners afterwards (tapered or sloped shapes)
   BX.box=function(w,h,d,r,fn){
     if(r&&(Math.max(w,h,d)<0.1||low))r=0;
-    const g=r?3:1,G0=new THREE.BoxGeometry(1,1,1,g,g,g),P=G0.attributes.position,hs=[w/2,h/2,d/2],p=[],n=[],f=[],i=Array.from(G0.index.array),per=(g+1)*(g+1),v=new THREE.Vector3();
+    const g=r?3:1,G0=new THREE.BoxGeometry(1,1,1,g,g,g),P=G0.attributes.position,hs=[w/2,h/2,d/2],p=[],n=[],f=[],i=Array.from(G0.index.array),per=(g+1)*(g+1),map=r?[]:undefined,v=new THREE.Vector3();
     const mp=(x,a)=>!r?x*2*a:x<-0.4?-a:x<0?-(a-r):x<0.4?a-r:a;
     for(let k=0;k<P.count;k++){
       const s=Math.floor(k/per),ax=s>>1,q=[mp(P.getX(k),hs[0]),mp(P.getY(k),hs[1]),mp(P.getZ(k),hs[2])],uA=ax===0?2:0,vA=ax===1?2:1;
       f.push(q[uA],q[vA],hs[uA],hs[vA]);
+      if(r){const e=k%per,t=(j,h)=>[0,1,[0,r/(2*h),1-r/(2*h),1][j]];map.push(four(t(Math.floor(e/4),hs[ax===1?2:1]),t(e%4,hs[ax===0?2:0]),s*4,2));}
       if(r){const inn=q.map((x,j)=>Math.max(-(hs[j]-r),Math.min(hs[j]-r,x)));let l=0;for(let j=0;j<3;j++)l+=(q[j]-inn[j])**2;l=Math.sqrt(l)||1;
         const e=[0,1,2].map(j=>(q[j]-inn[j])/l);n.push(...e);for(let j=0;j<3;j++)q[j]=inn[j]+e[j]*r;}
       else n.push(ax===0?(s%2?-1:1):0,ax===1?(s%2?-1:1):0,ax===2?(s%2?-1:1):0);
       if(fn){v.set(...q);fn(v);p.push(v.x,v.y,v.z);}else p.push(...q);
     }
     G0.dispose();
-    if(fn){if(r)return {p,n:weld(p,i),f,i};const nn=[];const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+    if(fn){if(r)return {p,n:weld(p,i),f,i,map};const nn=[];const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
       for(let s=0;s<6;s++){a.fromArray(p,s*12);b.fromArray(p,s*12+6).sub(a);c.fromArray(p,s*12+3).sub(a);b.cross(c).normalize();for(let k=0;k<4;k++)nn.push(b.x,b.y,b.z);}return {p,n:nn,f,i};}
-    return {p,n,f,i};
+    return {p,n,f,i,map};
   };
   // a profile [[radius,y],…] turned around the y axis; corners sharper than about 40 degrees stay sharp
   BX.lathe=function(prof,seg,smooth){
-    if(low){seg=Math.max(5,Math.round(seg*0.5));if(prof.length>8)prof=prof.filter((q,k)=>k%2===0||k===prof.length-1);}
+    const seg0=seg,segL=Math.max(5,Math.round(seg*0.5)),thin=smooth&&prof.length>8;
+    if(low){seg=segL;if(smooth&&prof.length>8)prof=prof.filter((q,k)=>k%2===0||k===prof.length-1);}
     const runs=[],lim=Math.cos(smooth?1.4:0.7);let cur=[prof[0]],pd=null;
     for(let k=1;k<prof.length;k++){const a=prof[k-1],b=prof[k],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-6,dr=[(b[0]-a[0])/l,(b[1]-a[1])/l];
       if(pd&&pd[0]*dr[0]+pd[1]*dr[1]<lim){runs.push(cur);cur=[a];}cur.push(b);pd=dr;}
@@ -236,7 +249,11 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
         for(let k=0;k<m;k++){p.push(sn*R[k][0],R[k][1],cs*R[k][0]);n.push(sn*nr[k][0],nr[k][1],cs*nr[k][0]);f.push((a-Math.PI)*rm,s[k]+off,FAR,hv);}}
       for(let j=0;j<seg;j++)for(let k=0;k<m-1;k++){const a=b0+j*m+k,b=a+m;if(R[k][0]>1e-4)i.push(a,b,a+1);if(R[k+1][0]>1e-4)i.push(b,b+1,a+1);}
     }
-    return {p,n,f,i};
+    if(low||thin&&runs.length>1)return {p,n,f,i};
+    const map=[];let c0=0;
+    for(const R of runs){const m=R.length,M=thin?Math.floor((m-1)/2)+1+((m-1)%2):m,kk=k=>!thin?[k,k,0]:k===m-1?[M-1,M-1,0]:k%2===0?[k/2,k/2,0]:[(k-1)/2,(k+1)/2,0.5];
+      for(let j=0;j<=seg0;j++)for(let k=0;k<m;k++)map.push(four(lin(j,seg0,segL),kk(k),c0,M));c0+=M*(segL+1);}
+    return {p,n,f,i,map};
   };
   BX.cyl=function(r0,r1,h,seg,b){b=b===undefined?Math.min(r0,r1,h)*0.12:b;
     return BX.lathe(b?[[0,-h/2],[r0-b,-h/2],[r0,-h/2+b],[r1,h/2-b],[r1-b,h/2],[0,h/2]]:[[0,-h/2],[r0,-h/2],[r1,h/2],[0,h/2]],seg||12);};
@@ -265,33 +282,51 @@ const HULL={env:{value:null},wet:{value:0},night:{value:0},q:{value:1},dust:{val
   };
   BX.geo=function(g,k){const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,f=[];for(let j=0;j<P.count;j++)f.push(U.getX(j)*k[0],U.getY(j)*k[1],FAR,FAR);
     const r={p:Array.from(P.array),n:Array.from(N.array),f,i:Array.from(g.index.array)};g.dispose();return r;};
-  BX.tube=function(pts,r,seg,n,closed){if(low){seg=4;n=Math.max(3,Math.round((n||pts.length*3)*0.4));}const c=new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(...q)),!!closed,'catmullrom',0.4);return BX.geo(new THREE.TubeGeometry(c,n||pts.length*3,r,seg||6,!!closed),[c.getLength(),TAU*r]);};
-  BX.torus=(R,r,a,b,arc)=>BX.geo(new THREE.TorusGeometry(R,r,low?4:a||6,low?8:b||16,arc||TAU),[TAU*r,(arc||TAU)*R].reverse());
+  BX.tube=function(pts,r,seg,n,closed){const n0=n||pts.length*3,nL=Math.max(3,Math.round(n0*0.4)),map=low?undefined:gridMap(n0,seg||6,nL,4);if(low){seg=4;n=nL;}const c=new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(...q)),!!closed,'catmullrom',0.4);return Object.assign(BX.geo(new THREE.TubeGeometry(c,n||pts.length*3,r,seg||6,!!closed),[c.getLength(),TAU*r]),{map});};
+  BX.torus=(R,r,a,b,arc)=>Object.assign(BX.geo(new THREE.TorusGeometry(R,r,low?4:a||6,low?8:b||16,arc||TAU),[TAU*r,(arc||TAU)*R].reverse()),{map:low?undefined:gridMap(a||6,b||16,4,8)});
 
   // moves every corner of a part and works out the light again
   HULL.bend=(b,fn)=>{const v=new THREE.Vector3(),p=b.p.slice();for(let k=0;k<p.length;k+=3){v.set(p[k],p[k+1],p[k+2]);fn(v);p[k]=v.x;p[k+1]=v.y;p[k+2]=v.z;}
-    const n=weld(p,b.i);let s=0;for(let k=0;k<n.length;k++)s+=n[k]*b.n[k];if(s<0)for(let k=0;k<n.length;k++)n[k]=-n[k];return {p,n,f:b.f,i:b.i};};
+    const n=weld(p,b.i);let s=0;for(let k=0;k<n.length;k++)s+=n[k]*b.n[k];if(s<0)for(let k=0;k<n.length;k++)n[k]=-n[k];return {p,n,f:b.f,i:b.i,map:b.map};};
   /* Collects parts into one geometry: new Hull(h).add(part, kind, colour, x, y, z, rx, ry, rz, scale) */
   class Hull{
-    constructor(h){this.h=h||0;this.p=[];this.n=[];this.f=[];this.s=[];this.t=[];this.i=[];this.k=0;this.base=new THREE.Matrix4();}
+    constructor(h){this.h=h||0;this.parts=[];this.p=[];this.n=[];this.f=[];this.s=[];this.t=[];this.i=[];this.k=0;this.base=new THREE.Matrix4();}
     at(x,y,z,rx,ry,rz){this.base.makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)).setPosition(x||0,y||0,z||0);return this;}
     add(b,kind,col,x,y,z,rx,ry,rz,sc){
       ++this.k;
       if(low){let q=0;for(const v of b.p)q=Math.max(q,Math.abs(v));if(q<0.035)return this;}   // bolts and rounds are smaller than a pixel from there
       const m=new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),sc?new THREE.Vector3(...(Array.isArray(sc)?sc:[sc,sc,sc])):new THREE.Vector3(1,1,1)).premultiply(this.base);
-      const nm=new THREE.Matrix3().getNormalMatrix(m),v=new THREE.Vector3(),c=new THREE.Color(col===undefined||col===null?0xffffff:col),o=this.p.length/3,hs=(this.k*0.6180339)%1,A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();
+      const nm=new THREE.Matrix3().getNormalMatrix(m),v=new THREE.Vector3(),c=new THREE.Color(col===undefined||col===null?0xffffff:col),o=this.p.length/3,i0=this.i.length,hs=(this.k*0.6180339)%1,A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();
       for(let j=0;j<b.p.length/3;j++){v.fromArray(b.p,j*3).applyMatrix4(m);this.p.push(v.x,v.y,v.z);this.s.push(kind,hs,v.y+this.h);v.fromArray(b.n,j*3).applyMatrix3(nm).normalize();this.n.push(v.x,v.y,v.z);this.t.push(c.r,c.g,c.b);}
       for(const q of b.f)this.f.push(q);
       for(let j=0;j<b.i.length;j+=3){let a=o+b.i[j],d=o+b.i[j+1],e=o+b.i[j+2];A.fromArray(this.p,a*3);B.fromArray(this.p,d*3).sub(A);C.fromArray(this.p,e*3).sub(A);B.cross(C);if(B.lengthSq()<1e-14)continue;
         v.fromArray(this.n,a*3);A.fromArray(this.n,d*3);v.add(A);A.fromArray(this.n,e*3);v.add(A);if(B.dot(v)<0){const t=d;d=e;e=t;}this.i.push(a,d,e);}
-      return this;
+      this.parts.push([this.k,o,this.p.length/3,b.map]);return this;
     }
     // the same part on both sides (mirrored in x)
     both(b,kind,col,x,y,z,rx,ry,rz,sc){this.add(b,kind,col,x,y,z,rx,ry,rz,sc);return this.add(b,kind,col,-x,y,z,rx,-(ry||0),-(rz||0),sc);}
     build(){
       const g=new THREE.BufferGeometry(),A=(n,a,k)=>g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));
-      A('position',this.p,3);A('normal',this.n,3);A('aFace',this.f,4);A('aSurf',this.s,3);A('aTint',this.t,3);g.setIndex(this.i);g.computeBoundingSphere();g.computeBoundingBox();g.userData.kkHull=g.userData.kkRound=true;return g;
+      A('position',this.p,3);A('normal',this.n,3);A('aFace',this.f,4);A('aSurf',this.s,3);A('aTint',this.t,3);g.setIndex(this.i);g.computeBoundingSphere();g.computeBoundingBox();g.userData.kkHull=g.userData.kkRound=true;g.userData.parts=this.parts;return g;
     }
   }
+  /* Soft change of detail (Danielas Wunsch vom 26. Dezember 2026: nichts soll aufploppen). The fine and the coarse model
+     come from the same recipe, so part number k means the same in both. Every corner of the fine model knows where it
+     lies on the coarse one (aLowP, aLowN; map in the building blocks above). On the way out the vertex shader slides the
+     corners there; when the models are swapped they already have the same shape. Tiny bolts shrink to a point. */
+  HULL.morph=function(g,l){
+    const a=g.userData.parts,b=l.userData.parts;if(!a||!b||g.attributes.aLowP)return;
+    const P=g.attributes.position.array,Q=l.attributes.position.array,M=l.attributes.normal.array,op=new Float32Array(P),on=new Float32Array(g.attributes.normal.array),by=new Map();for(const q of b)by.set(q[0],q);
+    for(const [k,v0,v1,map] of a){
+      const q=by.get(k);
+      if(!q){let x=0,y=0,z=0;for(let v=v0;v<v1;v++){x+=P[v*3];y+=P[v*3+1];z+=P[v*3+2];}const n=v1-v0;for(let v=v0;v<v1;v++){op[v*3]=x/n;op[v*3+1]=y/n;op[v*3+2]=z/n;}continue;}
+      if(!map){if(q[2]-q[1]!==v1-v0)HULL.lost=(HULL.lost||0)+1;continue;}   // no twin with fewer corners: nothing changes (lost: a recipe without a map, see the test)
+      const o=q[1],n=q[2]-q[1];
+      for(let v=v0;v<v1;v++){const e=map[v-v0];if(e[3]>=n){HULL.lost=(HULL.lost||0)+1;break;}
+        let L=0;for(let c=0;c<3;c++){let x=0,y=0;for(let h=0;h<4;h++){const w=e[h+4];if(w){x+=w*Q[(o+e[h])*3+c];y+=w*M[(o+e[h])*3+c];}}op[v*3+c]=x;on[v*3+c]=y;L+=y*y;}
+        L=Math.sqrt(L)||1;for(let c=0;c<3;c++)on[v*3+c]/=L;}
+    }
+    g.setAttribute('aLowP',new THREE.BufferAttribute(op,3));g.setAttribute('aLowN',new THREE.BufferAttribute(on,3));
+  };
   HULL.Hull=Hull;HULL.B=BX;
 })();

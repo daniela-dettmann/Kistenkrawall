@@ -215,7 +215,8 @@ const LOOK={coat:{value:0.4},shiny:[],rim:{value:0.36},rimC:{value:new THREE.Col
     {const k=fine?1:0.6;LOOK.coat.value=0.4*k;for(const o of LOOK.shiny)o.m.reflectivity=(o.how==='metal'?0.5:0.12)*k;
      if(LOOK.envGround)LOOK.envGround.material.color.setHex(LOOK.envGroundHex||(LOOK.envGroundHex=LOOK.envGround.material.color.getHex())).multiplyScalar(0.35+0.65*(1-night*0.8));}
     HULL.setShine(fine?1:0.6);HULL.q.value=fine?1:0;HULL.night.value=night;HULL.wet.value=typeof WX!=='undefined'?WX.wet:0;
-    {const cx=camera.position.x,cz=camera.position.z,D=fine?15:8,far=(o,x,z,r)=>Math.hypot(x-cx,z-cz)>D+r+(o.userData.kkFar?-1:1);   // a little play, so nothing flips back and forth
+    {const cx=camera.position.x,cz=camera.position.z,D=fine?17:9,far=(o,x,z,r)=>Math.hypot(x-cx,z-cz)>D+r+(o.userData.kkFar?0.2:0.6);   // a little play, so nothing flips back and forth
+     HULL.eye.value.set(cx,cz,D);   // the shapes have become the same before that: see near in units.js and world.js
      for(const u of units)MODEL.detail(u.bot.g,far(u.bot.g,u.x,u.z,isVeh(u)?5:0));for(const c of crates)MODEL.detail(c.m,far(c.m,c.x,c.z,-3));}
     printStep(dt);
     crateShadows();

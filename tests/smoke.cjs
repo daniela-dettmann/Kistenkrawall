@@ -872,6 +872,30 @@ async function main() {
     for (const k of ['plain', 'lean', 'dyn']) localStorage.removeItem('kk-g-' + k);
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, automatische Schärfe geht in Stufen herunter und wieder hoch');
+  check(await page.evaluate(() => {   // nothing pops: shapes slide into the simple one before the swap, shadows fade out towards the edge of their area
+    const r = [], gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], eye = HULL.eye.value.clone(), hid = [];
+    const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
+    const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s; };
+    r.push(!HULL.lost || 'ohne Gegenstück: ' + HULL.lost);
+    const all = [...MODEL.cache.values()].filter(g => g.userData.build && g.userData.kkHull && g.attributes.aLowP); r.push(all.length > 8);
+    r.push(all.every(g => { const a = g.attributes.aLowP.array; for (const v of a) if (!isFinite(v)) return false; return true; }));
+    const list = []; for (const [k, x] of [['kaempfer', -3], ['tank', 0], ['buggy', 4]]) { const u = k === 'kaempfer' ? spawnUnit(1, 0, 0, k) : spawnUnit(1, 0, 0, 'fahrzeug', k); u.bot.g.position.set(x, 90, 0); list.push(u); }
+    for (const o of scene.children) if (o.visible && !o.isLight && !list.some(u => u.bot.g === o)) { let l = false; o.traverse(q => { if (q.isLight) l = true; }); if (!l) { o.visible = false; hid.push(o); } }
+    camera.position.set(0, 92, 15); camera.lookAt(0, 91, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
+    const shot = (far, slid) => { for (const u of list) MODEL.detail(u.bot.g, far); HULL.eye.value.set(0, slid ? 9999 : 0, slid ? 17 : 1e6); renderer.render(scene, camera); return read(); };
+    shot(true, true); const fine = shot(false, false), low = shot(true, true), slid = shot(false, true); r.push(diff(fine, low) > 5 * diff(slid, low) || [diff(fine, low), diff(slid, low)]);
+    for (const u of list) { u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1); }
+    // a roof over everything: under it the ground is dark, towards the edge of the shadow area it gets lighter bit by bit
+    const g = new THREE.PlaneGeometry(1, 1), floor = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x888888, fog: false })), roof = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, colorWrite: false, depthWrite: false }));
+    floor.scale.set(140, 140, 1); roof.scale.set(400, 400, 1); floor.position.y = 90; roof.position.y = 95; floor.receiveShadow = roof.castShadow = true; for (const m of [floor, roof]) { m.rotation.x = -Math.PI / 2; m.userData.kkMove = true; scene.add(m); }
+    const sp = sun.position.clone(), tp = sun.target.position.clone(); sun.target.position.set(0, 90, 0); sun.position.copy(SUN_OFF).add(sun.target.position); camera.position.set(0, 190, 0.01); camera.lookAt(0, 90, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
+    SHADOW.reset && SHADOW.reset(); for (let i = 0; i < 3; i++) { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); } const px = read(), row = [], v = new THREE.Vector3();
+    for (let x = 0; x <= 60; x++) { v.set(x, 90, 0).project(camera); const X = Math.round((v.x + 1) / 2 * W), Y = Math.round((v.y + 1) / 2 * H); if (X < W - 1) row.push(px[(Y * W + X) * 4 + 1]); }
+    let step = 0; for (let i = 1; i < row.length; i++) step = Math.max(step, Math.abs(row[i] - row[i - 1])); const total = Math.max(...row) - Math.min(...row); r.push(total > 25 && step < total * 0.45 || row.join());
+    scene.remove(floor, roof); floor.material.dispose(); roof.material.dispose(); g.dispose(); sun.position.copy(sp); sun.target.position.copy(tp); for (const o of hid) o.visible = true; HULL.eye.value.copy(eye);
+    camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.updateMatrixWorld(); SHADOW.reset && SHADOW.reset(); gfxRender(); r.push(gl.getError() === 0);
+    return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Nichts ploppt auf: Formen gleiten vor dem Wechsel ineinander, Schatten blenden zum Rand hin aus');
   check(await page.evaluate(() => {   // fewer pixels, sharpened to full size (sharp.js)
     const r = [], d = GFX.dyn, gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()];
     const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };

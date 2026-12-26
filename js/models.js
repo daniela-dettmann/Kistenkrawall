@@ -4,8 +4,8 @@
 'use strict';
 const MODEL={mortarTilt:0.62,cache:new Map(),get(name,fn){let g=this.cache.get(name);if(!g){g=fn();this.cache.set(name,g);g.userData.build=fn;}return g;},
   // the same model with about a quarter of the triangles, for everything more than a few steps away
-  low(g){const u=g.userData;if(u.low===undefined&&u.build){u.low=HULL.coarse(u.build);u.low.userData.high=g;}return u.low||g;},
-  // picks the version by distance; called every frame for units and crates
+  low(g){const u=g.userData;if(u.low===undefined&&u.build){u.low=HULL.coarse(u.build);u.low.userData.high=g;HULL.morph(g,u.low);}return u.low||g;},
+  // picks the version by distance; called every frame for units and crates. The shader has slid the shape over before (HULL.morph).
   detail(root,far){if(root.userData.kkFar===far)return;root.userData.kkFar=far;root.traverse(o=>{if(!o.isMesh||!o.geometry.userData.kkHull)return;const u=o.geometry.userData;o.geometry=far?this.low(o.geometry):u.high||o.geometry;});}};
 (function(){
   const {Hull,B}=HULL,K=HK,STEEL=0xd3d8dc,DARK=0x565c63,BLACK=0x232427,BRASS=0xe0a840,COPPER=0xc87a48,CREAM=0xe8e1cd,WARM=0xffdf9a,RED=0xc8262a;
