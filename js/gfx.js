@@ -371,11 +371,12 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
 /* ---------- Frame rate (settings › Grafik › Bildrate, Danielas Wunsch vom 26. Dezember 2026) ----------
    An iPhone gives full power only for a few seconds, then it slows its graphics chip down. With fewer pictures per second
    the chip gets breaks and stays below that limit, without any change to the picture itself. 40 on phones and tablets, 60
-   elsewhere. The game loop skips the screen refreshes in between; everything that counts frames counts drawn ones. */
-GFX.drawn=0;GFX.cap=(function(){let v=0;try{v=+localStorage.getItem('kk-cap');}catch(e){}return [30,40,60].includes(v)?v:matchMedia('(pointer: coarse)').matches?40:60;})();
+   elsewhere, 999 = open: as many as the screen refreshes. The game loop skips the screen refreshes in between; everything that counts frames counts drawn ones. */
+GFX.drawn=0;GFX.cap=(function(){let v=0;try{v=+localStorage.getItem('kk-cap');}catch(e){}return [30,40,60,999].includes(v)?v:matchMedia('(pointer: coarse)').matches?40:60;})();
 GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds web pages at 60 even on 120 Hz screens, unless that is switched off
 {let next=0,n=0,t0=0;window.fpsSkip=now=>{
   n++;if(now<t0||now-t0>1500){n=0;t0=now;}else if(now-t0>=1000){GFX.hz=Math.max(GFX.hz,Math.round(n*1000/(now-t0)));n=0;t0=now;}
+  if(GFX.cap>=999)return false;   // open
   const step=1000/GFX.cap;if(next>now+step)next=now;   // the clock jumped or the limit changed
   if(now<next-1.5)return true;
   next=Math.max(next,now-step)+step;   // when it is too slow anyway, the next refresh is drawn

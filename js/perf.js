@@ -13,7 +13,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(PERF.rounds));}catch(e){}show();};
   // what is switched on, in one short line
   const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',sharp:'Scharf',dyn:'Autoschärfe',lean:'Spiegelbild einfach',plain:'Ferne einfach'};
-    return gfxFine()?'Hoch: '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>'höchstens '+GFX.cap+' FPS · '+look();
+    return gfxFine()?'Hoch: '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>(GFX.cap>=999?'FPS offen':'höchstens '+GFX.cap+' FPS')+' · '+look();
 
   /* ---------- Measuring ---------- */
   let own=0,t1=0,prev=0,seen=0,was='',d=[],js=0,calls=0,tri=0;

@@ -209,6 +209,7 @@ table.stack{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nu
 #xmasToggle[aria-pressed="true"]{border-color:#c8202a;color:#ffd6d6}
 @media (prefers-reduced-motion:reduce){.xmas #xsnow,.xmas .xribbon{animation:none}}
 .seg.seg2{grid-template-columns:repeat(2,1fr)}
+.seg.seg4{grid-template-columns:repeat(4,1fr)}
 .netRow{display:flex;gap:8px;flex-wrap:wrap}.netRow>*{flex:1 1 140px}
 .netDiag{font-size:13px;color:var(--muted)}.netDiag summary{cursor:pointer;padding:4px 0}
 .netDiag ol{list-style:none;margin:4px 0 8px;padding:0;line-height:1.7}.netDiag li.ok{color:var(--ink)}

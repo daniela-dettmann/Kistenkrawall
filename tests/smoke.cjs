@@ -795,12 +795,13 @@ async function main() {
     btn(30).click(); r.push(Math.abs(run(60, 3e6) - 30) < 1);
     // automatic sharpness measures against the limit: 40 of 40 is fine, 30 of 40 is not
     GFX.cap = 40; const d = GFX.dyn, keep = Object.assign({}, d); d.reset(); r.push(!d.step(40) && d.i === 0 && d.step(30) && d.i > 0); Object.assign(d, keep);
-    GFX.cap = 60; r.push(Math.abs(run(60, 2e6) - 60) < 0.5 && Math.abs(run(120, 4e6) - 60) < 1); GFX.hz = 0;
+    GFX.cap = 60; r.push(Math.abs(run(60, 2e6) - 60) < 0.5 && Math.abs(run(120, 4e6) - 60) < 1);
+    btn(999).click(); r.push(run(120, 6e6) === 120 && localStorage.getItem('kk-cap') === '999' && btn(999).getAttribute('aria-pressed') === 'true' && btn(60).getAttribute('aria-pressed') === 'false'); GFX.hz = 0;   // open: nothing is left out
     // the loop itself: with a limit far below what this machine manages, frames are left out
     GFX.cap = 2; await new Promise(q => setTimeout(q, 700)); const n0 = GFX.drawn; await new Promise(q => setTimeout(q, 3000)); const n = GFX.drawn - n0; r.push(n >= 3 && n <= 8 || n);
     GFX.cap = cap0; btn(cap0).click(); if (st0 === null) localStorage.removeItem('kk-cap'); else localStorage.setItem('kk-cap', st0);
     return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Bildrate: höchstens 30, 40 oder 60 Bilder pro Sekunde, am Handy 40, die Wahl wird gemerkt');
+  }) === true, 'Bildrate: höchstens 30, 40 oder 60 Bilder pro Sekunde oder offen, am Handy zuerst 40, die Wahl wird gemerkt');
   check(await page.evaluate(() => {   // measuring report: known frame times have to come out again; three rounds at most, nothing personal
     const r = [], keep = [PERF.rounds, PERF.cur, PERF.last, localStorage.getItem('kk-perf')], feed = (n, ms) => { for (let i = 0; i < n; i++) PERF.frame(ms, 4, 200, 300000); };
     PERF.rounds = []; PERF.begin(); PERF.last = 0; PERF.cur.rows.length = 0;

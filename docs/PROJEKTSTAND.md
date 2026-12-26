@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `6f64c8d` (PR #67: Sparsamer zeichnen)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `db8373b` (PR #68: Bildrate begrenzen und Messbericht)
 
 ## Links
 
@@ -83,6 +83,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `6f64c8d` (PR #67: Sparsame
 | #66 | Flüssiger spielen (Danielas Rückmeldung vom 25. Dezember: 30 bis 50 FPS auf dem iPhone): drei neue Schalter unter Einstellungen › Grafik, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ (beide an) und „Automatische Schärfe“ (aus). Der Grafikbereich ist in die Gruppen Licht und Schatten, Wasser und Boden, Schärfe und Flüssiger spielen sortiert | gemergt |
 | #67 | Sparsamer zeichnen (Danielas Beobachtung vom 26. Dezember: Es beginnt mit 60 FPS und bricht dann auf 25 bis 40 ein): Lampen, Schatten, Blätter, Boden und Schneespuren rechnen nur noch, was man sieht. 8 bis 38 Prozent weniger Zeit pro Bild je nach Karte, das Bild bleibt fast gleich. Kein Weichzeichner mehr hinter Team-Anzeigen und Kamera-Knopf | gemergt |
 | #68 | Messbericht (Danielas Wunsch vom 26. Dezember): Das Spiel schreibt in jeder Runde Bildzeiten und Arbeit mit, „Bericht kopieren“ unter Einstellungen › Grafik › Flüssiger spielen legt die letzten drei Runden in die Zwischenablage. Dazu eine Bildrate zum Einstellen: höchstens 30, 40 oder 60, am Handy zuerst 40 | gemergt |
+| #69 | Bildrate „Offen“ (Danielas Wunsch vom 26. Dezember): vierte Stufe neben 30, 40 und 60, ohne Begrenzung. Am Handy gilt weiter zuerst 40 | gemergt |
 
 ## Was umgesetzt ist
 
@@ -240,9 +241,9 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `6f64c8d` (PR #67: Sparsame
 - Einstellungen › Grafik › Flüssiger spielen › „Bericht kopieren“ legt die letzten drei Runden als Text in die Zwischenablage. Alles bleibt auf dem Gerät (`kk-perf`), nichts wird verschickt, nichts Persönliches steht darin.
 - So liest man ihn: Ist „Rechnen“ klein und das Bild trotzdem langsam, bremst der Grafikchip. Sinken die FPS bei gleicher Arbeit, drosselt sich das Gerät.
 
-### Bildrate (#68, `js/gfx.js`)
+### Bildrate (#68, #69, `js/gfx.js`)
 
-- Einstellungen › Grafik › Flüssiger spielen › Bildrate: höchstens 30, 40 oder 60 Bilder pro Sekunde. Auf Handy und Tablet gilt zuerst 40 (Danielas Wunsch), sonst 60. Am Bild selbst ändert sich nichts.
+- Einstellungen › Grafik › Flüssiger spielen › Bildrate: höchstens 30, 40 oder 60 Bilder pro Sekunde, oder „Offen“ (so viele, wie der Bildschirm schafft; gespeichert als 999). Auf Handy und Tablet gilt zuerst 40 (Danielas Wunsch), sonst 60. Am Bild selbst ändert sich nichts.
 - Zweck: Der Grafikchip bekommt Pausen und bleibt unter der Grenze, ab der das iPhone drosselt. Danielas Beobachtung: Der Einbruch kommt nach 10 bis 15 Sekunden und bleibt nach dem Neuladen derselben Karte.
 - `fpsSkip(now)` lässt Bildwechsel aus, `GFX.drawn` zählt gezeichnete Bilder. FPS-Anzeige, automatische Schärfe und Messbericht zählen danach.
 - Bei 60 Hz gehen 40 Bilder nicht gleichmäßig auf (Abstände 17 und 33 ms im Wechsel), 30 schon.
@@ -436,7 +437,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Musik im Hintergrund im Spiel (#52): Tondatei läuft vorne stumm mit, im Hintergrund laut, Titel für den Sperrbildschirm, neu gerechnet bei anderer Lautstärke; Schalter aus hält sie an und wird gemerkt; ab Werk aus, ohne Einschalten wird nichts gerechnet (#53); fertige Stücke bleiben nach dem Neuladen erhalten, Anzeige „Bereit“, Service Worker behält sie bei Updates (#54); startet wie auf dem iPhone erst beim Loslassen des Fingers, ein abgelehnter Versuch blockiert den nächsten nicht (#55)
 - Boden und Ufer (#64) auf Insel, Dschungel, Wüste, Vulkan und Mond: vier Materialien, an bekannten Stellen das richtige, Tiefe verändert das Bild, Schalter wirkt sofort in beide Richtungen, „Niedrig“ wie früher, Schilf, Seerosen und Steine nur am Wasser und nie auf einer Brücke; verschneite Karten behalten ihren Boden
 - Gesten und Tiere (#65): Umschauen, Winken, Schütteln und Jubeln bewegen Kopf und Arme, im Laufen und kurz danach keine Geste, Tragen beendet das Jubeln, der Takt der Musik ist ablesbar; auf allen neun Karten die richtigen Tierarten, nie in Häusern, sie flüchten, auf „Niedrig“ keine; Glühwürmchen nur nachts
-- Bildrate (#68): 40 und 30 stimmen bei 60 und 120 Hz genau, die Wahl wird gemerkt, die Spielschleife hält sich daran, die automatische Schärfe misst an der Grenze
+- Bildrate (#68, #69): 40 und 30 stimmen bei 60 und 120 Hz genau, „Offen“ lässt nichts aus, die Wahl wird gemerkt, die Spielschleife hält sich daran, die automatische Schärfe misst an der Grenze
 - Messbericht (#68): Bekannte Bildzeiten kommen richtig wieder heraus, Pausen zählen nicht mit, höchstens drei Runden, geänderte Einstellungen werden vermerkt
 - Sparsamer zeichnen (#67): Das Ende der brennenden Lampen stimmt für jede Reihenfolge, eine Lampe erhellt nachts wirklich den Boden, Blätter haben die einfachen Schatten, im Spiel gibt es keinen Weichzeichner
 - Flüssiger spielen (#66): Gruppen in den Grafikeinstellungen, die drei Schalter wirken sofort und werden gemerkt, die Schärfe geht in Stufen herunter und wieder hoch und gibt auf, wenn es nicht hilft; nach dem Spiegelbild ist alles wieder sichtbar
@@ -496,7 +497,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
-- Geschwindigkeit (#68): Nächster Schritt ist ein Messbericht von Danielas iPhone (Insel und Dschungel, je etwa drei Minuten). Dabei prüfen, ob 40 FPS halten und ob sie gleichmäßig genug wirken (sonst 30). Danach entscheiden, wie viel Arbeit pro Bild das iPhone dauerhaft schafft.
+- Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Vorgeschlagen, noch nicht bestellt: weniger Bildpunkte mit Nachschärfen.
 - Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.
 - Geschwindigkeit (#66): Daniela misst auf dem iPhone 15 Pro Max 30 bis 50 FPS. Die Ersparnis der neuen Schalter ist nur ohne Grafikkarte gemessen. Weitere Möglichkeit, noch nicht bestellt: die etwa neun Einzelteile eines Blechlings zusammenfassen (mit 18 Blechlingen rund 100 Zeichenvorgänge mehr als mit 6).
 - Gesten und Tiere (#65): Die Tiere werfen keine Schatten. Fische sieht man nur dicht unter der Oberfläche. In der Weihnachtsedition leben auf der Insel Schneehasen statt Krebse und Frösche; Glühwürmchen gibt es dort nicht.
