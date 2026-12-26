@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `6f64c8d` (PR #67: Sparsamer zeichnen)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `db8373b` (PR #68: Bildrate begrenzen und Messbericht)
 
 ## Links
 
