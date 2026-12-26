@@ -40,6 +40,7 @@ const WARM={done:false,ms:0,keep:[]};
       // a tiny picture: everything is prepared, but hardly any pixels are painted
       const vp=renderer.getViewport(new THREE.Vector4());renderer.setViewport(0,0,48,48);
       try{updateCamera(0);gfxRender();}finally{renderer.setViewport(vp);}
+      if(SHARP.warm)SHARP.warm();
     }finally{
       for(const o of hid)o.visible=false;for(const o of cul)o.frustumCulled=true;
       undo();if(SHADOW.reset)SHADOW.reset();

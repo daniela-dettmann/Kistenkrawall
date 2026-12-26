@@ -33,7 +33,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
     if(set!==r.set){r.set=set;r.rows.push({t:Math.round(r.t),note:set});}
     let u=0;for(const q of units)if(q.alive)u++;
     r.rows.push({t:Math.round(r.t),f:+(n*1000/sum).toFixed(1),p:Math.round(s[Math.min(n-1,Math.floor(n*0.95))]),w:Math.round(s[n-1]),j:+(js/n).toFixed(1),c:Math.round(calls/n),k:Math.round(tri/n/1000),
-      r:+renderer.getPixelRatio().toFixed(2),u,x:player?Math.round(player.x):0,z:player?Math.round(player.z):0,wx:DN.wx.s>0.15&&WX[DN.wx.kind]||'',n:DN.night>0.5?1:0});
+      r:+(renderer.getPixelRatio()*(typeof SHARP!=='undefined'?SHARP.s:1)).toFixed(2),u,x:player?Math.round(player.x):0,z:player?Math.round(player.z):0,wx:DN.wx.s>0.15&&WX[DN.wx.kind]||'',n:DN.night>0.5?1:0});
     if(r.rows.length>PERF.MAX)r.rows.splice(120,r.rows.length-PERF.MAX);   // the start matters most, so a very long round loses its middle
     r.end=Date.now();clear();
   };
