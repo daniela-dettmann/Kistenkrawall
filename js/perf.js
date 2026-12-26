@@ -1,0 +1,77 @@
+/* Kistenkrawall: Messbericht (Danielas Wunsch vom 26. Dezember 2026: echte Werte vom iPhone statt Schätzungen).
+   Während einer Runde schreibt das Spiel alle fünf Sekunden eine Zeile mit: Bilder pro Sekunde, Bildzeiten, eigene
+   Rechenzeit, Zeichenvorgänge, Schärfe, Einheiten, Wetter und Ort auf der Karte. Einstellungen › Grafik › „Bericht
+   kopieren“ legt die letzten drei Runden als Text in die Zwischenablage. Alles bleibt auf dem Gerät, nichts wird
+   verschickt, und es steht nichts Persönliches darin.
+   Wie man ihn liest: Ist die eigene Rechenzeit (Rechnen) klein und das Bild trotzdem langsam, bremst der Grafikchip.
+   Wird es bei gleicher Arbeit (Aufrufe, Dreiecke) mit der Zeit langsamer, drosselt sich das Gerät. */
+'use strict';
+const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
+(function(){
+  const KEY='kk-perf',WX={regen:'Regen',schnee:'Schnee',sand:'Sandsturm',asche:'Asche',dunst:'Dunst'};
+  try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))PERF.rounds=v.filter(r=>r&&Array.isArray(r.rows)).slice(-3);}catch(e){}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(PERF.rounds));}catch(e){}show();};
+  // what is switched on, in one short line
+  const setup=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',sharp:'Scharf',dyn:'Autoschärfe',lean:'Spiegelbild einfach',plain:'Ferne einfach'};
+    return gfxFine()?'Hoch: '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');};
+
+  /* ---------- Measuring ---------- */
+  let own=0,t1=0,prev=0,was='',d=[],js=0,calls=0,tri=0;
+  // own work per frame: everything between the start of the calculation and the last drawing command
+  {const _u=update;update=function(dt){t1=performance.now();return _u.apply(this,arguments);};}
+  {const _r=window.gfxRender;window.gfxRender=function(){_r();own=t1?performance.now()-t1:0;t1=0;};}
+  const clear=()=>{d=[];js=calls=tri=0;};
+  PERF.begin=()=>{
+    const now=Date.now(),l=PERF.rounds[PERF.rounds.length-1];
+    PERF.cur={map:MAP,xmas:!!XMAS,set:setup(),set0:setup(),gap:l&&l.end?Math.max(0,Math.round((now-l.end)/1000)):null,end:now,t:0,rows:[]};
+    PERF.rounds.push(PERF.cur);if(PERF.rounds.length>3)PERF.rounds.shift();clear();};
+  // one frame: ms since the last one, own work, draw calls, triangles
+  PERF.frame=(ms,w,c,k)=>{
+    const r=PERF.cur;if(!r||ms<=0||ms>1000)return;   // longer gaps are pauses and loading
+    d.push(ms);js+=w;calls+=c;tri+=k;r.t+=ms/1000;PERF.last+=ms;if(PERF.last<PERF.STEP*1000)return;
+    const n=d.length,s=d.slice().sort((a,b)=>a-b),sum=PERF.last,set=setup();PERF.last=0;
+    if(set!==r.set){r.set=set;r.rows.push({t:Math.round(r.t),note:set});}
+    let u=0;for(const q of units)if(q.alive)u++;
+    r.rows.push({t:Math.round(r.t),f:+(n*1000/sum).toFixed(1),p:Math.round(s[Math.min(n-1,Math.floor(n*0.95))]),w:Math.round(s[n-1]),j:+(js/n).toFixed(1),c:Math.round(calls/n),k:Math.round(tri/n/1000),
+      r:+renderer.getPixelRatio().toFixed(2),u,x:player?Math.round(player.x):0,z:player?Math.round(player.z):0,wx:DN.wx.s>0.15&&WX[DN.wx.kind]||'',n:DN.night>0.5?1:0});
+    if(r.rows.length>PERF.MAX)r.rows.splice(120,r.rows.length-PERF.MAX);   // the start matters most, so a very long round loses its middle
+    r.end=Date.now();clear();
+  };
+  (function tick(now){
+    requestAnimationFrame(tick);
+    const ms=now-prev;prev=now;
+    if(state!=='play'||document.hidden){if(was==='play'){if(PERF.cur)PERF.cur.end=Date.now();save();}was=document.hidden?'':state;return;}
+    if(was!=='play'){   // a round starts or goes on after a pause
+      if(!PERF.cur||PERF.fresh){PERF.fresh=false;PERF.begin();PERF.last=0;}else if(PERF.cur.rows.length)PERF.cur.rows.push({t:Math.round(PERF.cur.t),note:'nach Pause weiter'});
+      was='play';clear();PERF.last=0;return;}
+    PERF.frame(ms,own,renderer.info.render.calls,renderer.info.render.triangles);
+  })(performance.now());
+  {const _n=newGame;newGame=function(){PERF.fresh=true;return _n.apply(this,arguments);};}
+  window.addEventListener('pagehide',()=>{if(PERF.cur)save();});
+
+  /* ---------- The report ---------- */
+  const mean=(a,k)=>a.length?a.reduce((s,q)=>s+q[k],0)/a.length:0,num=(v,n)=>v.toFixed(n||0).replace('.',',');
+  PERF.sum=r=>{const a=r.rows.filter(q=>q.f);if(!a.length)return null;
+    const from=a.filter(q=>q.t<=20),end=a.slice(-6);
+    return {all:mean(a,'f'),start:mean(from.length?from:a.slice(0,1),'f'),end:mean(end,'f'),min:Math.min(...a.map(q=>q.f)),js:mean(a,'j'),t:a[a.length-1].t};};
+  PERF.text=()=>{
+    const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),L=['Kistenkrawall Messbericht','Version: '+appVersion()+' · '+diagDevice(),
+      'Bild: '+renderer.domElement.width+' × '+renderer.domElement.height+' · Bildschirm '+num(window.devicePixelRatio||1,1)+'-fach · '+(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))];
+    if(!PERF.rounds.some(r=>r.rows.length))L.push('Noch keine Runde gemessen.');
+    PERF.rounds.forEach((r,i)=>{const s=PERF.sum(r);if(!s)return;
+      L.push('','Runde '+(i+1)+': '+r.map+(r.xmas?' (Weihnachten)':'')+(r.gap!==null?' · '+r.gap+' s nach der vorigen':''),'Einstellungen: '+(r.set0||r.set),
+        'FPS: Schnitt '+num(s.all)+', erste 20 s '+num(s.start)+', letzte 30 s '+num(s.end)+', schlechteste 5 s '+num(s.min)+' · Rechnen '+num(s.js,1)+' ms je Bild','Zeit | FPS | 95 % unter ms | längstes ms | Rechnen ms | Aufrufe | Dreiecke | Schärfe | Einheiten | Ort | Wetter');
+      // the first two minutes line by line, after that three lines become one
+      let g=[];const put=()=>{if(!g.length)return;const e=g[g.length-1],m=k=>mean(g,k);
+        L.push([e.t+' s',num(m('f')),num(Math.max(...g.map(q=>q.p))),num(Math.max(...g.map(q=>q.w))),num(m('j'),1),num(m('c')),num(m('k'))+'k',num(e.r,2),e.u,e.x+'/'+e.z,(e.wx||'klar')+(e.n?', Nacht':'')].join(' | '));g=[];};
+      for(const q of r.rows){if(q.note){put();L.push(q.t+' s | '+q.note);continue;}g.push(q);if(q.t<=120||g.length>=3)put();}put();});
+    return L.join('\n');};
+
+  /* ---------- Settings › Grafik ---------- */
+  const btn=$('#perfCopy'),out=$('#perfInfo');
+  function show(t){if(!out)return;const r=PERF.rounds.filter(q=>q.rows.some(z=>z.f)).pop(),s=r&&PERF.sum(r);
+    out.textContent=t||(s?'Letzte Runde: im Schnitt '+num(s.all)+' FPS, am Anfang '+num(s.start)+', am Ende '+num(s.end):'Das Spiel misst beim Spielen mit. Nach einer Runde hier kopieren und Claude schicken');}
+  if(btn)btn.addEventListener('click',()=>{const t=PERF.text(),no=()=>show('Kopieren ging nicht. Bitte noch einmal tippen');
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>show('Kopiert. Jetzt bei Claude einfügen'),no);else no();});
+  show();
+})();

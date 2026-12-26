@@ -786,6 +786,21 @@ async function main() {
     let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2 && LAMPS.patched === 2 && !!LAMPS.mesh);
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Lichter bei Nacht: Lampen beleuchten die Umgebung, Explosion blitzt auf, Schalter für Lichter, Spiegelungen, Lichtstrahlen und scharfes Bild');
+  check(await page.evaluate(() => {   // measuring report: known frame times have to come out again; three rounds at most, nothing personal
+    const r = [], keep = [PERF.rounds, PERF.cur, PERF.last, localStorage.getItem('kk-perf')], feed = (n, ms) => { for (let i = 0; i < n; i++) PERF.frame(ms, 4, 200, 300000); };
+    PERF.rounds = []; PERF.begin(); PERF.last = 0; PERF.cur.rows.length = 0;
+    feed(1204, 1000 / 60); feed(910, 1000 / 30);   // 20 s smooth, then 30 s at half the rate
+    const a = PERF.sum(PERF.cur), t = PERF.text();
+    r.push(PERF.cur.rows.length === 10 && Math.abs(a.start - 60) < 1 && Math.abs(a.end - 30) < 1 && Math.abs(a.js - 4) < 0.1 || JSON.stringify(a));
+    r.push(/erste 20 s 60, letzte 30 s 30/.test(t) && t.includes('Rechnen 4,0 ms') && t.includes('| 200 | 300k |') && !/\d+\.\d+\.\d+\.\d+(?! \()/.test(t.split('Runde 1')[1]) && !t.includes('NaN') && !t.includes('undefined') || t);
+    const n = PERF.cur.rows.length; PERF.frame(5000, 4, 200, 300000); r.push(PERF.cur.rows.length === n);   // a pause is no slow frame
+    const was = GFX.opt.dyn; GFX.opt.dyn = !was; feed(301, 1000 / 60); GFX.opt.dyn = was; r.push(PERF.cur.rows.some(q => q.note && /Autoschärfe/.test(q.note)));
+    for (let i = 0; i < 4; i++) PERF.begin(); r.push(PERF.rounds.length === 3 && PERF.cur.gap !== null);
+    PERF.cur.rows = [...Array(400)].map((_, i) => ({ t: i * 5, f: 60 })); PERF.last = 0; feed(301, 1000 / 60); r.push(PERF.cur.rows.length === PERF.MAX && PERF.cur.rows[0].t === 0);
+    r.push(!!document.querySelector('.pane[data-s=grafik] #perfCopy') && document.querySelector('#perfInfo').textContent.length > 10);
+    [PERF.rounds, PERF.cur, PERF.last] = keep; if (keep[3] === null) localStorage.removeItem('kk-perf'); else localStorage.setItem('kk-perf', keep[3]);
+    return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Messbericht: gibt bekannte Bildzeiten richtig wieder, zählt Pausen nicht mit, merkt sich drei Runden und geänderte Einstellungen');
   check(await page.evaluate(() => {   // point lights: the shader stops behind the last one that burns, and no burning light may get lost
     const r = [], P = [], gl = renderer.getContext(), px = new Uint8Array(4), keep = LAMPS.mark; scene.traverse(o => { if (o.isPointLight) P.push(o); });
     const old = P.map(l => [l.intensity, l.distance, l.position.clone()]), only = on => { P.forEach((l, i) => { l.distance = Math.abs(l.distance); l.intensity = on.includes(i) ? 2 : 0; }); LAMPS.mark(); return P.findIndex(l => l.distance < 0); };

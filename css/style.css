@@ -250,6 +250,7 @@ table.stack{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nu
 .mainVol,.natVol{display:flex;align-items:center}
 .mainVol input,.natVol input{flex:1;accent-color:var(--orange)}
 .srow.col .slbl small{flex-basis:100%}
+.mini{flex:0 0 auto;min-height:44px;border:2px solid rgba(245,241,227,.28);background:transparent;color:inherit;border-radius:10px;padding:0 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
 .sw{flex:0 0 auto;width:64px;height:44px;border:0;background:transparent;position:relative;padding:0}
 .sw::before{content:"";position:absolute;left:3px;top:5px;width:58px;height:34px;border-radius:999px;background:rgba(245,241,227,.18);transition:background .15s}
 .sw i{position:absolute;left:7px;top:9px;width:26px;height:26px;border-radius:50%;background:#f5f1e3;transition:transform .15s}
