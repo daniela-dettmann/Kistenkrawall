@@ -794,9 +794,9 @@ async function main() {
   console.log('Messen und Bildschärfe');
   await page.goto(base + '?normal&karte=insel');
   await page.waitForSelector('#playBtn', { state: 'visible' });
+  await page.waitForFunction(() => GFX.hz > 0, null, { timeout: 30000 });   // measured behind the loading screen; no player can start before that
   await startRound(page);
   await page.waitForTimeout(1200);
-  await page.waitForFunction(() => GFX.hz > 0, null, { timeout: 30000 });
   await page.evaluate(() => { gameT = 290; for (let i = 0; i < 260; i++) updateMood(0.05); });
   check(await page.evaluate(() => {   // the three savers, and the groups in the settings
     const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), d = GFX.dyn, top0 = d.top;
@@ -907,7 +907,7 @@ async function main() {
     let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2 && LAMPS.patched === 2 && !!LAMPS.mesh);
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Lichter bei Nacht: Lampen beleuchten die Umgebung, Explosion blitzt auf, Schalter für Lichter, Spiegelungen, Lichtstrahlen und scharfes Bild');
-  await page.waitForFunction(() => GFX.hz > 0, null, { timeout: 30000 });   // the screen is measured right after loading, even though the round here starts at once
+  await page.waitForFunction(() => GFX.hz > 0, null, { timeout: 30000 });
   check(await page.evaluate(async () => {   // frame rate limit: exact on 60 and 120 Hz, survives clock jumps, the choice is kept, the loop obeys
     const r = [], hz0 = GFX.hz, want0 = GFX.want, st0 = localStorage.getItem('kk-cap'), probe = (hz, o) => { const s0 = state; state = 'pause'; GFX.probe(); for (let k = 0; k < 22; k++) { fpsSkip(o); o += 1000 / hz * (k % 7 === 3 ? 2 : 1); } state = s0; return GFX.hz; }, btn = c => document.querySelector('#capSeg [data-cap="' + c + '"]');
     const run = (hz, o) => { let n = 0; for (let k = 0; k < hz * 5; k++) if (!fpsSkip(o + k * 1000 / hz)) n++; return n / 5; };
