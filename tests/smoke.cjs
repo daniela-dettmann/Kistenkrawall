@@ -714,9 +714,12 @@ async function main() {
     updateCamera = () => { camera.position.set(0, 6, 45); camera.lookAt(0, 30, 60); }; updateCamera(); const f1 = MIRROR.frames; gfxRender(); gfxRender(); const idle = MIRROR.frames === f1;
     updateCamera = () => { camera.position.set(-10, 1.5, 9.8); camera.lookAt(8, -1.6, -1); }; updateCamera();
     const m = GFX.mode; GFX.mode = 'schnell'; const f2 = MIRROR.frames; gfxRender(); gfxRender(); const low = MIRROR.frames === f2 && MIRROR.on.value === 0; GFX.mode = m;
+    // between two mirror images the last one stays, but water that comes into view is drawn at once
+    camera.position.set(-10, 1.5, 9.8); camera.lookAt(8, -1.6, -1); camera.updateMatrixWorld(); mirrorRender(true); const f3 = MIRROR.frames; camera.position.x += 0.35; camera.updateMatrixWorld(); mirrorRender(false); const kept = MIRROR.frames === f3 && MIRROR.eye.value.distanceTo(camera.position) < 1e-6;
+    camera.position.set(-10, 1.5, 14); camera.lookAt(-8, -1.6, 0); camera.updateMatrixWorld(); const f4 = MIRROR.frames; mirrorRender(false); const now = MIRROR.frames === f4 + 1;   // after a jump of the camera at once
     updateMood = keep; updateCamera = cam;
-    return f > 0 && !!a && diff > w * h * 0.01 && only && idle && low;
-  }), 'Echte Spiegelung im Wasser: Bäume und Himmel spiegeln sich, nur wenn Wasser im Bild ist, auf „Niedrig“ aus');
+    return f > 0 && !!a && diff > w * h * 0.01 && only && idle && low && kept && now || JSON.stringify({ f, diff, only, idle, low, kept, now });
+  }) === true, 'Echte Spiegelung im Wasser: Bäume und Himmel spiegeln sich, nur wenn Wasser im Bild ist, auf „Niedrig“ aus');
   check(await page.evaluate(() => {
     // nature: trees with leaf cards, rocks, tufts; the sky paints its own clouds
     const leaves = scene.children.filter(o => o.isMesh && o.material && o.material.userData.kkLeaf), u = sky.material.uniforms;
@@ -836,15 +839,18 @@ async function main() {
     feed(1204, 1000 / 60); feed(910, 1000 / 30);   // 20 s smooth, then 30 s at half the rate
     const a = PERF.sum(PERF.cur), t = PERF.text();
     r.push(PERF.cur.rows.length === 10 && Math.abs(a.start - 60) < 1 && Math.abs(a.end - 30) < 1 && Math.abs(a.js - 4) < 0.1 || JSON.stringify(a));
-    r.push(/erste 20 s 60, letzte 30 s 30/.test(t) && t.includes('Rechnen 4,0 ms') && t.includes('| 200 | 300k |') && !/\d+\.\d+\.\d+\.\d+(?! \()/.test(t.split('Runde 1')[1]) && !t.includes('NaN') && !t.includes('undefined') || t);
+    r.push(/erste 20 s 60, letzte 30 s 30/.test(t) && t.includes('Rechnen 4,0 ms') && t.includes('| 200 | 300k |') && !/\d+\.\d+\.\d+\.\d+(?! \()/.test(t.split('Neueste Runde')[1]) && !t.includes('NaN') && !t.includes('undefined') || t);
     const n = PERF.cur.rows.length; PERF.frame(5000, 4, 200, 300000); r.push(PERF.cur.rows.length === n);   // a pause is no slow frame
     const was = GFX.opt.dyn; GFX.opt.dyn = !was; feed(301, 1000 / 60); GFX.opt.dyn = was; r.push(PERF.cur.rows.some(q => q.note && /automatisch/.test(q.note) !== was && /höchstens \d+ FPS|FPS offen/.test(q.note)));
     for (let i = 0; i < 4; i++) PERF.begin(); r.push(PERF.rounds.length === 3 && PERF.cur.gap !== null);
+    // the newest round comes first, with time and version; a round from an older version of the game has neither
+    PERF.rounds = [40, 50, 60].map((f, i) => Object.assign({ map: 'k' + f, set: 'x', gap: i ? 5 : null, end: 1e12 + i * 6e5, rows: [{ t: 5, f, p: 1, w: 1, j: 1, c: 1, k: 1, r: 1, u: 1, x: 0, z: 0, wx: '', n: 0 }] }, i ? { at: 1e12 + i * 6e5 - 3e5, v: 'v' + i } : {}));
+    const o = PERF.text(); r.push(/Neueste Runde: k60 · \d\d\.\d\d\. \d\d:\d\d Uhr bis \d\d:\d\d · Version v2/.test(o) && o.indexOf('k60') < o.indexOf('Ältere Runde: k50') && o.indexOf('k50') < o.indexOf('Ältere Runde: k40 · bis') && !/undefined|NaN/.test(o) || o); PERF.rounds = [PERF.cur];
     PERF.cur.rows = [...Array(400)].map((_, i) => ({ t: i * 5, f: 60 })); PERF.last = 0; feed(301, 1000 / 60); r.push(PERF.cur.rows.length === PERF.MAX && PERF.cur.rows[0].t === 0);
     r.push(!!document.querySelector('.pane[data-s=grafik] #perfCopy') && document.querySelector('#perfInfo').textContent.length > 10);
     [PERF.rounds, PERF.cur, PERF.last] = keep; if (keep[3] === null) localStorage.removeItem('kk-perf'); else localStorage.setItem('kk-perf', keep[3]);
     return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Messbericht: gibt bekannte Bildzeiten richtig wieder, zählt Pausen nicht mit, merkt sich drei Runden und geänderte Einstellungen');
+  }) === true, 'Messbericht: gibt bekannte Bildzeiten richtig wieder, zählt Pausen nicht mit, merkt sich drei Runden und geänderte Einstellungen; die neueste steht oben, mit Uhrzeit und Version');
   check(await page.evaluate(() => {   // point lights: the shader stops behind the last one that burns, and no burning light may get lost
     const r = [], P = [], gl = renderer.getContext(), SZ = 24, px = new Uint8Array(SZ * SZ * 4), keep = LAMPS.mark; scene.traverse(o => { if (o.isPointLight) P.push(o); });
     const old = P.map(l => [l.intensity, l.distance, l.position.clone()]), only = on => { P.forEach((l, i) => { l.distance = Math.abs(l.distance); l.intensity = on.includes(i) ? 2 : 0; }); LAMPS.mark(); return P.findIndex(l => l.distance < 0); };
@@ -880,14 +886,14 @@ async function main() {
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, Zahl der Bildpunkte geht in Stufen herunter und wieder hoch');
   check(await page.evaluate(async () => {   // performance test: compares the picture with and without one thing, and leaves everything as it was
-    const r = [], keep = [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last, state], cam = camera.position.clone(), masks = [], lights = [], gl = renderer.getContext(); state = 'pause'; BENCH.ROUNDS = BENCH.FRAMES = 1;
+    const r = [], keep = [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last, state, BENCH.PACE], cam = camera.position.clone(), masks = [], lights = [], gl = renderer.getContext(); state = 'pause'; BENCH.ROUNDS = BENCH.FRAMES = 1; BENCH.PACE = 3;
     scene.traverse(o => { masks.push(o.layers.mask); if (o.isLight) lights.push(o.visible); }); const opt = JSON.stringify(GFX.opt), W = canvas.width, seen = []; renderer.setPixelRatio(0.5);
     GFX.dyn.top = 0.5; const fly = updateCamera; updateCamera = () => {};   // the menu's camera flight goes on meanwhile
     const x = await BENCH.run(p => seen.push(p)); updateCamera = fly; GFX.dyn.top = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(GFX.dyn.top); state = keep[3];
     r.push(!!x && x.rows.length >= 12 && x.rows.every(q => q[1] > 0 && isFinite(q[1])) && x.ms > 0 && seen.length === x.rows.length && seen[seen.length - 1] === 1);
     const at = n => x.rows.find(q => q[0] === n)[1]; r.push(at('leeres Bild') < 0.8 && at('fast keine Bildpunkte') < 1 || x.rows.join());
     let i = 0, same = true; scene.traverse(o => { if (o.layers.mask !== masks[i++]) same = false; }); r.push(same && JSON.stringify(GFX.opt) === opt && canvas.width === W && camera.position.distanceTo(cam) < 1e-6 && !BENCH.on && !window.kkWait && SHARP.rt === null && gl.getError() === 0 || 'Rest');
-    const t = PERF.text(); r.push(/Leistungstest: insel/.test(t) && /ohne Spiegelbild: \d+ %/.test(t)); [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last] = keep; localStorage.removeItem('kk-bench');
+    const t = PERF.text(); r.push(/Leistungstest: insel/.test(t) && /ohne Spiegelbild: \d+ %/.test(t) && x.water && x.pace > 0 && /Wasser im Bild: ja/.test(t) || 'Bericht ' + x.water + x.pace); BENCH.PACE = keep[4]; [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last] = keep; localStorage.removeItem('kk-bench');
     return r.every(v => v === true) || JSON.stringify(r);
   }) === true, 'Leistungstest: vergleicht das Bild mit und ohne eine Sache, steht im Messbericht und lässt alles, wie es war');
   check(await page.evaluate(() => {   // nothing pops: shapes slide into the simple one before the swap, shadows fade out towards the edge of their area
@@ -1084,6 +1090,17 @@ async function main() {
   await urbanMapChecks(page, 'dschungel', 'Dschungel');
   await groundChecks(page, 'Dschungel', [[4, 1.8, 14], [0, 0, 9]], [[4, 11, 3], [30, 14, 2]], 4);
   await animalChecks(page, 'Dschungel', ['frosch', 'eidechse', 'fisch']);
+  { const r = await page.evaluate(() => {   // the mirror image is redrawn every second frame; in between it follows the camera instead of jumping
+    const gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], eye = MIRROR.eye.value, spots = [], out = [0, 0];
+    const grab = () => { renderer.render(scene, camera); const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
+    const cmp = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n / W / H * 100; };
+    const at = (x, z, yaw) => { const y = Math.max(hgt(x, z), MIRROR.y) + 3.6; camera.position.set(x, y, z); camera.lookAt(x + Math.sin(yaw) * 12, y - 4.1, z + Math.cos(yaw) * 12); camera.updateMatrixWorld(); };
+    for (let i = 0; i < 200 && spots.length < 4; i++) { const p = [(i * 37 % 61) - 30, (i * 23 % 47) - 23, i * 2.4]; at(...p); if (!MIRROR.look()) continue; mirrorRender(true); const a = grab(); MIRROR.on.value = 0; const b = grab(); MIRROR.on.value = 1; if (cmp(a, b) > 8) spots.push(p); }
+    for (const [x, z, yaw] of spots) { const x1 = x + Math.sin(yaw) * 0.35, z1 = z + Math.cos(yaw) * 0.35;   // one step at 20 pictures a second
+      at(x, z, yaw); mirrorRender(true); const first = camera.position.clone(); at(x1, z1, yaw + 0.05); mirrorRender(false); const now = grab();
+      eye.copy(first); const old = grab(); mirrorRender(true); const fresh = grab(); out[0] += cmp(now, fresh) / spots.length; out[1] += cmp(old, fresh) / spots.length; }   // old: as if the camera had not moved
+    camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.updateMatrixWorld(); return [spots.length, out[0], out[1], gl.getError()]; });
+    check(r[0] >= 2 && r[1] < r[2] * 0.7 && r[3] === 0, 'Dschungel: Spiegelbild springt zwischen zwei Bildern nicht (falsche Bildpunkte ' + r[2].toFixed(2) + ' → ' + r[1].toFixed(2) + ' % an ' + r[0] + ' Stellen)'); }
   check(await page.evaluate(() => {
     // the river: nobody walks into it, but it stops neither sight nor shots; the bridges and the temple passage are open for tanks too
     const J = URB.jungle, g0 = navGrid(0), g1 = navGrid(1), rz = J.rz(-22);

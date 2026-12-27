@@ -4,18 +4,23 @@
    Damit es flüssig bleibt:
    - nur auf „Grafik: Hoch“ und nur, wenn Wasser im Bild ist,
    - halbe Auflösung (höchstens 720 Bildpunkte breit), Wellen verdecken den Unterschied,
-   - jedes zweite Bild, abwechselnd mit den Schatten; dazwischen bleibt das letzte Spiegelbild an seinem Platz,
+   - jedes zweite Bild, abwechselnd mit den Schatten; im Bild dazwischen wird das letzte Spiegelbild auf den neuen
+     Standort der Kamera umgerechnet (MIRROR.at), sonst springt es beim Laufen und Drehen hin und her,
    - Blechlinge, Kisten und Hauptquartiere nur, wenn ihr Spiegelbild von hier aus wirklich aufs Wasser fällt,
    - „Spiegelbild vereinfachen“ (Einstellungen, an): auch kleine Teile und Schmuck fehlen im Spiegelbild,
    - Kleinkram (Gras, Blumen, Kiesel, Schattenflecken, Staub) spiegelt sich nicht: Er liegt auf Ebene 1, die nur die
      Spielkamera sieht. */
 'use strict';
-const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},y:-1.65,frames:0,seen:false,skipped:0,small:0,reach:1e9,wetAt:null,hide(o){o.layers.set(1);}};
+const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},eye:{value:new THREE.Vector3()},y:-1.65,frames:0,seen:false,skipped:0,small:0,reach:1e9,wetAt:null,hide(o){o.layers.set(1);},
+  /* Where in the mirror image does a point of the water look? Not at the water itself but at what stands behind it: the
+     line from the eye goes on, reflected, about as far again (AHEAD; 0.5 to 1 was the best of 0 to 5 on three maps). With a fresh image every point of that line gives
+     the same result; with one from the previous frame this makes up for the way the camera has moved since. */
+  AHEAD:1,at:(x,y,z)=>`(uMirM*vec4(${x}+(${x}-uMirC.x)*${MIRROR.AHEAD.toFixed(2)},${y}+(uMirC.y-(${y}))*${MIRROR.AHEAD.toFixed(2)},${z}+(${z}-uMirC.z)*${MIRROR.AHEAD.toFixed(2)},1.0))`};
 camera.layers.enable(1);
 (function(){
   const rt=new THREE.WebGLRenderTarget(512,256,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
   MIRROR.tex.value=rt.texture;MIRROR.rt=rt;
-  const cam=new THREE.PerspectiveCamera(),plane=new THREE.Plane(),n=new THREE.Vector3(0,1,0),p0=new THREE.Vector3(),clip=new THREE.Vector4(),q=new THREE.Vector4(),look=new THREE.Vector3(),pos=new THREE.Vector3(),dir=new THREE.Vector3(),up=new THREE.Vector3(),sz=new THREE.Vector2();
+  const cam=new THREE.PerspectiveCamera(),plane=new THREE.Plane(),n=new THREE.Vector3(0,1,0),p0=new THREE.Vector3(),clip=new THREE.Vector4(),q=new THREE.Vector4(),look=new THREE.Vector3(),pos=new THREE.Vector3(),dir=new THREE.Vector3(),up=new THREE.Vector3(),eye0=new THREE.Vector3(),sz=new THREE.Vector2();
   // is there water at (x, z)? The sea and rivers of water.js, or the puddles of street.js
   const sea=(x,z)=>WATER.dist.at(x,z)>0,wet=()=>MIRROR.wetAt||(typeof WATER!=='undefined'&&WATER.dist?sea:null);
   // is there any water in the picture? A grid of view rays, met with the water plane
@@ -27,6 +32,7 @@ camera.layers.enable(1);
     }
     return false;
   }
+  MIRROR.look=waterSeen;
   // Does the reflection of something at (x, y..y+h, z) fall on water? The line from the camera to its mirror image meets
   // the surface at a point that depends only on the two heights above the water; on land there is nothing to see.
   function reflects(x,y,z,h,r){
@@ -64,8 +70,9 @@ camera.layers.enable(1);
   }
   window.mirrorRender=function(turn){
     if(!MIRROR.water||!gfxOn('mirror')){MIRROR.on.value=0;return;}
-    if(!turn&&MIRROR.on.value>0&&state!=='menu')return;
-    camera.updateMatrixWorld();MIRROR.seen=waterSeen();if(!MIRROR.seen||camera.position.y<MIRROR.y+0.05)return;
+    camera.updateMatrixWorld();MIRROR.eye.value.copy(camera.position);
+    if(!turn&&MIRROR.on.value>0&&MIRROR.seen&&state!=='menu'&&eye0.distanceToSquared(camera.position)<4)return;   // water comes into view or the camera jumps: at once
+    MIRROR.seen=waterSeen();if(!MIRROR.seen||camera.position.y<MIRROR.y+0.05)return;
     renderer.getDrawingBufferSize(sz);const w=Math.min(gfxOn('lean')?600:720,Math.round(sz.x/2)),h=Math.max(1,Math.round(w*sz.y/sz.x));
     if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
     // the camera under the surface
@@ -85,6 +92,6 @@ camera.layers.enable(1);
     renderer.setRenderTarget(rt);renderer.clear();
     try{renderer.render(scene,cam);}finally{GFX.grd.value=grd;for(const o of off)o.visible=true;off.length=0;}
     renderer.setRenderTarget(keep);renderer.shadowMap.needsUpdate=sh;
-    MIRROR.on.value=1;MIRROR.frames++;
+    MIRROR.on.value=1;MIRROR.frames++;eye0.copy(camera.position);
   };
 })();

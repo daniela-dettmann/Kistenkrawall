@@ -29,7 +29,7 @@ if(STREET.on)(function(){
     hc[i]=h*0.9+(fine[i]-0.5)*0.16*h;cob[i*4]=c8((0.60+t[0]*0.34+(fine[i]-0.5)*0.35)*255*(0.40+0.60*Math.min(1,h*1.6)));cob[i*4+1]=Math.round(h*255);cob[i*4+2]=Math.round(t[0]*255);cob[i*4+3]=255;}
   const cobT=dtex(cob),cobN=normalTex(hc,S,3.2);cobN.anisotropy=4;
 
-  const U={uHole:{value:holeT},uCob:{value:cobT},uCobN:{value:cobN},uCover:STREET.cover,uFilm:STREET.film,uRain:STREET.rain,uTimeS:timeU,uMirOn:MIRROR.on,uMir:MIRROR.tex,uMirM:MIRROR.mat,
+  const U={uHole:{value:holeT},uCob:{value:cobT},uCobN:{value:cobN},uCover:STREET.cover,uFilm:STREET.film,uRain:STREET.rain,uTimeS:timeU,uMirOn:MIRROR.on,uMir:MIRROR.tex,uMirM:MIRROR.mat,uMirC:MIRROR.eye,
     uSkyHor:sky.material.uniforms.hor,uSkyTop:sky.material.uniforms.top};
   const LINE='float kkLn(float d,float w){float a=fwidth(d);return clamp(1.0-smoothstep(w-a*0.5,w+a,abs(d)),0.0,1.0)*min(1.0,w*3.0/max(a,1e-4));}float kkHs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}';
   const SNOWC='vec3(0.95,0.97,1.0)';
@@ -82,7 +82,7 @@ if(STREET.on)(function(){
     STREET.mat=o.material;MIRROR.hide(o);   // the ground carries the mirror image, it must not appear in it
     gfxChain(o.material,sh=>{
       Object.assign(sh.uniforms,U);
-      sh.vertexShader='uniform mat4 uMirM;varying vec4 vKkMi;\n'+sh.vertexShader.replace('#include <project_vertex>',`{vec4 q=modelMatrix*vec4(transformed,1.0);vKkMi=uMirM*vec4(q.x,${STREET.y.toFixed(2)},q.z,1.0);}\n#include <project_vertex>`);
+      sh.vertexShader='uniform mat4 uMirM;uniform vec3 uMirC;varying vec4 vKkMi;\n'+sh.vertexShader.replace('#include <project_vertex>',`{vec4 q=modelMatrix*vec4(transformed,1.0);vKkMi=${MIRROR.at('q.x',STREET.y.toFixed(2),'q.z')};}\n#include <project_vertex>`);
       sh.fragmentShader=`uniform sampler2D uHole;uniform sampler2D uCob;uniform sampler2D uCobN;uniform float uCover;uniform float uFilm;uniform float uRain;uniform float uTimeS;uniform float uMirOn;uniform sampler2D uMir;uniform vec3 uSkyHor;uniform vec3 uSkyTop;varying vec4 vKkMi;
         ${LINE}
         vec3 kkAl;float kkWa;float kkFi;vec2 kkNn;\n`+sh.fragmentShader
