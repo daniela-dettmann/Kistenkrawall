@@ -97,7 +97,7 @@ Stand: 27. Dezember 2026 · Live-Version auf `main`: `d3fc5d8` (PR #77: Nur zeic
 ## Was umgesetzt ist
 
 ### Bereitstellung und App
-- Das Spiel läuft auf GitHub Pages. Der Browser-Test läuft nur im Pull Request, seit #78 in acht Teilen gleichzeitig (@ZEIT@); ändert er nur Textdateien, ohne Browser. Nach dem Merge wird die Seite ohne erneuten Test zusammengestellt und veröffentlicht. Deshalb erst mergen, wenn alle vier Testteile grün sind (empfohlen: in GitHub unter Settings › Branches für `main` „Require status checks to pass“ mit „test (Teil 1)“ bis „test (Teil 4)“).
+- Das Spiel läuft auf GitHub Pages. Der Browser-Test läuft nur im Pull Request, seit #78 in acht Teilen gleichzeitig; ändert er nur Textdateien, ohne Browser. Vorher bestimmte ein einzelner Teil mit gut 14 Minuten die Dauer. Nach dem Merge wird die Seite ohne erneuten Test zusammengestellt und veröffentlicht. Deshalb erst mergen, wenn alle vier Testteile grün sind (empfohlen: in GitHub unter Settings › Branches für `main` „Require status checks to pass“ mit „test (Teil 1)“ bis „test (Teil 4)“).
 - Eigenes App-Icon: orangefarbener Blechling springt aus einer aufgesprengten Kiste, vor einer Explosion auf Petrol. Als SVG und in allen PNG-Größen, inklusive Android-Variante mit Rand zum Zuschneiden, iPhone-Icon und Favicons.
 - Progressive Web App: auf Handy und Rechner installierbar, startet im Vollbild und Querformat und läuft nach dem ersten Start komplett offline.
 - three.js r128 und die Schriften liegen im Repo, das Spiel lädt nichts von fremden Servern.
