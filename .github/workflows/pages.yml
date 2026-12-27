@@ -37,7 +37,7 @@ jobs:
         id: art
         run: |
           # anything unclear counts as a change to the game
-          if git diff --name-only HEAD^1 HEAD > /tmp/dateien && [ -s /tmp/dateien ] && ! grep -qvE '\.md$' /tmp/dateien; then
+          if git diff --no-renames --name-only HEAD^1 HEAD > /tmp/dateien && [ -s /tmp/dateien ] && ! grep -qvE '\.md$' /tmp/dateien; then
             echo "text=true" >> "$GITHUB_OUTPUT"; echo "Nur Text geändert, kein Browser-Test nötig:"
           else echo "text=false" >> "$GITHUB_OUTPUT"; fi
           cat /tmp/dateien
