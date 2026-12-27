@@ -737,7 +737,7 @@ async function main() {
     const run = (t, fn) => { for (let i = 0; i < t / 0.03; i++) { gameT += 0.03; u.moving = !!o.walk; u.lastFire = -9; u.bot.g.position.y = 0; u.bot.g.rotation.set(0, u.h, 0); u.bot.arms[0].rotation.x = 0; if (fn) fn(); gesture(u, 0.03); } };
     try {
       for (const v of units) if (v !== u) { v.x = u.x + 40; v.z = u.z; }
-      let yaw = 0; run(12, () => { yaw = Math.max(yaw, Math.abs(look.x)); }); o.look = yaw > 0.2;
+      let yaw = 0; for (let i = 0; i < 6 && yaw <= 0.2; i++) run(12, () => { yaw = Math.max(yaw, Math.abs(look.x)); }); o.look = yaw > 0.2;   // the glances are random, about four in 12 s, and some are small
       player.x = u.x + Math.sin(u.h) * 3; player.z = u.z + Math.cos(u.h) * 3; u.gs.waveCd = 0; run(0.8); o.wave = u.bot.arms[0].rotation.x < -2;
       player.x = u.x + 40; run(3); o.back = u.bot.arms[0].rotation.x > -0.2;
       o.walk = true; u.gs.waveCd = 0; player.x = u.x + Math.sin(u.h) * 3; player.z = u.z + Math.cos(u.h) * 3; GEST.cheer(0); let any = 0;   // walking: no gesture at all
@@ -816,7 +816,7 @@ async function main() {
     r.push(Math.abs(run(60, 9e6) - 40) < 1 && Math.abs(run(120, 5e6) - 40) < 1 && Math.abs(run(25, 7e6) - 25) < 0.5 && GFX.hz === 120);
     btn(30).click(); r.push(Math.abs(run(60, 3e6) - 30) < 1);
     // automatic sharpness measures against the limit: 40 of 40 is fine, 30 of 40 is not
-    GFX.cap = 40; const d = GFX.dyn, keep = Object.assign({}, d); d.reset(); d.top = 2; r.push(!d.step(40) && d.s === 1 && d.step(30) && d.s < 1); Object.assign(d, keep);
+    GFX.cap = 40; const d = GFX.dyn, keep = Object.assign({}, d); d.top = 2; d.reset(); r.push(!d.step(40) && d.s === 0.8 && d.step(30) && d.s < 0.8); Object.assign(d, keep);
     GFX.cap = 60; r.push(Math.abs(run(60, 2e6) - 60) < 0.5 && Math.abs(run(120, 4e6) - 60) < 1);
     btn(999).click(); r.push(run(120, 6e6) === 120 && localStorage.getItem('kk-cap') === '999' && btn(999).getAttribute('aria-pressed') === 'true' && btn(60).getAttribute('aria-pressed') === 'false'); GFX.hz = 0;   // open: nothing is left out
     // the loop itself: with a limit far below what this machine manages, frames are left out
@@ -832,7 +832,7 @@ async function main() {
     r.push(PERF.cur.rows.length === 10 && Math.abs(a.start - 60) < 1 && Math.abs(a.end - 30) < 1 && Math.abs(a.js - 4) < 0.1 || JSON.stringify(a));
     r.push(/erste 20 s 60, letzte 30 s 30/.test(t) && t.includes('Rechnen 4,0 ms') && t.includes('| 200 | 300k |') && !/\d+\.\d+\.\d+\.\d+(?! \()/.test(t.split('Runde 1')[1]) && !t.includes('NaN') && !t.includes('undefined') || t);
     const n = PERF.cur.rows.length; PERF.frame(5000, 4, 200, 300000); r.push(PERF.cur.rows.length === n);   // a pause is no slow frame
-    const was = GFX.opt.dyn; GFX.opt.dyn = !was; feed(301, 1000 / 60); GFX.opt.dyn = was; r.push(PERF.cur.rows.some(q => q.note && /Autoschärfe/.test(q.note) !== was && /höchstens \d+ FPS/.test(q.note)));
+    const was = GFX.opt.dyn; GFX.opt.dyn = !was; feed(301, 1000 / 60); GFX.opt.dyn = was; r.push(PERF.cur.rows.some(q => q.note && /Ruhige Kanten/.test(q.note) !== was && /höchstens \d+ FPS/.test(q.note)));
     for (let i = 0; i < 4; i++) PERF.begin(); r.push(PERF.rounds.length === 3 && PERF.cur.gap !== null);
     PERF.cur.rows = [...Array(400)].map((_, i) => ({ t: i * 5, f: 60 })); PERF.last = 0; feed(301, 1000 / 60); r.push(PERF.cur.rows.length === PERF.MAX && PERF.cur.rows[0].t === 0);
     r.push(!!document.querySelector('.pane[data-s=grafik] #perfCopy') && document.querySelector('#perfInfo').textContent.length > 10);
@@ -849,8 +849,9 @@ async function main() {
     const x = -6, z = 12, y = hgt(x, z), lum = () => { gfxRender(); gl.readPixels(canvas.width >> 1, canvas.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] + px[1] + px[2]; };
     DN.fixed = 0; for (let i = 0; i < 40; i++) updateMood(0.1);
     camera.position.set(x, y + 6, z + 0.1); camera.lookAt(x, y, z); camera.updateMatrixWorld();
-    P.forEach(l => { l.intensity = 0; }); const dark = lum(); P[4].position.set(x, y + 2, z); P[4].distance = 12; P[4].color.set(0xffffff); P[4].intensity = 2; const lit = lum(); P[4].position.x += 60; const far = lum();
-    r.push(lit > dark + 25 && Math.abs(far - dark) < 12 || [dark, lit, far]);
+    const dyn0 = GFX.opt.dyn, lamp = () => { P.forEach(l => { l.intensity = 0; }); for (let i = 0; i < 6; i++) gfxRender(); const dark = lum(); P[4].position.set(x, y + 2, z); P[4].distance = 12; P[4].color.set(0xffffff); P[4].intensity = 2; const lit = lum(); P[4].position.x += 60; return [dark, lit, lum()]; };
+    GFX.opt.dyn = false; const a = lamp(); r.push(a[1] > a[0] + 25 && Math.abs(a[2] - a[0]) < 12 || a);   // one single pixel, so straight to the screen
+    GFX.opt.dyn = true; const b = lamp(), gain = b[1] - b[0]; r.push(gain > 0.8 * (a[1] - a[0]) && Math.abs(b[2] - b[0]) < 0.15 * gain || ['ruhige Kanten', a, b]); GFX.opt.dyn = dyn0;   // with calm edges, light comes and goes within one picture, too (muzzle flash)
     P.forEach((l, i) => { l.intensity = old[i][0]; l.distance = Math.abs(old[i][1]); l.position.copy(old[i][2]); }); DN.fixed = null;
     // cheaper shadows on leaves and in the distance, no blur behind the team cards
     r.push(renderer.kkSoft4 === true && 'KK_SOFT4' in NAT.leafMat.defines && THREE.ShaderChunk.shadowmap_pars_fragment.includes('gl_FragCoord.w'));
@@ -861,17 +862,17 @@ async function main() {
     const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), d = GFX.dyn, top0 = d.top;
     r.push([...document.querySelectorAll('.pane[data-s=grafik] .sgrp h3')].map(h => h.textContent).join() === 'Licht und Schatten,Wasser und Boden,Schärfe,Flüssiger spielen');
     r.push(gfxOn('plain') && GFX.far.value === 1 && TX.ground.anisotropy <= 4); sw('plain'); r.push(GFX.far.value === 0 && localStorage.getItem('kk-g-plain') === '0'); sw('plain');
-    // sharpness: on by default; it goes down while it is slow, comes back step by step, and gives up if it does not help
-    r.push(gfxOn('dyn')); sw('dyn'); r.push(!gfxOn('dyn') && d.s === 1 && SHARP.rt === null); sw('dyn'); r.push(gfxOn('dyn')); const cap0 = GFX.cap; GFX.cap = 60;
-    d.top = 2; d.reset(); r.push(d.step(55) && d.s < 1 && d.s > 0.9 && d.step(38) && d.s < 0.86 && d.s >= d.min() && Math.abs(d.ratio() - 2 * d.s) < 0.01);
-    for (let i = 0; i < 90 && d.s < 1; i++) d.step(60); r.push(d.s === 1); d.reset(); for (let i = 0; i < 8; i++) d.step(30); r.push(d.s === 1 && d.rest > 0);
+    // calm edges: on by default; fewer pixels while it is slow, more again step by step, and it stays down while the phone keeps throttling
+    r.push(gfxOn('dyn')); sw('dyn'); r.push(!gfxOn('dyn') && d.s === 1 && SHARP.rt === null); sw('dyn'); r.push(gfxOn('dyn') && d.s === d.hi() && SHARP.rt !== null && SHARP.how === '4-fach'); const cap0 = GFX.cap; GFX.cap = 60;
+    d.top = 2; d.reset(); r.push(d.s === 0.8 && !d.step(55) && d.step(55) && d.s < 0.8 && d.s > 0.72 && d.step(38) && d.s < 0.7 && d.s >= d.min() && Math.abs(d.ratio() - 2 * d.s) < 0.01);
+    for (let i = 0; i < 90 && d.s < 0.8; i++) d.step(60); r.push(d.s === 0.8); for (let i = 0; i < 40; i++) d.step(30 - i / 8); r.push(d.s === d.min());
     d.top = top0; d.reset(); GFX.cap = cap0;
     // mirror image: small things are out while it is drawn and back afterwards
     const n = () => { let c = 0; scene.traverse(o => { if (o.visible) c++; }); return c; }, a = n(); MIRROR.water = MIRROR.water || true;
     camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld(); MIRROR.small = 0; mirrorRender(true); r.push(MIRROR.small > 20 && n() === a);
     for (const k of ['plain', 'lean', 'dyn']) localStorage.removeItem('kk-g-' + k);
     return r.every(Boolean) || JSON.stringify(r);
-  }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, automatische Schärfe geht in Stufen herunter und wieder hoch');
+  }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, Zahl der Bildpunkte geht in Stufen herunter und wieder hoch');
   check(await page.evaluate(() => {   // nothing pops: shapes slide into the simple one before the swap, shadows fade out towards the edge of their area
     const r = [], gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], eye = HULL.eye.value.clone(), hid = [];
     const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
@@ -896,25 +897,32 @@ async function main() {
     camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.updateMatrixWorld(); SHADOW.reset && SHADOW.reset(); gfxRender(); r.push(gl.getError() === 0);
     return r.every(v => v === true) || JSON.stringify(r);
   }) === true, 'Nichts ploppt auf: Formen gleiten vor dem Wechsel ineinander, Schatten blenden zum Rand hin aus');
-  check(await page.evaluate(() => {   // fewer pixels, sharpened to full size (sharp.js)
-    const r = [], d = GFX.dyn, gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()];
+  check(await page.evaluate(() => {   // calm edges: several small pictures make one large one (sharp.js)
+    const r = [], d = GFX.dyn, gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], dyn0 = GFX.opt.dyn;
     const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
     const edge = p => { let s = 0; for (let i = 0; i < p.length - 4; i += 4) s += Math.abs(p[i + 1] - p[i + 5]); return s; };
     const diff = (a, b) => { let s = 0; for (let i = 1; i < a.length; i += 4) s += Math.abs(a[i] - b[i]); return s / (a.length / 4); };
-    const at = s => { d.s = SHARP.s = s; for (let i = 0; i < 2; i++) gfxRender(); return read(); };
-    camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld(); d.reset();
-    const f0 = SHARP.frames, full = at(1); r.push(SHARP.frames === f0);   // nothing in between while there is no need
-    const n0 = renderer.info.programs.length, small = at(0.7); r.push(SHARP.frames === f0 + 2 && renderer.info.programs.length === n0 && gl.getError() === 0);
-    renderer.setRenderTarget(SHARP.rt); const bits = [gl.DEPTH_BITS, gl.SAMPLES, gl.ALPHA_BITS].map(k => gl.getParameter(k)); renderer.setRenderTarget(null);
-    r.push(bits.join() === [gl.DEPTH_BITS, gl.SAMPLES, gl.ALPHA_BITS].map(k => gl.getParameter(k)).join() || bits);   // depth, edge smoothing and colours like the screen
+    const at = (s, n) => { d.s = SHARP.s = s; for (let i = 0; i < (n || 2); i++) gfxRender(); return read(); };
+    camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld();
+    GFX.opt.dyn = false; const f0 = SHARP.frames; gfxRender(); const full = read(); r.push(SHARP.frames === f0); GFX.opt.dyn = true;   // switched off: straight to the screen
+    gfxRender(); const n0 = renderer.info.programs.length, e = camera.projectionMatrix.elements.join(), small = at(0.7, 10);
+    r.push(SHARP.frames === f0 + 11 && renderer.info.programs.length === n0 && gl.getError() === 0 && camera.projectionMatrix.elements.join() === e);
+    renderer.setRenderTarget(SHARP.rt); const bits = [gl.DEPTH_BITS, gl.SAMPLES].map(k => gl.getParameter(k)); renderer.setRenderTarget(null);
+    r.push(bits.join() === [gl.DEPTH_BITS, gl.SAMPLES].map(k => gl.getParameter(k)).join() || bits);   // depth and edge smoothing like the screen
     r.push(SHARP.rt.width === Math.round(W * 0.7) && canvas.width === W && renderer.getRenderTarget() === null);
-    r.push(diff(full, small) < 14 && edge(small) > 0.7 * edge(full) && edge(small) < 1.15 * edge(full) || [diff(full, small), edge(small) / edge(full)]);   // same picture, nearly as crisp, not over-sharpened
+    r.push(diff(full, small) < 14 && edge(small) > 0.5 * edge(full) && edge(small) < 1.1 * edge(full) || [diff(full, small), edge(small) / edge(full)]);   // same picture, still crisp
+    // calmer: from picture to picture, a slowly moving view changes less than with the plain small picture
+    const walk = on => { SHARP.cut = true; let s = 0, last = null; for (let i = 0; i < 9; i++) { camera.position.x = -6 + i * 0.004; camera.updateMatrixWorld(); if (!on) SHARP.cut = true; const p = at(0.7, 1); if (last && i > 5) s += diff(p, last); last = p; } return s; };
+    const calm = walk(true), plain = walk(false); r.push(calm < 0.6 * plain || ['ruhig', calm, plain]);
     const rt = SHARP.rt; at(0.8); r.push(SHARP.rt === rt);   // changing the size allocates nothing
-    SHARP.s = 1; d.s = 0.97; const g = []; for (let i = 0; i < 10; i++) { const s = SHARP.s; gfxRender(); g.push(s - SHARP.s); } r.push(Math.max(...g) < 0.005 && SHARP.s === 0.97);   // glides, never jumps
+    SHARP.s = 0.8; d.s = 0.77; const g = []; for (let i = 0; i < 10; i++) { const s = SHARP.s; gfxRender(); g.push(s - SHARP.s); } r.push(Math.max(...g) < 0.005 && SHARP.s === 0.77);   // glides, never jumps
     const pts = []; scene.traverse(o => { if (o.isPoints) pts.push(o.material.size); }); at(0.7); let k = 0; r.push(pts.length > 0); scene.traverse(o => { if (o.isPoints && o.material.size !== pts[k++]) r.push('Punkte'); });
-    d.reset(); SHARP.s = 1; camera.position.copy(was[0]); camera.quaternion.copy(was[1]); gfxRender();
+    r.push(M.bullet.every(m => m.blendDstAlpha === THREE.OneMinusSrcAlphaFactor) && WX.streakMesh.material.blendDstAlpha === THREE.OneMinusSrcAlphaFactor);   // shots and rain come from the new picture
+    // devices that do not hand out the distance of a smoothed picture draw without it
+    const how = SHARP.how; SHARP.free(); SHARP.flat = true; r.push(diff(full, at(0.7, 10)) < 14 && gl.getError() === 0); SHARP.free(); SHARP.flat = false; SHARP.how = ''; SHARP.warm(); r.push(SHARP.how === how && how === '4-fach' && gl.getError() === 0);
+    GFX.opt.dyn = dyn0; d.reset(); SHARP.s = d.s; SHARP.cut = true; camera.position.copy(was[0]); camera.quaternion.copy(was[1]); gfxRender();
     return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Nachschärfen: weniger Bildpunkte ergeben dasselbe Bild, fast so scharf, ohne Sprung, ohne neue Shader und ohne neuen Speicher');
+  }) === true, 'Ruhige Kanten: mehrere kleine Bilder ergeben ein großes, flimmert deutlich weniger, ohne Sprung, ohne neue Shader und ohne neuen Speicher');
   await page.evaluate(() => { DN.fixed = 0.5; DN.setWeather('regen', true); });
   await mood(400);
   check(await page.evaluate(() => DN.night === 0 && DN.wx.s > 0.8 && WX.streakMesh.visible && WX.streaks > 300 && WX.wet > 0.5 && WX.puddleMesh.visible && WX.puddles > 10 && scene.fog.far < 150 && DN.wx.storm && !RAYS.mesh.visible), 'Regen und Gewitter (ohne Lichtstrahlen): Regenstreifen, nasser Glanz, Pfützen, dichterer Dunst');

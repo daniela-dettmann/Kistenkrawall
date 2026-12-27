@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `d7946d0` (PR #71: Nachschärfen)
+Stand: 26. Dezember 2026 · Live-Version auf `main`: `60888ae` (PR #72: Weiche Übergänge)
 
 ## Links
 
@@ -87,6 +87,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `d7946d0` (PR #71: Nachsch�
 | #70 | Blechlinge gebündelt (Danielas Wunsch vom 26. Dezember): Körper, Kostüm, Arme, Beine, Antenne und Aufziehschlüssel sind ein Netz. Mit 18 Blechlingen 155 statt 271 Zeichenaufträge, ohne sichtbaren Unterschied. FPS-Anzeige im Hochformat nicht mehr abgeschnitten und nicht mehr über den Einstellungen | gemergt |
 | #71 | Nachschärfen (Danielas Wunsch vom 26. Dezember): Drosselt das iPhone, zeichnet das Spiel weniger Bildpunkte, ein eigener Filter vergrößert und schärft das Bild. Gleitend statt in Stufen, „Automatische Schärfe“ ist jetzt zuerst an | gemergt |
 | #72 | Weiche Übergänge (Danielas Wunsch vom 26. Dezember: nichts soll aufploppen): Blechlinge, Fahrzeuge und Kisten gleiten beim Näherkommen von der einfachen in die feine Form, Schatten blenden zum Rand ihrer Fläche hin aus, der Wechsel der Schattenränder um 22 m ist fließend | gemergt |
+| #73 | Ruhige Kanten (Danielas Rückmeldung vom 27. Dezember: Kantenflimmern): zeitliche Kantenglättung setzt jedes Bild aus mehreren zusammen, statt ein kleineres nur nachzuschärfen. Die Regelung gibt bei anhaltender Drosselung nicht mehr auf und beginnt sparsamer. Schalter heißt jetzt „Ruhige Kanten“ | gemergt |
 
 ## Was umgesetzt ist
 
@@ -252,14 +253,17 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `d7946d0` (PR #71: Nachsch�
 - Alle einfachen Formen entstehen hinter dem Ladebild, nicht mehr beim ersten Bedarf im Spiel.
 - Die Schattenfläche reicht rund 30 m um die Spielfigur. Zum Rand hin blenden die Schatten über gut 5 m aus, statt an einer Kante zu enden (`js/render.js`). Sichtweite und Nebel sind unverändert.
 
-### Nachschärfen (#71, `js/sharp.js`)
+### Ruhige Kanten (#73, `js/sharp.js`; ersetzt das Nachschärfen aus #71)
 
-- Solange das iPhone die eingestellte Bildrate hält, zeichnet das Spiel wie bisher direkt in voller Auflösung, ohne Filter.
-- Wird es zu langsam, verkleinert `GFX.dyn` (`js/gfx.js`) das Zwischenbild, höchstens bis auf 60 % der Seitenlänge. Die Größe gleitet um höchstens 0,4 % je Bild. Geht es wieder flüssig, wird in kleinen Schritten vergrößert; hilft das Verkleinern nicht (Stromsparmodus), kommt die volle Auflösung zurück.
-- Der Filter vergrößert mit steilen Kanten (Catmull-Rom, fünf Zugriffe), hebt den Kontrast zu den Nachbarn leicht an und bleibt in den Grenzen der vier nächsten Bildpunkte, damit keine hellen Säume entstehen.
-- Der Speicher wird einmal hinter dem Ladebild angelegt; ein Größenwechsel im Spiel legt nichts neu an und lädt keinen Shader. Sterne, Schnee und Funken werden passend kleiner gezeichnet. Tiefe (24 Bit), Kantenglättung und Farbformat sind dieselben wie beim Bildschirm; mit einem anderen Farbformat müsste der Grafikchip beim Laden alles doppelt vorbereiten.
-- Kantenschärfe im Vergleich zur vollen Auflösung (Insel / Dschungel): bei 80 % 88 / 96 % statt 62 / 73 % ohne Filter, bei 60 % 74 / 85 % statt 49 / 61 %.
-- Zeit pro Bild ohne Grafikkarte: bei 80 % etwa 15 % weniger, bei 60 % etwa ein Drittel weniger. Die Wirkung auf dem iPhone zeigt der Messbericht (Spalte „Schärfe“).
+- Anlass: Danielas Messbericht vom 27. Dezember (Dschungel Weihnachten, Version `60888ae`). Mit weniger Bildpunkten hielt das iPhone 40 FPS, nach 45 Sekunden ging die Regelung aber fälschlich auf volle Auflösung zurück, danach nur noch 26 bis 33 FPS. Dazu flimmerten Kanten: Der Filter aus #71 schärfte auch die Treppenstufen.
+- Zeitliche Kantenglättung: Jedes Bild wird kleiner und um einen Bruchteil eines Bildpunkts versetzt gezeichnet (16 Versätze) und mit den vorherigen verrechnet. So entsteht aus mehreren kleinen Bildern ein großes, ruhiges.
+- Die Tiefe jedes Bildpunkts sagt, wo er im letzten Bild lag. Für die acht nächsten bewegten Blechlinge und Fahrzeuge wird ihre eigene Bewegung und Drehung mitgerechnet. Alte Farben, die nicht mehr in die Umgebung passen, werden begrenzt; wo eine Figur gerade weggelaufen ist, zählt nur das neue Bild. Beine und Räder kommen überwiegend aus dem neuen Bild. Geht plötzlich ein Licht an (Mündungsfeuer, Explosion), zählt ebenfalls das neue Bild; es ist im ersten Bild praktisch voll da.
+- Schnee, Regen, Asche, Funken und Schüsse kommen immer aus dem neuen Bild (`SHARP.fast`, über den Alphakanal), sonst würden sie verschwinden.
+- Texturen werden etwas feiner gelesen (`js/render.js`), damit der Boden trotz kleinerem Bild seine Einzelheiten behält. Das wird beim Laden festgelegt; wer den Schalter umlegt, bekommt diesen Teil erst nach dem nächsten Laden.
+- Größe: `GFX.dyn` (`js/gfx.js`) beginnt bei 80 % der Seitenlänge und geht bei Bedarf bis 60 % herunter, gleitend um höchstens 0,4 % je Bild. Ein einzelner Hänger zählt nicht. Aufgegeben wird nicht mehr. Bei Bildschirmen mit einfacher Auflösung bleibt es bei 100 %.
+- Der Speicher und alle Filter werden hinter dem Ladebild vorbereitet, beim Einschalten im Menü sofort dort. Dabei prüft das Spiel, ob das Gerät die Tiefe des geglätteten Bilds herausgibt. Wenn nicht, zeichnet es ohne die 4-fache Glättung; die zeitliche glättet weiter. Im Messbericht steht, welcher Weg läuft („Kanten 4-fach“).
+- Flimmern bei langsamer Fahrt, gemessen gegen ein ideales Bild (Insel / Dschungel): bisher volle Auflösung 1,18 / 1,38, bisher bei 67 % 1,62 / 2,05, neu bei 80 % 0,83 / 1,04, neu bei 67 % 0,88 / 1,11.
+- „Ruhige Kanten“ aus oder Grafik „Niedrig“: Das Spiel zeichnet wie früher direkt auf den Bildschirm.
 
 ### Blechlinge gebündelt (#70, `js/hull.js`)
 
@@ -291,7 +295,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `d7946d0` (PR #71: Nachsch�
 
 - Ferne vereinfachen (an): Muster auf Boden und Wänden werden bei flachem Blick weniger aufwendig gelesen. Der Boden der Naturkarten hat Tiefe nur noch bis etwa 11 m statt 17 m, ab etwa 27 m reicht das grobe Muster. Ohne Grafikkarte gemessen 12 bis 27 Prozent weniger Zeit pro Bild.
 - Spiegelbild vereinfachen (an): Kleine Teile und Schmuck fehlen im Wasser, das Spiegelbild ist höchstens 600 statt 720 Bildpunkte breit. Spart auf der Insel 40 von 124 Zeichenvorgängen in jedem zweiten Bild; die reine Rechenzeit ändert sich kaum.
-- Automatische Schärfe (seit #71 an und mit Nachschärfen, siehe dort; ursprünglich): Unter 52 FPS zeichnet das Spiel mit 90, 80 oder 70 Prozent der Auflösung, bei rund 60 FPS geht es stufenweise zurück. Hilft es nicht (Stromsparmodus, 30 FPS), bleibt das Bild scharf und das Spiel versucht es erst nach anderthalb Minuten wieder. Knöpfe und Schrift bleiben immer scharf. Die FPS-Anzeige nennt die Schärfe, wenn sie unter 100 Prozent liegt.
+- Automatische Schärfe (seit #73 „Ruhige Kanten“, siehe dort; ursprünglich): Unter 52 FPS zeichnet das Spiel mit 90, 80 oder 70 Prozent der Auflösung, bei rund 60 FPS geht es stufenweise zurück. Hilft es nicht (Stromsparmodus, 30 FPS), bleibt das Bild scharf und das Spiel versucht es erst nach anderthalb Minuten wieder. Knöpfe und Schrift bleiben immer scharf. Die FPS-Anzeige nennt die Schärfe, wenn sie unter 100 Prozent liegt.
 
 ### Wasser (Auftrag Grafik-Upgrade, Schritt 1)
 - Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`); die Spiegelung kommt seit #56 aus `js/mirror.js`.
@@ -465,12 +469,12 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Boden und Ufer (#64) auf Insel, Dschungel, Wüste, Vulkan und Mond: vier Materialien, an bekannten Stellen das richtige, Tiefe verändert das Bild, Schalter wirkt sofort in beide Richtungen, „Niedrig“ wie früher, Schilf, Seerosen und Steine nur am Wasser und nie auf einer Brücke; verschneite Karten behalten ihren Boden
 - Gesten und Tiere (#65): Umschauen, Winken, Schütteln und Jubeln bewegen Kopf und Arme, im Laufen und kurz danach keine Geste, Tragen beendet das Jubeln, der Takt der Musik ist ablesbar; auf allen neun Karten die richtigen Tierarten, nie in Häusern, sie flüchten, auf „Niedrig“ keine; Glühwürmchen nur nachts
 - Weiche Übergänge (#72): Feine und einfache Form sind beim Tausch gleich, jedes Teil hat sein Gegenstück, Schatten werden zum Rand hin schrittweise heller
-- Nachschärfen (#71): Verkleinertes Bild entspricht dem vollen und ist fast so scharf, gleitet ohne Sprung, kein neuer Shader und kein neuer Speicher im Spiel, bei voller Auflösung kein Filter
+- Ruhige Kanten (#73): Mehrere kleine Bilder entsprechen dem vollen, bei langsamer Bewegung ändert sich von Bild zu Bild deutlich weniger, gleitet ohne Sprung, kein neuer Shader und kein neuer Speicher im Spiel, Schüsse und Regen kommen aus dem neuen Bild, der Ausweichweg ohne 4-fache Glättung geht
 - Blechlinge (#70): höchstens drei sichtbare Netze je Blechling, Arme, Beine und Schlüssel bewegen im gemeinsamen Netz die richtigen Ecken, der Schatten nutzt dieselben Gelenke
 - Bildrate (#68, #69): 40 und 30 stimmen bei 60 und 120 Hz genau, „Offen“ lässt nichts aus, die Wahl wird gemerkt, die Spielschleife hält sich daran, die automatische Schärfe misst an der Grenze
 - Messbericht (#68): Bekannte Bildzeiten kommen richtig wieder heraus, Pausen zählen nicht mit, höchstens drei Runden, geänderte Einstellungen werden vermerkt
 - Sparsamer zeichnen (#67): Das Ende der brennenden Lampen stimmt für jede Reihenfolge, eine Lampe erhellt nachts wirklich den Boden, Blätter haben die einfachen Schatten, im Spiel gibt es keinen Weichzeichner
-- Flüssiger spielen (#66): Gruppen in den Grafikeinstellungen, die drei Schalter wirken sofort und werden gemerkt, die Schärfe geht in Stufen herunter und wieder hoch und gibt auf, wenn es nicht hilft; nach dem Spiegelbild ist alles wieder sichtbar
+- Flüssiger spielen (#66): Gruppen in den Grafikeinstellungen, die drei Schalter wirken sofort und werden gemerkt, die Zahl der Bildpunkte geht in Stufen herunter und wieder hoch und bleibt unten, solange das Gerät drosselt; nach dem Spiegelbild ist alles wieder sichtbar
 - Tippe zum Starten (#62), mit nachgebildeten Ton-Regeln des iPhones: eine Berührung ohne echten Tipp gibt nichts frei, ein Tipp öffnet das Menü mit Musik, auf einer anderen Karte beginnt die Runde nach dem Tipp gleich mit Musik, die Einstellungen sagen, ob die Musik im Hintergrund weiterlief
 
 Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikkarte, drei Browserseiten gleichzeitig). Er läuft deshalb nur lokal vor dem Push; mit `KK_MP_TEST=1` lässt er sich auch auf GitHub erzwingen.
@@ -509,7 +513,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/water.js` | Wasser: Tiefenfarbe, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/chief.js` | Petrols Anführer: Pläne, Bauen, Angriff, Gedächtnis |
 | `js/shadow.js` | Schattenkarte: Stehendes gemerkt, Bewegtes in jedem Bild |
-| `js/sharp.js` | Nachschärfen: kleineres Zwischenbild bei Drosselung, Filter vergrößert auf volle Größe |
+| `js/sharp.js` | Ruhige Kanten: zeitliche Kantenglättung aus mehreren kleineren Bildern |
 | `js/perf.js` | Messbericht: Bildzeiten je Runde mitschreiben und kopieren |
 | `js/warm.js` | Vorbereiten im Ladebild, Start der Runde nach dem Kartenwechsel |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
@@ -529,6 +533,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 ## Grenzen und offene Punkte
 
 - Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Jenseits der Schattenfläche (rund 30 m) haben Bäume und Häuser weiterhin keinen Schatten. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
+- Ruhige Kanten (#73): nur ohne Grafikkarte gemessen. Offen auf dem iPhone: ob 40 FPS jetzt durchgehend halten, ob „Kanten 4-fach“ im Messbericht steht und ob bei schnellen Drehungen etwas nachzieht. Das Bild ist minimal weicher als vorher in voller Auflösung.
 - Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.
 - Geschwindigkeit (#66): Daniela misst auf dem iPhone 15 Pro Max 30 bis 50 FPS. Die Ersparnis der neuen Schalter ist nur ohne Grafikkarte gemessen. Die Einzelteile eines Blechlings sind seit #70 zusammengefasst.
 - Gesten und Tiere (#65): Die Tiere werfen keine Schatten. Fische sieht man nur dicht unter der Oberfläche. In der Weihnachtsedition leben auf der Insel Schneehasen statt Krebse und Frösche; Glühwürmchen gibt es dort nicht.
