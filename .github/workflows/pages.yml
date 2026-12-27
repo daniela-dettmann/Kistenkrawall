@@ -1,6 +1,7 @@
 name: GitHub Pages
 
-# Pull requests: the browser test, split into four parts that run at the same time.
+# Pull requests: the browser test, split into eight parts that run at the same time. If only text files
+# changed (*.md), the parts finish at once without a browser.
 # Push to main (after a merge): assemble the site and publish it, without testing again.
 # Merge only when the test of the pull request is green.
 on:
@@ -25,17 +26,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     name: test (Teil ${{ matrix.part }})
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the merge commit and its parents, to see what the pull request changes
+
+      - name: Nur Text geändert?
+        id: art
+        run: |
+          # anything unclear counts as a change to the game
+          if git diff --no-renames --name-only HEAD^1 HEAD > /tmp/dateien && [ -s /tmp/dateien ] && ! grep -qvE '\.md$' /tmp/dateien; then
+            echo "text=true" >> "$GITHUB_OUTPUT"; echo "Nur Text geändert, kein Browser-Test nötig:"
+          else echo "text=false" >> "$GITHUB_OUTPUT"; fi
+          cat /tmp/dateien
 
       - name: Seite zusammenstellen
+        if: steps.art.outputs.text != 'true'
         run: |
           mkdir _site
           cp -r index.html tonstudio.html musiktest.html sw.js manifest.webmanifest .nojekyll css js fonts icons vendor _site/
 
       - uses: actions/setup-node@v4
+        if: steps.art.outputs.text != 'true'
         with:
           node-version: 22
           cache: npm
@@ -43,16 +57,19 @@ jobs:
       # the test browser is kept between runs; only the system libraries are installed each time
       - uses: actions/cache@v4
         id: pw
+        if: steps.art.outputs.text != 'true'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Test-Browser installieren
+        if: steps.art.outputs.text != 'true'
         run: |
           npm ci
           if [ "${{ steps.pw.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
 
-      - name: Spiel testen (Teil ${{ matrix.part }} von 4)
+      - name: Spiel testen (Teil ${{ matrix.part }} von 8)
+        if: steps.art.outputs.text != 'true'
         run: node tests/smoke.cjs _site
         env:
           KK_PART: ${{ matrix.part }}

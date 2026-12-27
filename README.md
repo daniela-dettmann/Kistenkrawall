@@ -77,14 +77,16 @@ Die `js/`-Dateien sind normale Skripte, die in der Reihenfolge aus `index.html` 
 
 ## Veröffentlichen
 
-`.github/workflows/pages.yml`: Bei Pull Requests läuft der Browser-Test, aufgeteilt in vier Teile, die gleichzeitig laufen (`KK_PART=1..4`: 1 Spiel, offline, Spielstand; 2 Tonstudio, Weihnachten, Gebirge, Mond; 3 Grafik, Tag/Nacht/Wetter, Flughafen, Stadt, Dschungel; 4 Wüste, Weihnachtsmarkt, Vulkan, Update-Hinweis). Ein Push auf `main` (der Merge) stellt die Seite nur zusammen und veröffentlicht sie, ohne erneut zu testen; gemergt wird deshalb erst bei grünem Test. Den Mehrspieler-Test (lokaler PeerServer, drei Browserseiten) überspringt GitHub; er läuft nur lokal, mit `KK_MP_TEST=1` auch auf GitHub. Die Offline-Version in `sw.js` setzt der Workflow automatisch auf den Commit, installierte Apps bekommen Updates also ohne Handarbeit.
+`.github/workflows/pages.yml`: Bei Pull Requests läuft der Browser-Test, aufgeteilt in acht etwa gleich lange Teile, die gleichzeitig laufen (`KK_PART=1..8`: 1 Spiel, offline, Spielstand, Petrols Anführer; 2 Grafik; 3 Messen und Bildschärfe; 4 Tag/Nacht/Wetter, Update-Hinweis; 5 Weihnachtsedition, Flughafen, Stadt; 6 Tonstudio, Musiktest, Dschungel; 7 Wüste, Vulkan, „Tippe zum Starten“; 8 Gebirge, Mond, Weihnachtsmarkt). Ändert ein Pull Request nur Textdateien (`*.md`), sind die Teile sofort fertig, ohne Browser. Ein Push auf `main` (der Merge) stellt die Seite nur zusammen und veröffentlicht sie, ohne erneut zu testen; gemergt wird deshalb erst bei grünem Test. Den Mehrspieler-Test (lokaler PeerServer, drei Browserseiten) überspringt GitHub; er läuft nur lokal, mit `KK_MP_TEST=1` auch auf GitHub. Die Offline-Version in `sw.js` setzt der Workflow automatisch auf den Commit, installierte Apps bekommen Updates also ohne Handarbeit.
 
 Lokal testen:
 
 ```sh
 npm install
 npx playwright install chromium
-npm test
+npm test                    # alles nacheinander
+sh tests/alle.sh            # alles, vier Teile gleichzeitig
+sh tests/alle.sh 2 mp       # nur Teil 2 und der Mehrspieler-Test
 ```
 
 ## Spielstand
