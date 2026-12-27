@@ -3,11 +3,12 @@
    So spiegeln sich Bäume, Felsen, Brücken, Himmel, Wolken und die Blechlinge selbst.
    Damit es flüssig bleibt:
    - nur auf „Grafik: Hoch“ und nur, wenn Wasser im Bild ist,
-   - halbe Auflösung (höchstens 720 Bildpunkte breit), Wellen verdecken den Unterschied,
+   - kleinere Auflösung: höchstens MIRROR.AREA Bildpunkte, Wellen verdecken den Unterschied,
    - jedes zweite Bild, abwechselnd mit den Schatten; im Bild dazwischen wird das letzte Spiegelbild auf den neuen
      Standort der Kamera umgerechnet (MIRROR.at), sonst springt es beim Laufen und Drehen hin und her,
    - Blechlinge, Kisten und Hauptquartiere nur, wenn ihr Spiegelbild von hier aus wirklich aufs Wasser fällt,
-   - „Spiegelbild vereinfachen“ (Einstellungen, an): auch kleine Teile und Schmuck fehlen im Spiegelbild,
+   - „Spiegelbild vereinfachen“ (Einstellungen, an): auch kleine Teile und Schmuck fehlen im Spiegelbild, Boden, Hügel und
+     Unterholz sind einfacher (slim.js). Ausgeschaltet: alles in voller Auflösung des Bildschirms,
    - Kleinkram (Gras, Blumen, Kiesel, Schattenflecken, Staub) spiegelt sich nicht: Er liegt auf Ebene 1, die nur die
      Spielkamera sieht. */
 'use strict';
@@ -15,7 +16,7 @@ const MIRROR={on:{value:0},tex:{value:null},mat:{value:new THREE.Matrix4()},eye:
   /* Where in the mirror image does a point of the water look? Not at the water itself but at what stands behind it: the
      line from the eye goes on, reflected, about as far again (AHEAD; 0.5 to 1 was the best of 0 to 5 on three maps). With a fresh image every point of that line gives
      the same result; with one from the previous frame this makes up for the way the camera has moved since. */
-  AHEAD:1,at:(x,y,z)=>`(uMirM*vec4(${x}+(${x}-uMirC.x)*${MIRROR.AHEAD.toFixed(2)},${y}+(uMirC.y-(${y}))*${MIRROR.AHEAD.toFixed(2)},${z}+(${z}-uMirC.z)*${MIRROR.AHEAD.toFixed(2)},1.0))`};
+  AREA:120000,AHEAD:1,at:(x,y,z)=>`(uMirM*vec4(${x}+(${x}-uMirC.x)*${MIRROR.AHEAD.toFixed(2)},${y}+(uMirC.y-(${y}))*${MIRROR.AHEAD.toFixed(2)},${z}+(${z}-uMirC.z)*${MIRROR.AHEAD.toFixed(2)},1.0))`};
 camera.layers.enable(1);
 (function(){
   const rt=new THREE.WebGLRenderTarget(512,256,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
@@ -48,7 +49,7 @@ camera.layers.enable(1);
     for(const u of units)if(u.bot&&u.bot.g){const v=isVeh(u);skip(u.bot.g,u.x,hgt(u.x,u.z),u.z,v?3.4:2.4,v?2.2:1);}
     for(const c of crates)skip(c.m,c.x,c.y,c.z,c.state==='fall'?5:1.4,1);
     for(const q of hqs)skip(q.g,q.x,hgt(q.x,q.z),q.z,6,3.4);
-    MIRROR.skipped=off.length;if(gfxOn('lean'))skipSmall();
+    MIRROR.skipped=off.length;if(gfxOn('lean')){skipSmall();SLIM.hide(off);}
   }
   // „Spiegelbild vereinfachen“: what is too small to be made out in the waves is left out. Buildings, trees, bridges,
   // sky and the Blechlinge stay; they only lose key, lamp, antenna and weapon there.
@@ -73,7 +74,8 @@ camera.layers.enable(1);
     camera.updateMatrixWorld();MIRROR.eye.value.copy(camera.position);
     if(!turn&&MIRROR.on.value>0&&MIRROR.seen&&state!=='menu'&&eye0.distanceToSquared(camera.position)<4)return;   // water comes into view or the camera jumps: at once
     MIRROR.seen=waterSeen();if(!MIRROR.seen||camera.position.y<MIRROR.y+0.05)return;
-    renderer.getDrawingBufferSize(sz);const w=Math.min(gfxOn('lean')?600:720,Math.round(sz.x/2)),h=Math.max(1,Math.round(w*sz.y/sz.x));
+    renderer.getDrawingBufferSize(sz);const lean=gfxOn('lean'),w=Math.max(1,Math.round(sz.x*(lean?Math.min(0.5,Math.sqrt(MIRROR.AREA/(sz.x*sz.y))):1))),h=Math.max(1,Math.round(w*sz.y/sz.x));
+    if(lean)cam.layers.enable(SLIM.M);else cam.layers.disable(SLIM.M);
     if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
     // the camera under the surface
     const y2=2*MIRROR.y;camera.getWorldDirection(look);

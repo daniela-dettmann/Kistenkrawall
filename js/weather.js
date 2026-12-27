@@ -163,7 +163,7 @@ const WX={wet:0,wind:0,dir:Math.random()*TAU,strikes:0,charred:0,puddles:0,rings
     // along: a hitch and about 7 MB for good with every struck tree. It is taken off before the copy is made.
     const L=t.g.userData.kkLeaves;
     if(L){   // the leaves burn away, the bare black trunk and boughs stay
-      for(const l of L){l.g.attributes.position.array.fill(0,l.a,l.a+l.c);l.g.attributes.position.needsUpdate=true;}
+      for(const l of L){l.g.attributes.position.array.fill(0,l.a,l.a+l.c);l.g.attributes.position.needsUpdate=true;SLIM.burnt(l.g);}
       delete t.g.userData.kkLeaves;
     }
     const c=t.g.clone();if(L){t.g.userData.kkLeaves=L;c.scale.set(1.04,1.0,1.04);}else c.scale.multiplyScalar(1.035);

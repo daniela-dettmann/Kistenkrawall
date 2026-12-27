@@ -26,11 +26,11 @@ const GFX={
 const gfxFine=()=>GFX.mode==='schoen';
 /* Extras that cost the most (settings › Grafik), each with its own switch; they only count on „Hoch“.
    mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · ground: materials of the ground, plants on the banks
-   Two that save work (Danielas Wunsch, 25 Dec 2026): lean: small things are missing in the mirror image · plain: the distance is drawn
+   Three that save work (Danielas Wunsch, 25 and 27 Dec 2026): lean: simpler mirror image · shade: simpler shapes throw the shadows · plain: the distance is drawn
    more simply. The resolution is one choice instead of two switches (Danielas Wunsch, 27 Dec 2026), GFX.res: voll · auto (sharp.js) ·
    spar. It sets sharp (up to 2 pixels per point instead of 1.5) and dyn (fewer pixels while it gets tight). „Voll“ comes first: on
    Daniela's iPhone a third of the pixels was softer and not faster. */
-GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,plain:true,dyn:false};
+GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,shade:true,plain:true,dyn:false};
 GFX.RES={voll:[true,false],auto:[true,true],spar:[false,false]};
 GFX.setRes=k=>{GFX.res=GFX.RES[k]?k:'voll';[GFX.opt.sharp,GFX.opt.dyn]=GFX.RES[GFX.res];};
 GFX.far={value:0};   // 1: simpler ground in the distance (ground.js)
@@ -492,6 +492,7 @@ function gfxApply(){
   for(const b of document.querySelectorAll('[data-gopt]')){b.setAttribute('aria-checked',gfxOn(b.dataset.gopt)?'true':'false');b.disabled=!gfxFine();const r=b.closest('.srow');if(r)r.classList.toggle('off',!gfxFine());}
   for(const b of document.querySelectorAll('#resSeg button')){b.setAttribute('aria-pressed',b.dataset.res===GFX.res?'true':'false');b.disabled=!gfxFine();b.closest('.srow').classList.toggle('off',!gfxFine());}
   if(GFX.ground)GFX.ground();
+  if(typeof SLIM!=='undefined'&&SLIM.cast&&typeof WARM!=='undefined'&&WARM.done)SLIM.cast();
 }
 function gfxSet(mode,byUser){
   GFX.mode=mode==='schnell'?'schnell':'schoen';

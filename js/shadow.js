@@ -51,7 +51,8 @@ const SHADOW={on:false,cycles:0,full:0,steps:0,parts:5,hold:false,dirty:false,mo
     const s=sun.shadow,clear=renderer.clear;
     sun.matrixWorld.copy(v.pos);sun.target.matrixWorld.copy(v.tgt);
     s.map=rt;group.children=list;renderer.clear=begin;SM.needsUpdate=true;
-    try{orig.call(SM,lights,group,cam);}finally{renderer.clear=clear;group.children=[];}
+    cam.layers.enable(SLIM.S);   // the lighter foliage that only throws shadows (slim.js)
+    try{orig.call(SM,lights,group,cam);}finally{cam.layers.disable(SLIM.S);renderer.clear=clear;group.children=[];}
   }
   const nothing=()=>{};
   function copyFront(){   // the stored map with its depth, so moving things sort correctly against it

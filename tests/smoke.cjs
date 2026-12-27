@@ -886,14 +886,14 @@ async function main() {
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, Zahl der Bildpunkte geht in Stufen herunter und wieder hoch');
   check(await page.evaluate(async () => {   // performance test: compares the picture with and without one thing, and leaves everything as it was
-    const r = [], keep = [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last, state, BENCH.PACE], cam = camera.position.clone(), masks = [], lights = [], gl = renderer.getContext(); state = 'pause'; BENCH.ROUNDS = BENCH.FRAMES = 1; BENCH.PACE = 3;
+    const r = [], keep = [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last, state, BENCH.PACE], cam = camera.position.clone(), masks = [], lights = [], gl = renderer.getContext(); state = 'pause'; BENCH.ROUNDS = BENCH.FRAMES = 1; BENCH.PACE = 300;
     scene.traverse(o => { masks.push(o.layers.mask); if (o.isLight) lights.push(o.visible); }); const opt = JSON.stringify(GFX.opt), W = canvas.width, seen = []; renderer.setPixelRatio(0.5);
     GFX.dyn.top = 0.5; const fly = updateCamera; updateCamera = () => {};   // the menu's camera flight goes on meanwhile
     const x = await BENCH.run(p => seen.push(p)); updateCamera = fly; GFX.dyn.top = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(GFX.dyn.top); state = keep[3];
-    r.push(!!x && x.rows.length >= 12 && x.rows.every(q => q[1] > 0 && isFinite(q[1])) && x.ms > 0 && seen.length === x.rows.length && seen[seen.length - 1] === 1);
+    r.push(!!x && x.rows.length >= 12 && x.rows.every(q => q[1] > 0 && isFinite(q[1])) && x.ms > 0 && seen.length === x.rows.length + 3 && seen[seen.length - 1] === 1);
     const at = n => x.rows.find(q => q[0] === n)[1]; r.push(at('leeres Bild') < 0.8 && at('fast keine Bildpunkte') < 1 || x.rows.join());
     let i = 0, same = true; scene.traverse(o => { if (o.layers.mask !== masks[i++]) same = false; }); r.push(same && JSON.stringify(GFX.opt) === opt && canvas.width === W && camera.position.distanceTo(cam) < 1e-6 && !BENCH.on && !window.kkWait && SHARP.rt === null && gl.getError() === 0 || 'Rest');
-    const t = PERF.text(); r.push(/Leistungstest: insel/.test(t) && /ohne Spiegelbild: \d+ %/.test(t) && x.water && x.pace > 0 && /Wasser im Bild: ja/.test(t) || 'Bericht ' + x.water + x.pace); BENCH.PACE = keep[4]; [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last] = keep; localStorage.removeItem('kk-bench');
+    const t = PERF.text(); r.push(/Leistungstest: insel/.test(t) && /ohne Spiegelbild: \d+ %/.test(t) && x.water && x.pace.length === 3 && x.pace.every(q => q.length === 6 && q.slice(1).every(v => v >= 0 && isFinite(v))) && /ohne Ruhe dazwischen: [\d,]+ → [\d,]+ ms/.test(t) && /Wasser im Bild: ja/.test(t) || 'Bericht ' + x.water + x.pace + t); BENCH.PACE = keep[4]; [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last] = keep; localStorage.removeItem('kk-bench');
     return r.every(v => v === true) || JSON.stringify(r);
   }) === true, 'Leistungstest: vergleicht das Bild mit und ohne eine Sache, steht im Messbericht und lässt alles, wie es war');
   check(await page.evaluate(() => {   // nothing pops: shapes slide into the simple one before the swap, shadows fade out towards the edge of their area
@@ -1090,6 +1090,19 @@ async function main() {
   await urbanMapChecks(page, 'dschungel', 'Dschungel');
   await groundChecks(page, 'Dschungel', [[4, 1.8, 14], [0, 0, 9]], [[4, 11, 3], [30, 14, 2]], 4);
   await animalChecks(page, 'Dschungel', ['frosch', 'eidechse', 'fisch']);
+  check(await page.evaluate(() => {   // lighter stand-ins (slim.js): only the mirror and the shadow map see them, and both switches bring back the full models
+    const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), cam = [camera.position.clone(), camera.quaternion.clone()], I = renderer.info, auto = I.autoReset; I.autoReset = false;
+    const twins = scene.children.filter(o => o.name === 'kkSlim'), M = twins.filter(o => o.layers.mask === 8), Sh = twins.filter(o => o.layers.mask === 16);
+    r.push(M.length >= 4 && Sh.length >= 3 && twins.length === M.length + Sh.length && !twins.some(o => o.layers.test(camera.layers)) || 'Ebenen ' + M.length + '/' + Sh.length);
+    r.push(Sh.every(o => o.castShadow) && SLIM.shadow.every(([o]) => !o.castShadow) && SLIM.saved.shadow > 30000 && SLIM.saved.mirror > 60000 || 'gespart ' + JSON.stringify(SLIM.saved));
+    let at = null; for (let i = 0; i < 200 && !at; i++) { const x = (i * 37 % 61) - 30, z = (i * 23 % 47) - 23, a = i * 2.4, y = Math.max(hgt(x, z), MIRROR.y) + 3.6; camera.position.set(x, y, z); camera.lookAt(x + Math.sin(a) * 12, y - 4.1, z + Math.cos(a) * 12); camera.updateMatrixWorld(); if (MIRROR.look()) at = [x, z]; }
+    const mir = () => { I.reset(); mirrorRender(true); return [I.render.triangles, MIRROR.rt.width, MIRROR.rt.height]; }, a = mir(); sw('lean'); const b = mir(); sw('lean'); const c = mir();
+    r.push(a[0] < b[0] * 0.6 && a[1] * a[2] <= MIRROR.AREA * 1.02 && b[1] === canvas.width && b[2] === canvas.height && c[0] === a[0] || JSON.stringify([a, b, c]));
+    sw('shade'); r.push(Sh.every(o => !o.castShadow) && SLIM.shadow.every(([o]) => o.castShadow) && localStorage.getItem('kk-g-shade') === '0'); sw('shade'); r.push(Sh.every(o => o.castShadow));
+    // sun: goes on by itself, in steps of a second
+    r.push(DN.STEPS === 480 || 'Sonne'); r.push(renderer.getContext().getError() === 0);
+    I.autoReset = auto; camera.position.copy(cam[0]); camera.quaternion.copy(cam[1]); camera.updateMatrixWorld(); return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Dschungel: Spiegelbild mit gut halb so vielen Dreiecken und Schatten aus einfacherem Laub, beides abschaltbar');
   { const r = await page.evaluate(() => {   // the mirror image is redrawn every second frame; in between it follows the camera instead of jumping
     const gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], eye = MIRROR.eye.value, spots = [], out = [0, 0];
     const grab = () => { renderer.render(scene, camera); const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };

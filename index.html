@@ -182,6 +182,7 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
       <div class="srow"><span class="slbl">Lichter bei Nacht<small>Laternen, Scheinwerfer, Explosionen leuchten</small></span><button class="sw" data-gopt="lamps" role="switch" aria-checked="true" aria-label="Lichter bei Nacht"><i></i></button></div>
       <div class="srow"><span class="slbl">Lichtstrahlen<small>Sonne durch Wolken und Bäume</small></span><button class="sw" data-gopt="rays" role="switch" aria-checked="true" aria-label="Lichtstrahlen"><i></i></button></div>
       <div class="srow"><span class="slbl">Weiche Schatten</span><button class="sw" id="shadowToggle" role="switch" aria-checked="false" aria-label="Weiche Schatten"><i></i></button></div>
+      <div class="srow"><span class="slbl">Schatten vereinfachen<small>Laub und Farne werfen Schatten aus weniger Teilen</small></span><button class="sw" data-gopt="shade" role="switch" aria-checked="true" aria-label="Schatten vereinfachen"><i></i></button></div>
       </section>
       <section class="sgrp" aria-label="Landschaft"><h3>Landschaft</h3>
       <div class="srow"><span class="slbl">Boden und Ufer<small>Gras, Erde, Sand und Stein mit Struktur, Schilf am Wasser</small></span><button class="sw" data-gopt="ground" role="switch" aria-checked="true" aria-label="Boden und Ufer"><i></i></button></div>
@@ -190,11 +191,11 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
       </section>
       <section class="sgrp" aria-label="Wasser"><h3>Wasser</h3>
       <div class="srow"><span class="slbl">Spiegelungen<small>Wasser und Pfützen spiegeln die Umgebung</small></span><button class="sw" data-gopt="mirror" role="switch" aria-checked="true" aria-label="Spiegelungen"><i></i></button></div>
-      <div class="srow"><span class="slbl">Spiegelbild vereinfachen<small>Kleinkram spiegelt sich nicht im Wasser</small></span><button class="sw" data-gopt="lean" role="switch" aria-checked="true" aria-label="Spiegelbild vereinfachen"><i></i></button></div>
+      <div class="srow"><span class="slbl">Spiegelbild vereinfachen<small>Kleiner berechnet, ohne Kleinkram. Aus: volle Auflösung, für starke Geräte</small></span><button class="sw" data-gopt="lean" role="switch" aria-checked="true" aria-label="Spiegelbild vereinfachen"><i></i></button></div>
       </section>
       <section class="sgrp" aria-label="Messen"><h3>Messen</h3>
       <div class="srow"><span class="slbl">FPS-Anzeige<small>Zeigt, wie flüssig das Spiel gerade läuft</small></span><button class="sw" id="fpsToggle" role="switch" aria-checked="false" aria-label="FPS-Anzeige"><i></i></button></div>
-      <div class="srow"><span class="slbl">Leistungstest<small id="benchInfo" role="status">Misst eine halbe Minute lang, was am meisten bremst</small></span><button class="mini" id="benchGo">Starten</button></div>
+      <div class="srow"><span class="slbl">Leistungstest<small id="benchInfo" role="status">Misst eine knappe Minute lang, was am meisten bremst</small></span><button class="mini" id="benchGo">Starten</button></div>
       <div class="srow"><span class="slbl">Messbericht<small id="perfInfo" role="status">Das Spiel misst beim Spielen mit</small></span><button class="mini" id="perfCopy">Bericht kopieren</button></div>
       </section>
     </div>
@@ -353,6 +354,7 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
 <script src="js/daynight.js"></script>
 <script src="js/look.js"></script>
 <script src="js/mirror.js"></script>
+<script src="js/slim.js"></script>
 <script src="js/water.js"></script>
 <script src="js/snow.js"></script>
 <script src="js/weather.js"></script>
