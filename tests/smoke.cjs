@@ -26,11 +26,14 @@ let failed = 0;
 const ok = msg => console.log('  ok   ' + msg);
 const bad = msg => { failed++; console.log('  FAIL ' + msg); };
 const check = (cond, msg) => (cond ? ok(msg) : bad(msg));
-// On GitHub the browser test runs in four parts at the same time (KK_PART=1..4, see .github/workflows/pages.yml).
-// Without KK_PART (locally) everything runs. Part 1: game, offline, save; 2: sound studio, Christmas, mountain;
-// 3: graphics, day/night and weather, airport, city, jungle; 4: desert, Christmas market, volcano, update notice. The multiplayer part only runs locally.
-const PART = +process.env.KK_PART || 0;
-const part = n => !PART || PART === n;
+// On GitHub the browser test runs in eight parts at the same time (KK_PART=1..8, see .github/workflows/pages.yml), about
+// equal in length: 1 game, offline, save, the leader; 2 graphics; 3 measuring and calm edges; 4 day/night and weather,
+// update notice; 5 Christmas edition, airport, city; 6 sound studio, music test, jungle; 7 desert, volcano, tap to start;
+// 8 mountain, moon, Christmas market. Without KK_PART everything runs. The multiplayer part only runs locally: after every
+// part, or on its own with KK_PART=mp; KK_MP_TEST=0 leaves it out. tests/alle.sh runs all of it, four at a time.
+const ONLY_MP = process.env.KK_PART === 'mp', PART = +process.env.KK_PART || 0;
+if (process.env.KK_PART && !ONLY_MP && !(PART >= 1 && PART <= 8)) { console.log('KK_PART muss 1 bis 8 oder mp sein, nicht ' + process.env.KK_PART); process.exit(1); }
+const part = n => !ONLY_MP && (!PART || PART === n);
 
 function serve() {
   const server = http.createServer((req, res) => {
@@ -370,7 +373,7 @@ async function main() {
   check(await page.$eval('#continueBtn', b => b.hidden), 'danach kein „Weiterspielen“ mehr');
   }
 
-  if (part(2)) {   // Tonstudio
+  if (part(6)) {   // Tonstudio
   console.log('Tonstudio');
   await page.goto(base + 'tonstudio.html');
   const before = await page.evaluate(() => window.__osc);
@@ -391,7 +394,7 @@ async function main() {
   check(await page.evaluate(() => music.playing === null), 'Musik: Stopp funktioniert');
   }
 
-  if (part(2)) {   // music test page for the iPhone (Teil 4): one piece as a sound file in an <audio> element
+  if (part(6)) {   // music test page for the iPhone (Teil 4): one piece as a sound file in an <audio> element
   console.log('Musiktest');
   await page.goto(base + 'musiktest.html');
   check(await page.evaluate(() => /Media Session: ja/.test(document.querySelector('#facts').textContent) && document.querySelectorAll('[aria-pressed]').length === 3),
@@ -469,7 +472,7 @@ async function main() {
   await page.evaluate(() => { document.querySelector('#bgmToggle').click(); });
   }
 
-  if (part(2)) {   // Weihnachtsedition
+  if (part(5)) {   // Weihnachtsedition
   console.log('Weihnachtsedition');
   await page.goto(base + '?weihnachten');
   await page.waitForSelector('#playBtn', { state: 'visible' });
@@ -526,7 +529,7 @@ async function main() {
   check(await page.evaluate(() => !XMAS && !document.documentElement.classList.contains('xmas') && units.every(u => !u.bot.costume)) && !(await page.isVisible('.xribbon')), 'mit ?normal die normale Version');
   }
 
-  if (part(2)) {   // Gebirge
+  if (part(8)) {   // Gebirge
   console.log('Gebirge');
   await page.goto(base + '?normal');
   await page.waitForSelector('#playBtn', { state: 'visible' });
@@ -594,7 +597,7 @@ async function main() {
   await page.evaluate(() => { endGame(true, 'Test.'); localStorage.setItem('kk-map', 'insel'); });
   }
 
-  if (part(3)) {   // Grafik
+  if (part(2)) {   // Grafik
   console.log('Grafik');
   await page.goto(base + '?normal&karte=insel');
   await page.waitForSelector('#playBtn', { state: 'visible' });
@@ -780,7 +783,93 @@ async function main() {
   await page.evaluate(() => localStorage.removeItem('kk-gfx'));
   }
 
-  if (part(3)) {   // Tag, Nacht und Wetter
+  if (part(3)) {   // Messen und Bildschärfe (at night, when every lamp burns)
+  console.log('Messen und Bildschärfe');
+  await page.goto(base + '?normal&karte=insel');
+  await page.waitForSelector('#playBtn', { state: 'visible' });
+  await startRound(page);
+  await page.waitForTimeout(1200);
+  await page.waitForFunction(() => GFX.hz > 0, null, { timeout: 30000 });
+  await page.evaluate(() => { gameT = 290; for (let i = 0; i < 260; i++) updateMood(0.05); });
+  check(await page.evaluate(() => {   // the three savers, and the groups in the settings
+    const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), d = GFX.dyn, top0 = d.top;
+    r.push([...document.querySelectorAll('.pane[data-s=grafik] .sgrp h3')].map(h => h.textContent).join() === 'Bild,Licht und Schatten,Landschaft,Wasser,Messen' && !!document.querySelector('.pane[data-s=spiel] #xmasRow'));
+    r.push(gfxOn('plain') && GFX.far.value === 1 && TX.ground.anisotropy <= 4); sw('plain'); r.push(GFX.far.value === 0 && localStorage.getItem('kk-g-plain') === '0'); sw('plain');
+    // resolution: full by default; „Automatisch“ draws fewer pixels while it is slow, more again step by step, and it stays down while the phone keeps throttling
+    const res = k => document.querySelector('[data-res=' + k + ']').click(); r.push(!gfxOn('dyn') && d.s === 1 && SHARP.rt === null); res('auto'); r.push(gfxOn('dyn') && d.s === d.hi() && SHARP.rt !== null && SHARP.how === '4-fach'); const cap0 = GFX.cap; GFX.cap = 60;
+    d.top = 2; d.reset(); r.push(d.s === 0.8 && !d.step(55) && d.step(55) && d.s < 0.8 && d.s > 0.72 && d.step(38) && d.s < 0.7 && d.s >= d.min() && Math.abs(d.ratio() - 2 * d.s) < 0.01);
+    for (let i = 0; i < 90 && d.s < 0.8; i++) d.step(60); r.push(d.s === 0.8); for (let i = 0; i < 40; i++) d.step(30 - i / 8); r.push(d.s === d.min());
+    d.top = top0; res('voll'); r.push(d.s === 1 && SHARP.rt === null); GFX.cap = cap0;
+    // mirror image: small things are out while it is drawn and back afterwards
+    const n = () => { let c = 0; scene.traverse(o => { if (o.visible) c++; }); return c; }, a = n(); MIRROR.water = MIRROR.water || true;
+    camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld(); MIRROR.small = 0; mirrorRender(true); r.push(MIRROR.small > 20 && n() === a);
+    for (const k of ['plain', 'lean']) localStorage.removeItem('kk-g-' + k);
+    return r.every(Boolean) || JSON.stringify(r);
+  }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, Zahl der Bildpunkte geht in Stufen herunter und wieder hoch');
+  check(await page.evaluate(async () => {   // performance test: compares the picture with and without one thing, and leaves everything as it was
+    const r = [], keep = [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last, state, BENCH.PACE], cam = camera.position.clone(), masks = [], lights = [], gl = renderer.getContext(); state = 'pause'; BENCH.ROUNDS = BENCH.FRAMES = 1; BENCH.PACE = 300;
+    scene.traverse(o => { masks.push(o.layers.mask); if (o.isLight) lights.push(o.visible); }); const opt = JSON.stringify(GFX.opt), W = canvas.width, seen = []; renderer.setPixelRatio(0.5);
+    GFX.dyn.top = 0.5; const fly = updateCamera; updateCamera = () => {};   // the menu's camera flight goes on meanwhile
+    const x = await BENCH.run(p => seen.push(p)); updateCamera = fly; GFX.dyn.top = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(GFX.dyn.top); state = keep[3];
+    r.push(!!x && x.rows.length >= 12 && x.rows.every(q => q[1] > 0 && isFinite(q[1])) && x.ms > 0 && seen.length === x.rows.length + 3 && seen[seen.length - 1] === 1);
+    const at = n => x.rows.find(q => q[0] === n)[1]; r.push(at('leeres Bild') < 0.8 && at('fast keine Bildpunkte') < 1 || x.rows.join());
+    let i = 0, same = true; scene.traverse(o => { if (o.layers.mask !== masks[i++]) same = false; }); r.push(same && JSON.stringify(GFX.opt) === opt && canvas.width === W && camera.position.distanceTo(cam) < 1e-6 && !BENCH.on && !window.kkWait && SHARP.rt === null && gl.getError() === 0 || 'Rest');
+    const t = PERF.text(); r.push(/Leistungstest: insel/.test(t) && /ohne Spiegelbild: \d+ %/.test(t) && x.water && x.pace.length === 3 && x.pace.every(q => q.length === 6 && q.slice(1).every(v => v >= 0 && isFinite(v))) && /ohne Ruhe dazwischen: [\d,]+ → [\d,]+ ms/.test(t) && /Wasser im Bild: ja/.test(t) || 'Bericht ' + x.water + x.pace + t); BENCH.PACE = keep[4]; [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last] = keep; localStorage.removeItem('kk-bench');
+    return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Leistungstest: vergleicht das Bild mit und ohne eine Sache, steht im Messbericht und lässt alles, wie es war');
+  check(await page.evaluate(() => {   // nothing pops: shapes slide into the simple one before the swap, shadows fade out towards the edge of their area
+    const r = [], gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], eye = HULL.eye.value.clone(), hid = [];
+    const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
+    const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s; };
+    r.push(!HULL.lost || 'ohne Gegenstück: ' + HULL.lost);
+    const all = [...MODEL.cache.values()].filter(g => g.userData.build && g.userData.kkHull && g.attributes.aLowP); r.push(all.length > 8);
+    r.push(all.every(g => { const a = g.attributes.aLowP.array; for (const v of a) if (!isFinite(v)) return false; return true; }));
+    const list = []; for (const [k, x] of [['kaempfer', -3], ['tank', 0], ['buggy', 4]]) { const u = k === 'kaempfer' ? spawnUnit(1, 0, 0, k) : spawnUnit(1, 0, 0, 'fahrzeug', k); u.bot.g.position.set(x, 90, 0); list.push(u); }
+    for (const o of scene.children) if (o.visible && !o.isLight && !list.some(u => u.bot.g === o)) { let l = false; o.traverse(q => { if (q.isLight) l = true; }); if (!l) { o.visible = false; hid.push(o); } }
+    camera.position.set(0, 92, 15); camera.lookAt(0, 91, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
+    const shot = (far, slid) => { for (const u of list) MODEL.detail(u.bot.g, far); HULL.eye.value.set(0, slid ? 9999 : 0, slid ? 17 : 1e6); renderer.render(scene, camera); return read(); };
+    shot(true, true); const fine = shot(false, false), low = shot(true, true), slid = shot(false, true); r.push(diff(fine, low) > 5 * diff(slid, low) || [diff(fine, low), diff(slid, low)]);
+    for (const u of list) { u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1); }
+    // a roof over everything: under it the ground is dark, towards the edge of the shadow area it gets lighter bit by bit
+    const g = new THREE.PlaneGeometry(1, 1), floor = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x888888, fog: false })), roof = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, colorWrite: false, depthWrite: false }));
+    floor.scale.set(140, 140, 1); roof.scale.set(400, 400, 1); floor.position.y = 90; roof.position.y = 95; floor.receiveShadow = roof.castShadow = true; for (const m of [floor, roof]) { m.rotation.x = -Math.PI / 2; m.userData.kkMove = true; scene.add(m); }
+    const sp = sun.position.clone(), tp = sun.target.position.clone(); sun.target.position.set(0, 90, 0); sun.position.copy(SUN_OFF).add(sun.target.position); camera.position.set(0, 190, 0.01); camera.lookAt(0, 90, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
+    SHADOW.reset && SHADOW.reset(); for (let i = 0; i < 3; i++) { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); } const px = read(), row = [], v = new THREE.Vector3();
+    for (let x = 0; x <= 60; x++) { v.set(x, 90, 0).project(camera); const X = Math.round((v.x + 1) / 2 * W), Y = Math.round((v.y + 1) / 2 * H); if (X < W - 1) row.push(px[(Y * W + X) * 4 + 1]); }
+    let step = 0; for (let i = 1; i < row.length; i++) step = Math.max(step, Math.abs(row[i] - row[i - 1])); const total = Math.max(...row) - Math.min(...row); r.push(total > 25 && step < total * 0.45 || row.join());
+    scene.remove(floor, roof); floor.material.dispose(); roof.material.dispose(); g.dispose(); sun.position.copy(sp); sun.target.position.copy(tp); for (const o of hid) o.visible = true; HULL.eye.value.copy(eye);
+    camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.updateMatrixWorld(); SHADOW.reset && SHADOW.reset(); gfxRender(); r.push(gl.getError() === 0);
+    return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Nichts ploppt auf: Formen gleiten vor dem Wechsel ineinander, Schatten blenden zum Rand hin aus');
+  check(await page.evaluate(() => {   // calm edges: several small pictures make one large one (sharp.js)
+    const r = [], d = GFX.dyn, gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], dyn0 = GFX.opt.dyn, res = k => document.querySelector('[data-res=' + k + ']').click(); res('auto');
+    const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
+    const edge = p => { let s = 0; for (let i = 0; i < p.length - 4; i += 4) s += Math.abs(p[i + 1] - p[i + 5]); return s; };
+    const diff = (a, b) => { let s = 0; for (let i = 1; i < a.length; i += 4) s += Math.abs(a[i] - b[i]); return s / (a.length / 4); };
+    const at = (s, n) => { d.s = SHARP.s = s; for (let i = 0; i < (n || 2); i++) gfxRender(); return read(); };
+    camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld();
+    GFX.opt.dyn = false; const f0 = SHARP.frames; gfxRender(); const full = read(); r.push(SHARP.frames === f0); GFX.opt.dyn = true;   // switched off: straight to the screen
+    gfxRender(); const n0 = renderer.info.programs.length, e = camera.projectionMatrix.elements.join(), small = at(0.7, 10);
+    r.push(SHARP.frames === f0 + 11 && renderer.info.programs.length === n0 && gl.getError() === 0 && camera.projectionMatrix.elements.join() === e);
+    renderer.setRenderTarget(SHARP.rt); const bits = [gl.DEPTH_BITS, gl.SAMPLES].map(k => gl.getParameter(k)); renderer.setRenderTarget(null);
+    r.push(bits.join() === [gl.DEPTH_BITS, gl.SAMPLES].map(k => gl.getParameter(k)).join() || bits);   // depth and edge smoothing like the screen
+    r.push(SHARP.rt.width === Math.round(W * 0.7) && canvas.width === W && renderer.getRenderTarget() === null);
+    r.push(diff(full, small) < 14 && edge(small) > 0.5 * edge(full) && edge(small) < 1.1 * edge(full) || [diff(full, small), edge(small) / edge(full)]);   // same picture, still crisp
+    // calmer: from picture to picture, a slowly moving view changes less than with the plain small picture
+    const walk = on => { SHARP.cut = true; let s = 0, last = null; for (let i = 0; i < 9; i++) { camera.position.x = -6 + i * 0.004; camera.updateMatrixWorld(); if (!on) SHARP.cut = true; const p = at(0.7, 1); if (last && i > 5) s += diff(p, last); last = p; } return s; };
+    const calm = walk(true), plain = walk(false); r.push(calm < 0.6 * plain || ['ruhig', calm, plain]);
+    const rt = SHARP.rt; at(0.8); r.push(SHARP.rt === rt);   // changing the size allocates nothing
+    SHARP.s = 0.8; d.s = 0.77; const g = []; for (let i = 0; i < 10; i++) { const s = SHARP.s; gfxRender(); g.push(s - SHARP.s); } r.push(Math.max(...g) < 0.005 && SHARP.s === 0.77);   // glides, never jumps
+    const pts = []; scene.traverse(o => { if (o.isPoints) pts.push(o.material.size); }); at(0.7); let k = 0; r.push(pts.length > 0); scene.traverse(o => { if (o.isPoints && o.material.size !== pts[k++]) r.push('Punkte'); });
+    r.push(M.bullet.every(m => m.blendDstAlpha === THREE.OneMinusSrcAlphaFactor) && WX.streakMesh.material.blendDstAlpha === THREE.OneMinusSrcAlphaFactor);   // shots and rain come from the new picture
+    // devices that do not hand out the distance of a smoothed picture draw without it
+    const how = SHARP.how; SHARP.free(); SHARP.flat = true; r.push(diff(full, at(0.7, 10)) < 14 && gl.getError() === 0); SHARP.free(); SHARP.flat = false; SHARP.how = ''; SHARP.warm(); r.push(SHARP.how === how && how === '4-fach' && gl.getError() === 0);
+    res('voll'); r.push(GFX.opt.dyn === dyn0 && SHARP.rt === null); camera.position.copy(was[0]); camera.quaternion.copy(was[1]); gfxRender();
+    return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Ruhige Kanten: mehrere kleine Bilder ergeben ein großes, flimmert deutlich weniger, ohne Sprung, ohne neue Shader und ohne neuen Speicher');
+  }
+
+  if (part(4)) {   // Tag, Nacht und Wetter
   console.log('Tag, Nacht und Wetter');
   await page.goto(base + '?normal&karte=insel');
   await page.waitForSelector('#playBtn', { state: 'visible' });
@@ -870,82 +959,6 @@ async function main() {
     r.push([...document.querySelectorAll('#hud *')].every(e => { const c = getComputedStyle(e); return (c.backdropFilter || 'none') === 'none'; }));
     return r.every(v => v === true) || JSON.stringify(r);
   }) === true, 'Sparsamer zeichnen: brennende Lampen gehen nie verloren, eine Lampe erhellt nachts den Boden, einfache Schatten auf Blättern, kein Weichzeichner im Spiel');
-  check(await page.evaluate(() => {   // the three savers, and the groups in the settings
-    const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), d = GFX.dyn, top0 = d.top;
-    r.push([...document.querySelectorAll('.pane[data-s=grafik] .sgrp h3')].map(h => h.textContent).join() === 'Bild,Licht und Schatten,Landschaft,Wasser,Messen' && !!document.querySelector('.pane[data-s=spiel] #xmasRow'));
-    r.push(gfxOn('plain') && GFX.far.value === 1 && TX.ground.anisotropy <= 4); sw('plain'); r.push(GFX.far.value === 0 && localStorage.getItem('kk-g-plain') === '0'); sw('plain');
-    // resolution: full by default; „Automatisch“ draws fewer pixels while it is slow, more again step by step, and it stays down while the phone keeps throttling
-    const res = k => document.querySelector('[data-res=' + k + ']').click(); r.push(!gfxOn('dyn') && d.s === 1 && SHARP.rt === null); res('auto'); r.push(gfxOn('dyn') && d.s === d.hi() && SHARP.rt !== null && SHARP.how === '4-fach'); const cap0 = GFX.cap; GFX.cap = 60;
-    d.top = 2; d.reset(); r.push(d.s === 0.8 && !d.step(55) && d.step(55) && d.s < 0.8 && d.s > 0.72 && d.step(38) && d.s < 0.7 && d.s >= d.min() && Math.abs(d.ratio() - 2 * d.s) < 0.01);
-    for (let i = 0; i < 90 && d.s < 0.8; i++) d.step(60); r.push(d.s === 0.8); for (let i = 0; i < 40; i++) d.step(30 - i / 8); r.push(d.s === d.min());
-    d.top = top0; res('voll'); r.push(d.s === 1 && SHARP.rt === null); GFX.cap = cap0;
-    // mirror image: small things are out while it is drawn and back afterwards
-    const n = () => { let c = 0; scene.traverse(o => { if (o.visible) c++; }); return c; }, a = n(); MIRROR.water = MIRROR.water || true;
-    camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld(); MIRROR.small = 0; mirrorRender(true); r.push(MIRROR.small > 20 && n() === a);
-    for (const k of ['plain', 'lean']) localStorage.removeItem('kk-g-' + k);
-    return r.every(Boolean) || JSON.stringify(r);
-  }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, Zahl der Bildpunkte geht in Stufen herunter und wieder hoch');
-  check(await page.evaluate(async () => {   // performance test: compares the picture with and without one thing, and leaves everything as it was
-    const r = [], keep = [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last, state, BENCH.PACE], cam = camera.position.clone(), masks = [], lights = [], gl = renderer.getContext(); state = 'pause'; BENCH.ROUNDS = BENCH.FRAMES = 1; BENCH.PACE = 300;
-    scene.traverse(o => { masks.push(o.layers.mask); if (o.isLight) lights.push(o.visible); }); const opt = JSON.stringify(GFX.opt), W = canvas.width, seen = []; renderer.setPixelRatio(0.5);
-    GFX.dyn.top = 0.5; const fly = updateCamera; updateCamera = () => {};   // the menu's camera flight goes on meanwhile
-    const x = await BENCH.run(p => seen.push(p)); updateCamera = fly; GFX.dyn.top = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(GFX.dyn.top); state = keep[3];
-    r.push(!!x && x.rows.length >= 12 && x.rows.every(q => q[1] > 0 && isFinite(q[1])) && x.ms > 0 && seen.length === x.rows.length + 3 && seen[seen.length - 1] === 1);
-    const at = n => x.rows.find(q => q[0] === n)[1]; r.push(at('leeres Bild') < 0.8 && at('fast keine Bildpunkte') < 1 || x.rows.join());
-    let i = 0, same = true; scene.traverse(o => { if (o.layers.mask !== masks[i++]) same = false; }); r.push(same && JSON.stringify(GFX.opt) === opt && canvas.width === W && camera.position.distanceTo(cam) < 1e-6 && !BENCH.on && !window.kkWait && SHARP.rt === null && gl.getError() === 0 || 'Rest');
-    const t = PERF.text(); r.push(/Leistungstest: insel/.test(t) && /ohne Spiegelbild: \d+ %/.test(t) && x.water && x.pace.length === 3 && x.pace.every(q => q.length === 6 && q.slice(1).every(v => v >= 0 && isFinite(v))) && /ohne Ruhe dazwischen: [\d,]+ → [\d,]+ ms/.test(t) && /Wasser im Bild: ja/.test(t) || 'Bericht ' + x.water + x.pace + t); BENCH.PACE = keep[4]; [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last] = keep; localStorage.removeItem('kk-bench');
-    return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Leistungstest: vergleicht das Bild mit und ohne eine Sache, steht im Messbericht und lässt alles, wie es war');
-  check(await page.evaluate(() => {   // nothing pops: shapes slide into the simple one before the swap, shadows fade out towards the edge of their area
-    const r = [], gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], eye = HULL.eye.value.clone(), hid = [];
-    const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
-    const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s; };
-    r.push(!HULL.lost || 'ohne Gegenstück: ' + HULL.lost);
-    const all = [...MODEL.cache.values()].filter(g => g.userData.build && g.userData.kkHull && g.attributes.aLowP); r.push(all.length > 8);
-    r.push(all.every(g => { const a = g.attributes.aLowP.array; for (const v of a) if (!isFinite(v)) return false; return true; }));
-    const list = []; for (const [k, x] of [['kaempfer', -3], ['tank', 0], ['buggy', 4]]) { const u = k === 'kaempfer' ? spawnUnit(1, 0, 0, k) : spawnUnit(1, 0, 0, 'fahrzeug', k); u.bot.g.position.set(x, 90, 0); list.push(u); }
-    for (const o of scene.children) if (o.visible && !o.isLight && !list.some(u => u.bot.g === o)) { let l = false; o.traverse(q => { if (q.isLight) l = true; }); if (!l) { o.visible = false; hid.push(o); } }
-    camera.position.set(0, 92, 15); camera.lookAt(0, 91, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
-    const shot = (far, slid) => { for (const u of list) MODEL.detail(u.bot.g, far); HULL.eye.value.set(0, slid ? 9999 : 0, slid ? 17 : 1e6); renderer.render(scene, camera); return read(); };
-    shot(true, true); const fine = shot(false, false), low = shot(true, true), slid = shot(false, true); r.push(diff(fine, low) > 5 * diff(slid, low) || [diff(fine, low), diff(slid, low)]);
-    for (const u of list) { u.alive = false; scene.remove(u.bot.g); scene.remove(u.bot.blob); u.tag.el.remove(); units.splice(units.indexOf(u), 1); }
-    // a roof over everything: under it the ground is dark, towards the edge of the shadow area it gets lighter bit by bit
-    const g = new THREE.PlaneGeometry(1, 1), floor = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x888888, fog: false })), roof = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, colorWrite: false, depthWrite: false }));
-    floor.scale.set(140, 140, 1); roof.scale.set(400, 400, 1); floor.position.y = 90; roof.position.y = 95; floor.receiveShadow = roof.castShadow = true; for (const m of [floor, roof]) { m.rotation.x = -Math.PI / 2; m.userData.kkMove = true; scene.add(m); }
-    const sp = sun.position.clone(), tp = sun.target.position.clone(); sun.target.position.set(0, 90, 0); sun.position.copy(SUN_OFF).add(sun.target.position); camera.position.set(0, 190, 0.01); camera.lookAt(0, 90, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld(true);
-    SHADOW.reset && SHADOW.reset(); for (let i = 0; i < 3; i++) { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); } const px = read(), row = [], v = new THREE.Vector3();
-    for (let x = 0; x <= 60; x++) { v.set(x, 90, 0).project(camera); const X = Math.round((v.x + 1) / 2 * W), Y = Math.round((v.y + 1) / 2 * H); if (X < W - 1) row.push(px[(Y * W + X) * 4 + 1]); }
-    let step = 0; for (let i = 1; i < row.length; i++) step = Math.max(step, Math.abs(row[i] - row[i - 1])); const total = Math.max(...row) - Math.min(...row); r.push(total > 25 && step < total * 0.45 || row.join());
-    scene.remove(floor, roof); floor.material.dispose(); roof.material.dispose(); g.dispose(); sun.position.copy(sp); sun.target.position.copy(tp); for (const o of hid) o.visible = true; HULL.eye.value.copy(eye);
-    camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.updateMatrixWorld(); SHADOW.reset && SHADOW.reset(); gfxRender(); r.push(gl.getError() === 0);
-    return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Nichts ploppt auf: Formen gleiten vor dem Wechsel ineinander, Schatten blenden zum Rand hin aus');
-  check(await page.evaluate(() => {   // calm edges: several small pictures make one large one (sharp.js)
-    const r = [], d = GFX.dyn, gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], dyn0 = GFX.opt.dyn, res = k => document.querySelector('[data-res=' + k + ']').click(); res('auto');
-    const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
-    const edge = p => { let s = 0; for (let i = 0; i < p.length - 4; i += 4) s += Math.abs(p[i + 1] - p[i + 5]); return s; };
-    const diff = (a, b) => { let s = 0; for (let i = 1; i < a.length; i += 4) s += Math.abs(a[i] - b[i]); return s / (a.length / 4); };
-    const at = (s, n) => { d.s = SHARP.s = s; for (let i = 0; i < (n || 2); i++) gfxRender(); return read(); };
-    camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld();
-    GFX.opt.dyn = false; const f0 = SHARP.frames; gfxRender(); const full = read(); r.push(SHARP.frames === f0); GFX.opt.dyn = true;   // switched off: straight to the screen
-    gfxRender(); const n0 = renderer.info.programs.length, e = camera.projectionMatrix.elements.join(), small = at(0.7, 10);
-    r.push(SHARP.frames === f0 + 11 && renderer.info.programs.length === n0 && gl.getError() === 0 && camera.projectionMatrix.elements.join() === e);
-    renderer.setRenderTarget(SHARP.rt); const bits = [gl.DEPTH_BITS, gl.SAMPLES].map(k => gl.getParameter(k)); renderer.setRenderTarget(null);
-    r.push(bits.join() === [gl.DEPTH_BITS, gl.SAMPLES].map(k => gl.getParameter(k)).join() || bits);   // depth and edge smoothing like the screen
-    r.push(SHARP.rt.width === Math.round(W * 0.7) && canvas.width === W && renderer.getRenderTarget() === null);
-    r.push(diff(full, small) < 14 && edge(small) > 0.5 * edge(full) && edge(small) < 1.1 * edge(full) || [diff(full, small), edge(small) / edge(full)]);   // same picture, still crisp
-    // calmer: from picture to picture, a slowly moving view changes less than with the plain small picture
-    const walk = on => { SHARP.cut = true; let s = 0, last = null; for (let i = 0; i < 9; i++) { camera.position.x = -6 + i * 0.004; camera.updateMatrixWorld(); if (!on) SHARP.cut = true; const p = at(0.7, 1); if (last && i > 5) s += diff(p, last); last = p; } return s; };
-    const calm = walk(true), plain = walk(false); r.push(calm < 0.6 * plain || ['ruhig', calm, plain]);
-    const rt = SHARP.rt; at(0.8); r.push(SHARP.rt === rt);   // changing the size allocates nothing
-    SHARP.s = 0.8; d.s = 0.77; const g = []; for (let i = 0; i < 10; i++) { const s = SHARP.s; gfxRender(); g.push(s - SHARP.s); } r.push(Math.max(...g) < 0.005 && SHARP.s === 0.77);   // glides, never jumps
-    const pts = []; scene.traverse(o => { if (o.isPoints) pts.push(o.material.size); }); at(0.7); let k = 0; r.push(pts.length > 0); scene.traverse(o => { if (o.isPoints && o.material.size !== pts[k++]) r.push('Punkte'); });
-    r.push(M.bullet.every(m => m.blendDstAlpha === THREE.OneMinusSrcAlphaFactor) && WX.streakMesh.material.blendDstAlpha === THREE.OneMinusSrcAlphaFactor);   // shots and rain come from the new picture
-    // devices that do not hand out the distance of a smoothed picture draw without it
-    const how = SHARP.how; SHARP.free(); SHARP.flat = true; r.push(diff(full, at(0.7, 10)) < 14 && gl.getError() === 0); SHARP.free(); SHARP.flat = false; SHARP.how = ''; SHARP.warm(); r.push(SHARP.how === how && how === '4-fach' && gl.getError() === 0);
-    res('voll'); r.push(GFX.opt.dyn === dyn0 && SHARP.rt === null); camera.position.copy(was[0]); camera.quaternion.copy(was[1]); gfxRender();
-    return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Ruhige Kanten: mehrere kleine Bilder ergeben ein großes, flimmert deutlich weniger, ohne Sprung, ohne neue Shader und ohne neuen Speicher');
   await page.evaluate(() => { DN.fixed = 0.5; DN.setWeather('regen', true); });
   await mood(400);
   check(await page.evaluate(() => DN.night === 0 && DN.wx.s > 0.8 && WX.streakMesh.visible && WX.streaks > 300 && WX.wet > 0.5 && WX.puddleMesh.visible && WX.puddles > 10 && scene.fog.far < 150 && DN.wx.storm && !RAYS.mesh.visible), 'Regen und Gewitter (ohne Lichtstrahlen): Regenstreifen, nasser Glanz, Pfützen, dichterer Dunst');
@@ -999,7 +1012,7 @@ async function main() {
   await page.evaluate(() => { localStorage.removeItem('kk-wx'); localStorage.removeItem('kk-tod'); DN.wsel = 'zufall'; DN.tod = 'auto'; });
   }
 
-  if (part(2)) {   // Mond
+  if (part(8)) {   // Mond
   console.log('Mond');
   await urbanMapChecks(page, 'mond', 'Mond');
   await groundChecks(page, 'Mond', [[12, 1.8, 24], [9, 0, 20]], [], 0);
@@ -1054,7 +1067,7 @@ async function main() {
   }), 'Meteoritenschauer: keine Pollenpunkte und keine Lichtstrahlen auf dem Mond');
   await page.evaluate(() => { endGame(false, 'Test.'); localStorage.setItem('kk-map', 'insel'); });
   }
-  if (part(3)) {   // Flughafen und Stadt
+  if (part(5)) {   // Flughafen und Stadt
   console.log('Flughafen und Stadt');
   for (const [m, name] of [['stadt', 'Stadt'], ['flughafen', 'Flughafen']]) {
     await urbanMapChecks(page, m, name);
@@ -1085,7 +1098,7 @@ async function main() {
     await page.evaluate(() => { endGame(false, 'Test.'); localStorage.setItem('kk-map', 'insel'); });
   }
   }
-  if (part(3)) {   // Dschungel
+  if (part(6)) {   // Dschungel
   console.log('Dschungel');
   await urbanMapChecks(page, 'dschungel', 'Dschungel');
   await groundChecks(page, 'Dschungel', [[4, 1.8, 14], [0, 0, 9]], [[4, 11, 3], [30, 14, 2]], 4);
@@ -1180,7 +1193,7 @@ async function main() {
     && renderer.info.render.calls < 500), 'Weihnachtsedition: Dschungel ohne Schnee, Lichterketten an Tempel, Stegen und Bäumen, Geschenkkisten');
   await page.evaluate(() => { endGame(false, 'Test.'); localStorage.setItem('kk-map', 'insel'); });
   }
-  if (part(4)) {   // Wüste
+  if (part(7)) {   // Wüste
   console.log('Wüste');
   await urbanMapChecks(page, 'wueste', 'Wüste');
   await groundChecks(page, 'Wüste', [[12, 1.8, 17], [8, 0, 12]], [[19, 45, 3], [0, 40, 1]], 4);
@@ -1253,7 +1266,7 @@ async function main() {
   }), 'Sandsturm: keine bunten Punkte, Lichterketten verschwinden im Dunst, keine Pollen');
   await page.evaluate(() => { endGame(false, 'Test.'); localStorage.setItem('kk-map', 'insel'); });
   }
-  if (part(4)) {   // Weihnachtsmarkt
+  if (part(8)) {   // Weihnachtsmarkt
   console.log('Weihnachtsmarkt');
   await urbanMapChecks(page, 'weihnachtsmarkt', 'Weihnachtsmarkt', '?weihnachten');
   await animalChecks(page, 'Weihnachtsmarkt', ['taube']);
@@ -1325,7 +1338,7 @@ async function main() {
   check(await page.evaluate(() => MAP === 'insel'), 'Außerhalb der Saison ohne Spielstand: zurück auf der Insel');
   await page.evaluate(() => localStorage.setItem('kk-map', 'insel'));
   }
-  if (part(4)) {   // Tippe zum Starten
+  if (part(7)) {   // Tippe zum Starten
   console.log('Tippe zum Starten');
   // the main page must not keep drawing meanwhile: without a graphics card both share the processor, and on GitHub the
   // start screen then took more than 90 s
@@ -1382,7 +1395,7 @@ async function main() {
     check(/lief weiter/.test(said[0]) && /still, /.test(said[1]), 'Einstellungen sagen, ob die Musik im Hintergrund weiterlief (' + said.join(' / ') + ')');
   } finally { await strict.close(); await page.evaluate(() => { window.kkWait = false; }); }
   }
-  if (part(4)) {   // Petrols Anführer
+  if (part(1)) {   // Petrols Anführer
   console.log('Petrols Anführer');
   await page.goto(base + '?normal&karte=insel');
   await openPlay(page); await startRound(page);
@@ -1431,7 +1444,7 @@ async function main() {
     return att >= 1 && still && home && back || JSON.stringify([att, still, home, back, peaceMin]);
   }).then(r => r === true || (console.log('  ' + r), false)), 'Rückzug nach genug Schaden; Anführer, Gedächtnis und Länge der Bauruhe überstehen das Speichern');
   }
-  if (part(4)) {   // Vulkan
+  if (part(7)) {   // Vulkan
   console.log('Vulkan');
   await page.goto(base + '?normal');
   await page.waitForSelector('#playBtn', { state: 'visible' });
@@ -1488,8 +1501,8 @@ async function main() {
 
   // The multiplayer test starts its own PeerServer and three browser pages. It is slow and flaky on
   // CI machines without a GPU, so it only runs locally (CI sets CI=true); KK_MP_TEST=1 forces it.
-  const runMp = !process.env.CI || process.env.KK_MP_TEST === '1';
-  console.log(runMp ? 'Mehrspieler' : 'Mehrspieler: übersprungen (läuft nur lokal)');
+  const runMp = ONLY_MP || process.env.KK_MP_TEST === '1' || (!process.env.CI && process.env.KK_MP_TEST !== '0');
+  console.log(runMp ? 'Mehrspieler' : 'Mehrspieler: hier übersprungen (läuft nur lokal)');
   if (runMp) {
   await page.goto('about:blank');   // free the CPU: software rendering of several pages at once is slow
     // local signalling server instead of the public PeerJS cloud

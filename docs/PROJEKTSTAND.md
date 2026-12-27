@@ -92,11 +92,12 @@ Stand: 27. Dezember 2026 · Live-Version auf `main`: `d3fc5d8` (PR #77: Nur zeic
 | #75 | Pause, Einstellungen und Hauptmenü zeichnen seltener, damit das iPhone dort abkühlen kann (nach Danielas viertem Messbericht vom 27. Dezember) | gemergt |
 | #76 | Spiegelbild und Schatten springen nicht mehr und werden einfacher gerechnet, abschaltbar für starke Geräte (Danielas Rückmeldung vom 27. Dezember); Messbericht mit der neuesten Runde zuerst, Uhrzeit und Version; Leistungstest im Tempo des Spiels | gemergt |
 | #77 | Nur noch zeichnen, was im Blickfeld liegt: Boden, Wasser, Hügel, Gras und Pflanzen in Kacheln (Danielas Zusage vom 27. Dezember); das Bild bleibt gleich | gemergt |
+| #78 | Tests auf GitHub schneller: acht etwa gleich lange Teile statt vier, bei reinen Textänderungen kein Browser-Test; lokal `tests/alle.sh` (Danielas Zusage vom 27. Dezember) | gemergt |
 
 ## Was umgesetzt ist
 
 ### Bereitstellung und App
-- Das Spiel läuft auf GitHub Pages. Der Browser-Test läuft nur im Pull Request, in vier Teilen gleichzeitig (je etwa 2 bis 5 Minuten statt gut 16 Minuten am Stück). Nach dem Merge wird die Seite ohne erneuten Test zusammengestellt und veröffentlicht. Deshalb erst mergen, wenn alle vier Testteile grün sind (empfohlen: in GitHub unter Settings › Branches für `main` „Require status checks to pass“ mit „test (Teil 1)“ bis „test (Teil 4)“).
+- Das Spiel läuft auf GitHub Pages. Der Browser-Test läuft nur im Pull Request, seit #78 in acht Teilen gleichzeitig (@ZEIT@); ändert er nur Textdateien, ohne Browser. Nach dem Merge wird die Seite ohne erneuten Test zusammengestellt und veröffentlicht. Deshalb erst mergen, wenn alle vier Testteile grün sind (empfohlen: in GitHub unter Settings › Branches für `main` „Require status checks to pass“ mit „test (Teil 1)“ bis „test (Teil 4)“).
 - Eigenes App-Icon: orangefarbener Blechling springt aus einer aufgesprengten Kiste, vor einer Explosion auf Petrol. Als SVG und in allen PNG-Größen, inklusive Android-Variante mit Rand zum Zuschneiden, iPhone-Icon und Favicons.
 - Progressive Web App: auf Handy und Rechner installierbar, startet im Vollbild und Querformat und läuft nach dem ersten Start komplett offline.
 - three.js r128 und die Schriften liegen im Repo, das Spiel lädt nichts von fremden Servern.
@@ -453,7 +454,7 @@ Stand: 27. Dezember 2026 · Live-Version auf `main`: `d3fc5d8` (PR #77: Nur zeic
 
 ## Automatischer Test
 
-Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Teile gleichzeitig, `KK_PART=1..4`; lokal läuft alles am Stück) und prüft unter anderem:
+Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (acht Teile gleichzeitig, `KK_PART=1..8`; lokal `sh tests/alle.sh`, vier Teile gleichzeitig, dazu einmal der Mehrspieler-Teil `KK_PART=mp`) und prüft unter anderem:
 - Dateien: alles verlinkt, offline gespeichert, nichts von fremden Servern
 - Menü: Hauptmenü nur mit drei Knöpfen und „Zuletzt: …“, Tippflächen ab 44 px, Pausenmenü mit Weiter, Einstellungen, Neu starten, Hauptmenü, Einstellungen aus der Pause („Zurück zur Pause“, Hinweis „Gilt ab der nächsten Runde“), Schalter wirken sofort und werden gespeichert (Schwierigkeit erst nächste Runde, weiche Schatten, Spuren, Tipps, Kamera umkehren, Musik-Regler), Escape führt zurück, nach Kartenwechsel ist der Spielstart offen, Hinweis auf gespeicherte Runde
 - Spiel: Start, 3D-Grafik, Pause, Wellen, Ton, Ton nach Unterbrechung, automatische Pause
@@ -564,6 +565,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `musiktest.html` | Testseite: Musik im Hintergrund auf dem iPhone |
 | `js/bgmusic.js` | Musik im Hintergrund weiterspielen (Tondatei, Übergabe, Sperrbildschirm) |
 | `tests/smoke.cjs` | Automatischer Browser-Test |
+| `tests/alle.sh` | Voller Test lokal, vier Teile gleichzeitig, oder nur einzelne Teile |
 | `.github/workflows/pages.yml` | Testen und Veröffentlichen |
 | `docs/PROJEKTSTAND.md` | Dieser Projektstand (wird nach jedem Merge auch in Google Drive aktualisiert) |
 | `CLAUDE.md` | Hinweise für Claude, unter anderem zur Pflege des Projektstands |
