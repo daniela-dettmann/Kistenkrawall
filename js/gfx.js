@@ -383,6 +383,9 @@ GFX.want=(function(){let v=0;try{v=+localStorage.getItem('kk-cap');}catch(e){}re
    looks at the bare refreshes: after loading and whenever the settings open. Steps that do not fit the screen are
    greyed out (Danielas Wunsch): on 60 Hz „Offen“, which would be the same as 60, and 40, because 60 cannot be divided evenly by 40. */
 GFX.hz=0;GFX.cap=GFX.want;
+// Without a round there is nothing to be quick about: the pause (with its settings) stands still, the main menu only has its slow
+// camera flight. Drawing them at full speed kept the phone hot, so it went into the next minutes already slowed down.
+GFX.REST={pause:15,menu:30};
 GFX.screen=hz=>{
   if(hz)GFX.hz=hz;const h=GFX.hz,fit={30:true,40:!h||Math.abs(h/40-Math.round(h/40))<0.15,60:true,999:!h||h>70};
   const c=fit[GFX.want]?GFX.want:GFX.want===40?30:60;GFX.cap=c;   // the choice itself stays saved and counts again as soon as it fits
@@ -398,8 +401,9 @@ window.fpsSkip=now=>{
     if(d.length>9){const q=d[Math.floor(d.length/4)],e=d.filter(v=>v<=q*1.4);GFX.screen(Math.round(1000*e.length/e.reduce((a,b)=>a+b,0)));}
     return true;
   }
-  if(GFX.cap>=999)return false;   // open
-  const step=1000/GFX.cap;if(next>now+step)next=now;   // the clock jumped or the limit changed
+  const cap=Math.min(GFX.cap,GFX.REST[state]||999);
+  if(cap>=999)return false;   // open
+  const step=1000/cap;if(next>now+step)next=now;   // the clock jumped or the limit changed
   if(now<next-1.5)return true;
   next=Math.max(next,now-step)+step;   // when it is too slow anyway, the next refresh is drawn
   return false;};}

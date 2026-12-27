@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 27. Dezember 2026 · Live-Version auf `main`: `e82cfc3` (PR #73: Ruhige Kanten)
+Stand: 27. Dezember 2026 · Live-Version auf `main`: `86d4f85` (PR #74: Volle Auflösung, Leistungstest)
 
 ## Links
 
@@ -89,6 +89,7 @@ Stand: 27. Dezember 2026 · Live-Version auf `main`: `e82cfc3` (PR #73: Ruhige K
 | #72 | Weiche Übergänge (Danielas Wunsch vom 26. Dezember: nichts soll aufploppen): Blechlinge, Fahrzeuge und Kisten gleiten beim Näherkommen von der einfachen in die feine Form, Schatten blenden zum Rand ihrer Fläche hin aus, der Wechsel der Schattenränder um 22 m ist fließend | gemergt |
 | #73 | Ruhige Kanten (Danielas Rückmeldung vom 27. Dezember: Kantenflimmern): zeitliche Kantenglättung setzt jedes Bild aus mehreren zusammen, statt ein kleineres nur nachzuschärfen. Die Regelung gibt bei anhaltender Drosselung nicht mehr auf und beginnt sparsamer. Schalter heißt jetzt „Ruhige Kanten“ | gemergt |
 | #74 | Volle Auflösung wieder zuerst, Einstellungen aufgeräumt, Leistungstest (Danielas Rückmeldung vom 27. Dezember: unschärfer und trotzdem langsamer): eine Einstellung „Auflösung“ statt zweier Schalter, neue Gruppen, Weihnachtsedition unter „Spiel“, Bildrate zuerst „Offen“ und passend zum Bildschirm, das iPhone misst selbst, was bremst. Dazu ein Speicherleck beim Blitzeinschlag behoben | gemergt |
+| #75 | Pause, Einstellungen und Hauptmenü zeichnen seltener, damit das iPhone dort abkühlen kann (nach Danielas viertem Messbericht vom 27. Dezember) | gemergt |
 
 ## Was umgesetzt ist
 
@@ -265,6 +266,7 @@ Stand: 27. Dezember 2026 · Live-Version auf `main`: `e82cfc3` (PR #73: Ruhige K
 
 - Anlass: Danielas Messbericht vom 27. Dezember, dreimal Dschungel Weihnachten. Volle Auflösung und Bildrate „Offen“: im Schnitt 48 FPS. „Ruhige Kanten“ mit 36 % der Bildpunkte und höchstens 40 FPS: im Schnitt 24. Die eigene Rechenzeit steigt in jeder Runde mit (1,2 auf 6 bis 7 ms), das ganze Gerät taktet also herunter. Bei gleichem Takt war ein Bild mit einem Drittel der Bildpunkte nicht schneller fertig. Weniger Auflösung ist damit nicht der richtige Hebel. Nicht geklärt: ob das iPhone in der dritten Runde schon warm war und ob die Begrenzung auf 40 FPS den Takt zu früh senkt.
 - Auflösung ist eine Auswahl (`GFX.res`, Speicher `kk-res`): „Voll“ (zuerst, wie vor #66), „Automatisch“ (`js/sharp.js`, siehe unten), „Sparsam“ (1,5-fach). Die alten Schalter „Scharfes Bild“ und „Ruhige Kanten“ gibt es nicht mehr, ihre gespeicherten Werte zählen nicht.
+- Vierter Messbericht (27. Dezember, Version 86d4f85, volle Auflösung, „Offen“): zwei Minuten lang gleichmäßig 41 bis 53 FPS bei 2,2 bis 3,1 ms Rechenzeit. Nach der ersten Pause bei 123 s Einbruch auf 18 FPS bei 7,4 ms, bei fast gleicher Szene. Das Gerät arbeitet dann rund dreimal langsamer. Volle Auflösung mit „Offen“ war damit besser als beide sparsamen Runden davor. Ein Leistungstest lag noch nicht vor.
 - Leistungstest (Einstellungen › Grafik › Messen): zeichnet dieselbe Ansicht der Karte und lässt jeweils eine Sache weg (Bildpunkte, Spiegelbild, Schattenkarte, Blätter, Gras, Boden, Himmel, Durchsichtiges, Figuren). Vor und nach jeder Messung kommt das ganze Bild dran, so stört Erwärmung nicht. Das Ergebnis steht im Messbericht. Einstellungen und Spielstand bleiben unverändert.
 
 ### Ruhige Kanten (#73, `js/sharp.js`; ersetzt das Nachschärfen aus #71)
@@ -291,6 +293,7 @@ Stand: 27. Dezember 2026 · Live-Version auf `main`: `e82cfc3` (PR #73: Ruhige K
 - Einstellungen › Grafik › Bild › Bildrate: „Offen“ (so viele, wie das Gerät schafft; gespeichert als 999) oder höchstens 30, 40 oder 60 Bilder pro Sekunde. Seit #74 gilt überall zuerst „Offen“ (Danielas Wunsch vom 27. Dezember). Eine schon gewählte Stufe bleibt.
 - Die Auswahl richtet sich nach dem Bildschirm (#74, Danielas Idee): bei 120 Hz passt alles; bei 60 Hz (auch im Stromsparmodus oder wenn Safari begrenzt) sind 40 und „Offen“ ausgegraut, aus einer gewählten 40 wird so lange 30, aus „Offen“ 60. `GFX.probe` misst das nach dem Laden und beim Öffnen der Einstellungen in rund 22 Bildwechseln ohne Zeichnen; während des Spiels gezählt käme nur die Geschwindigkeit des Spiels heraus. Die gespeicherte Wahl bleibt und gilt wieder, sobald 120 Hz da sind. Am Bild selbst ändert sich nichts.
 - Zweck: Der Grafikchip bekommt Pausen und bleibt unter der Grenze, ab der das iPhone drosselt. Danielas Beobachtung: Der Einbruch kommt nach 10 bis 15 Sekunden und bleibt nach dem Neuladen derselben Karte.
+- Außerhalb der Runde (#75, `GFX.REST`): Pause samt Einstellungen höchstens 15, Hauptmenü höchstens 30 Bilder pro Sekunde. Vorher zeichnete das Spiel auch dort mit voller Kraft.
 - `fpsSkip(now)` lässt Bildwechsel aus, `GFX.drawn` zählt gezeichnete Bilder. FPS-Anzeige, automatische Schärfe und Messbericht zählen danach.
 - Bei 60 Hz gehen 40 Bilder nicht gleichmäßig auf (Abstände 17 und 33 ms im Wechsel), 30 schon.
 - Safari begrenzt Webseiten und Web-Apps ab Werk auf rund 60 Hz, auch auf Danielas 120-Hz-Display. Abschalten: Einstellungen › Apps › Safari › Erweitert › Feature-Flags › „Prefer Page Rendering Updates near 60fps“ aus (soll ab iOS 26 auch für Web-Apps auf dem Home-Bildschirm wirken, Berichte sind uneinheitlich). Dann gehen 40 Bilder genau auf. `GFX.hz` ist, was der Browser liefert; ab 70 Hz steht es in der FPS-Anzeige, im Messbericht immer.

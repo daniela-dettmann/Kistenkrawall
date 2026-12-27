@@ -814,6 +814,7 @@ async function main() {
     const run = (hz, o) => { let n = 0; for (let k = 0; k < hz * 5; k++) if (!fpsSkip(o + k * 1000 / hz)) n++; return n / 5; };
     const seg = () => [...document.querySelectorAll('#capSeg button')].map(b => b.textContent + (b.disabled ? '-' : '') + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join();
     r.push(GFX.want === 999 && GFX.hz > 0);   // measured by itself after loading
+    const st1 = state, cap1 = GFX.cap; GFX.cap = 999; state = 'pause'; r.push(Math.abs(run(120, 1e5) - 15) < 1 && Math.abs(run(60, 2e5) - 15) < 1); state = 'menu'; r.push(Math.abs(run(120, 3e5) - 30) < 1); GFX.cap = cap1; state = 'play';   // pause and menu rest, so the phone can cool down
     // the choice follows the screen: everything fits 120 Hz; on 60 Hz 40 and open are greyed out, and the choice itself is kept
     r.push(probe(120, 1e6) === 120 && seg() === '30,40,60,Offen*' && document.querySelector('#capInfo').hidden || seg()); r.push(probe(60, 2e6) === 60 && seg() === '30,40-,60*,Offen-' && !document.querySelector('#capInfo').hidden && GFX.want === 999 || seg());
     probe(120, 3e6); r.push(GFX.cap === 999); btn(40).click(); probe(60, 4e6); r.push(GFX.cap === 30 && GFX.want === 40 && seg() === '30*,40-,60,Offen-' || seg()); probe(30, 5e6); r.push(seg() === '30*,40-,60,Offen-' || seg()); probe(119, 6e6); r.push(GFX.cap === 40 && seg() === '30,40*,60,Offen' || seg());
@@ -826,9 +827,9 @@ async function main() {
     btn(999).click(); r.push(run(120, 6e6) === 120 && localStorage.getItem('kk-cap') === '999' && btn(999).getAttribute('aria-pressed') === 'true' && btn(60).getAttribute('aria-pressed') === 'false');   // open: nothing is left out
     // the loop itself: with a limit far below what this machine manages, frames are left out
     GFX.cap = 2; await new Promise(q => setTimeout(q, 700)); const n0 = GFX.drawn; await new Promise(q => setTimeout(q, 3000)); const n = GFX.drawn - n0; r.push(n >= 3 && n <= 8 || n);
-    GFX.want = want0; GFX.hz = hz0; GFX.screen(); if (st0 === null) localStorage.removeItem('kk-cap'); else localStorage.setItem('kk-cap', st0);
+    state = st1; GFX.want = want0; GFX.hz = hz0; GFX.screen(); if (st0 === null) localStorage.removeItem('kk-cap'); else localStorage.setItem('kk-cap', st0);
     return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Bildrate: zuerst offen, auf Wunsch höchstens 30, 40 oder 60; was nicht zum Bildschirm passt, ist grau, die Wahl wird gemerkt');
+  }) === true, 'Bildrate: zuerst offen, auf Wunsch höchstens 30, 40 oder 60; was nicht zum Bildschirm passt, ist grau, die Wahl wird gemerkt; Pause und Menü zeichnen seltener');
   check(await page.evaluate(() => {   // measuring report: known frame times have to come out again; three rounds at most, nothing personal
     const r = [], keep = [PERF.rounds, PERF.cur, PERF.last, localStorage.getItem('kk-perf')], feed = (n, ms) => { for (let i = 0; i < n; i++) PERF.frame(ms, 4, 200, 300000); };
     PERF.rounds = []; PERF.begin(); PERF.last = 0; PERF.cur.rows.length = 0;
