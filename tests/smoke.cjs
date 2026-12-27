@@ -94,7 +94,8 @@ async function main() {
   page.on('request', r => { if (!r.url().startsWith(base) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) foreign.push(r.url()); });
 
   // the new menu: „Spielen“ opens the start screen, „Los geht's“ starts the round
-  const startRound = async p => { if (await p.isVisible('#playBtn')) await p.click('#playBtn', { force: true }); await p.click('#startBtn', { force: true }); };
+  // the forced clicks go through the loading screen; a player cannot do that, so wait until it has lifted
+  const startRound = async p => { await p.waitForFunction(() => window.kkReady, null, { timeout: 60000 }).catch(() => {}); if (await p.isVisible('#playBtn')) await p.click('#playBtn', { force: true }); await p.click('#startBtn', { force: true }); };
   const openPlay = async p => { await p.waitForSelector('#playBtn', { state: 'visible' }); await p.click('#playBtn', { force: true }); };
   // a tap on a map card only chooses it, without loading anything; the reload here stands for the next visit
   const pickMap = async (p, m, q) => {
@@ -794,8 +795,8 @@ async function main() {
   console.log('Messen und Bildschärfe');
   await page.goto(base + '?normal&karte=insel');
   await page.waitForSelector('#playBtn', { state: 'visible' });
-  await page.waitForFunction(() => GFX.hz > 0, null, { timeout: 30000 });   // measured behind the loading screen; no player can start before that
   await startRound(page);
+  check(await page.evaluate(() => GFX.hz > 0), 'Bildschirm: schon gemessen, wenn der Ladebildschirm verschwindet');
   await page.waitForTimeout(1200);
   await page.evaluate(() => { gameT = 290; for (let i = 0; i < 260; i++) updateMood(0.05); });
   check(await page.evaluate(() => {   // the three savers, and the groups in the settings
