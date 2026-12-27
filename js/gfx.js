@@ -25,13 +25,18 @@ const GFX={
 };
 const gfxFine=()=>GFX.mode==='schoen';
 /* Extras that cost the most (settings › Grafik), each with its own switch; they only count on „Hoch“.
-   mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · sharp: full resolution · ground: materials of the ground, plants on the banks
-   Three that save work (Danielas Wunsch, 25 Dec 2026): lean: small things are missing in the mirror image · plain: the distance is drawn
-   more simply · dyn: a little less resolution while it gets tight */
-GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,plain:true,dyn:true};
+   mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · ground: materials of the ground, plants on the banks
+   Two that save work (Danielas Wunsch, 25 Dec 2026): lean: small things are missing in the mirror image · plain: the distance is drawn
+   more simply. The resolution is one choice instead of two switches (Danielas Wunsch, 27 Dec 2026), GFX.res: voll · auto (sharp.js) ·
+   spar. It sets sharp (up to 2 pixels per point instead of 1.5) and dyn (fewer pixels while it gets tight). „Voll“ comes first: on
+   Daniela's iPhone a third of the pixels was softer and not faster. */
+GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,plain:true,dyn:false};
+GFX.RES={voll:[true,false],auto:[true,true],spar:[false,false]};
+GFX.setRes=k=>{GFX.res=GFX.RES[k]?k:'voll';[GFX.opt.sharp,GFX.opt.dyn]=GFX.RES[GFX.res];};
 GFX.far={value:0};   // 1: simpler ground in the distance (ground.js)
 GFX.grd={value:0};   // 1: the ground wears the materials of ground.js
-for(const k in GFX.opt)try{const v=localStorage.getItem('kk-g-'+k);if(v!==null)GFX.opt[k]=v!=='0';}catch(e){}
+for(const k in GFX.opt)if(k!=='sharp'&&k!=='dyn')try{const v=localStorage.getItem('kk-g-'+k);if(v!==null)GFX.opt[k]=v!=='0';}catch(e){}
+{let v='voll';try{v=localStorage.getItem('kk-res')||v;}catch(e){}GFX.setRes(v);}
 const gfxOn=k=>gfxFine()&&GFX.opt[k];
 
 /* ---------- Depth in the distance (Auftrag „Grafik und Atmosphäre“, Schritt 3): aerial perspective ----------
@@ -369,21 +374,38 @@ GFX.bend={u:{value:[...Array(24)].map(()=>new THREE.Vector4())},n:{value:0},acti
  };}
 
 /* ---------- Frame rate (settings › Grafik › Bildrate, Danielas Wunsch vom 26. Dezember 2026) ----------
-   An iPhone gives full power only for a few seconds, then it slows its graphics chip down. With fewer pictures per second
-   the chip gets breaks and stays below that limit, without any change to the picture itself. 40 on phones and tablets, 60
-   elsewhere, 999 = open: as many as the screen refreshes. The game loop skips the screen refreshes in between; everything that counts frames counts drawn ones. */
-GFX.drawn=0;GFX.cap=(function(){let v=0;try{v=+localStorage.getItem('kk-cap');}catch(e){}return [30,40,60,999].includes(v)?v:matchMedia('(pointer: coarse)').matches?40:60;})();
-GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds web pages at 60 even on 120 Hz screens, unless that is switched off
-{let next=0,n=0,t0=0;window.fpsSkip=now=>{
-  n++;if(now<t0||now-t0>1500){n=0;t0=now;}else if(now-t0>=1000){GFX.hz=Math.max(GFX.hz,Math.round(n*1000/(now-t0)));n=0;t0=now;}
+   Open (999) by default: as many as the screen refreshes; 30, 40 or 60 as an upper limit. The idea was that breaks keep an iPhone
+   from slowing its chip down, but in Daniela's reports the open rounds were the faster ones. The game loop skips the screen refreshes in between; everything that counts frames counts drawn ones. */
+GFX.drawn=0;
+GFX.want=(function(){let v=0;try{v=+localStorage.getItem('kk-cap');}catch(e){}return [30,40,60,999].includes(v)?v:999;})();   // the choice; open unless chosen otherwise (Danielas Wunsch, 27 Dec 2026)
+/* What the screen refreshes, as far as the browser passes it on (Safari holds web pages at 60 unless that is switched off, low
+   power mode does so, too). Counting while the game draws would measure the game, so GFX.probe leaves out a few pictures and
+   looks at the bare refreshes: after loading and whenever the settings open. Steps that do not fit the screen are
+   greyed out (Danielas Wunsch): on 60 Hz „Offen“, which would be the same as 60, and 40, because 60 cannot be divided evenly by 40. */
+GFX.hz=0;GFX.cap=GFX.want;
+GFX.screen=hz=>{
+  if(hz)GFX.hz=hz;const h=GFX.hz,fit={30:true,40:!h||Math.abs(h/40-Math.round(h/40))<0.15,60:true,999:!h||h>70};
+  const c=fit[GFX.want]?GFX.want:GFX.want===40?30:60;GFX.cap=c;   // the choice itself stays saved and counts again as soon as it fits
+  for(const b of document.querySelectorAll('#capSeg button')){b.disabled=!fit[b.dataset.cap];b.setAttribute('aria-pressed',+b.dataset.cap===c?'true':'false');}
+  const i=$('#capInfo');if(i){i.hidden=fit[40]&&fit[999];i.textContent='Der Bildschirm liefert dem Spiel gerade '+(h>70?'':'höchstens ')+h+' Bilder. Was dazu nicht passt, ist grau';}
+};
+{let next=0,seen=null;
+GFX.probe=()=>{if(state!=='play'||!GFX.hz)seen=[];};   // the first time in any case: after a map change the round starts at once
+window.fpsSkip=now=>{
+  if(seen){   // the quickest refreshes count: something may still be busy at the start
+    seen.push(now);if(state==='play'&&GFX.hz){seen=null;return false;}if(seen.length<22)return true;
+    const d=seen.slice(1).map((t,k)=>t-seen[k]).filter(v=>v>2).sort((a,b)=>a-b);seen=null;
+    if(d.length>9){const q=d[Math.floor(d.length/4)],e=d.filter(v=>v<=q*1.4);GFX.screen(Math.round(1000*e.length/e.reduce((a,b)=>a+b,0)));}
+    return true;
+  }
   if(GFX.cap>=999)return false;   // open
   const step=1000/GFX.cap;if(next>now+step)next=now;   // the clock jumped or the limit changed
   if(now<next-1.5)return true;
   next=Math.max(next,now-step)+step;   // when it is too slow anyway, the next refresh is drawn
   return false;};}
 {const _r=window.gfxRender;window.gfxRender=function(){GFX.drawn++;_r();};}
-{const all=document.querySelectorAll('#capSeg button'),mark=()=>{for(const b of all)b.setAttribute('aria-pressed',+b.dataset.cap===GFX.cap?'true':'false');};
- for(const b of all)b.addEventListener('click',()=>{GFX.cap=+b.dataset.cap;try{localStorage.setItem('kk-cap',GFX.cap);}catch(e){}GFX.dyn.reset();mark();});mark();}
+for(const b of document.querySelectorAll('#capSeg button'))b.addEventListener('click',()=>{GFX.want=+b.dataset.cap;try{localStorage.setItem('kk-cap',GFX.want);}catch(e){}GFX.screen();GFX.dyn.reset();});
+GFX.screen();
 
 /* ---------- FPS display: frames per second, time per frame, draw calls ---------- */
 (function(){
@@ -464,6 +486,7 @@ function gfxApply(){
   if(renderer.shadowMap.type!==st){renderer.shadowMap.type=st;scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;});renderer.shadowMap.needsUpdate=true;}
   const sb=$('#shadowToggle');if(sb)sb.setAttribute('aria-checked',GFX.soft?'true':'false');
   for(const b of document.querySelectorAll('[data-gopt]')){b.setAttribute('aria-checked',gfxOn(b.dataset.gopt)?'true':'false');b.disabled=!gfxFine();const r=b.closest('.srow');if(r)r.classList.toggle('off',!gfxFine());}
+  for(const b of document.querySelectorAll('#resSeg button')){b.setAttribute('aria-pressed',b.dataset.res===GFX.res?'true':'false');b.disabled=!gfxFine();b.closest('.srow').classList.toggle('off',!gfxFine());}
   if(GFX.ground)GFX.ground();
 }
 function gfxSet(mode,byUser){
@@ -474,6 +497,7 @@ function gfxSet(mode,byUser){
 GFX.soft=(function(){try{return localStorage.getItem('kk-soft')!=='0';}catch(e){return true;}})();
 for(const b of document.querySelectorAll('#gfxSeg button'))b.addEventListener('click',()=>gfxSet(b.dataset.g,true));
 {const b=$('#shadowToggle');if(b)b.addEventListener('click',()=>{GFX.soft=!GFX.soft;try{localStorage.setItem('kk-soft',GFX.soft?'1':'0');}catch(e){}gfxApply();});}
+for(const b of document.querySelectorAll('#resSeg button'))b.addEventListener('click',()=>{GFX.setRes(b.dataset.res);try{localStorage.setItem('kk-res',GFX.res);}catch(e){}gfxApply();});
 for(const b of document.querySelectorAll('[data-gopt]'))b.addEventListener('click',()=>{const k=b.dataset.gopt;GFX.opt[k]=!GFX.opt[k];try{localStorage.setItem('kk-g-'+k,GFX.opt[k]?'1':'0');}catch(e){}gfxApply();});
 gfxApply();
 /* Slow device: after two slow stretches in a row, switch to "Schnell" unless the player chose a mode themselves */

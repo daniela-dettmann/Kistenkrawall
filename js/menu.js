@@ -38,7 +38,7 @@ const MENU={from:'start',overlay:false};
   function openSettings(from){
     MENU.from=from;
     $('#setBack').textContent=from==='pause'?'Zurück zur Pause':'Zurück';
-    show('#panelSettings');
+    show('#panelSettings');GFX.probe();
   }
   MENU.openSettings=openSettings;
   $('#settingsBtn').addEventListener('click',()=>openSettings('start'));

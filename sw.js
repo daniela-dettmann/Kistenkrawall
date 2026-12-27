@@ -62,6 +62,7 @@ const PRECACHE = [
   './js/update.js',
   './js/sharp.js',
   './js/perf.js',
+  './js/bench.js',
   './js/warm.js',
   './icons/icon.svg',
   './icons/icon-192.png',

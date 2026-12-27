@@ -12,8 +12,10 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
   try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))PERF.rounds=v.filter(r=>r&&Array.isArray(r.rows)).slice(-3);}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(PERF.rounds));}catch(e){}show();};
   // what is switched on, in one short line
-  const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',sharp:'Scharf',dyn:'Ruhige Kanten',lean:'Spiegelbild einfach',plain:'Ferne einfach'};
-    return gfxFine()?'Hoch: '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>(GFX.cap>=999?'FPS offen':'höchstens '+GFX.cap+' FPS')+' · '+look();
+  const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',lean:'Spiegelbild einfach',plain:'Ferne einfach'};
+    return gfxFine()?'Hoch: Auflösung '+(GFX.opt.dyn?'automatisch':GFX.opt.sharp?'voll':'sparsam')+', '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>(GFX.cap>=999?'FPS offen':'höchstens '+GFX.cap+' FPS')+' · '+look();
+
+  PERF.look=look;
 
   /* ---------- Measuring ---------- */
   let own=0,t1=0,prev=0,seen=0,was='',d=[],js=0,calls=0,tri=0;
@@ -38,7 +40,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
     r.end=Date.now();clear();
   };
   (function tick(now){
-    requestAnimationFrame(tick);
+    requestAnimationFrame(tick);if(typeof BENCH!=='undefined'&&BENCH.on)return;
     if(state==='play'&&was==='play'&&GFX.drawn===seen)return;seen=GFX.drawn;   // a skipped refresh is not a frame
     const ms=now-prev;prev=now;
     if(state!=='play'||document.hidden){if(was==='play'){if(PERF.cur)PERF.cur.end=Date.now();save();}was=document.hidden?'':state;return;}
@@ -57,7 +59,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
     return {all:mean(a,'f'),start:mean(from.length?from:a.slice(0,1),'f'),end:mean(end,'f'),min:Math.min(...a.map(q=>q.f)),js:mean(a,'j'),t:a[a.length-1].t};};
   PERF.text=()=>{
     const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),L=['Kistenkrawall Messbericht','Version: '+appVersion()+' · '+diagDevice(),
-      'Bild: '+renderer.domElement.width+' × '+renderer.domElement.height+' · Bildschirm '+num(window.devicePixelRatio||1,1)+'-fach, '+(GFX.hz||'?')+' Hz im Browser · '+(typeof SHARP!=='undefined'&&SHARP.how?'Kanten '+SHARP.how+' · ':'')+(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))];
+      'Bild: '+renderer.domElement.width+' × '+renderer.domElement.height+' · Bildschirm '+num(window.devicePixelRatio||1,1)+'-fach, '+(GFX.hz||'?')+' Hz im Browser · '+(gfxOn('dyn')&&SHARP.how?'Kanten '+SHARP.how+' · ':'')+(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))];
     if(!PERF.rounds.some(r=>r.rows.length))L.push('Noch keine Runde gemessen.');
     PERF.rounds.forEach((r,i)=>{const s=PERF.sum(r);if(!s)return;
       L.push('','Runde '+(i+1)+': '+r.map+(r.xmas?' (Weihnachten)':'')+(r.gap!==null?' · '+r.gap+' s nach der vorigen':''),'Einstellungen: '+(r.set0||r.set),
@@ -66,7 +68,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
       let g=[];const put=()=>{if(!g.length)return;const e=g[g.length-1],m=k=>mean(g,k);
         L.push([e.t+' s',num(m('f')),num(Math.max(...g.map(q=>q.p))),num(Math.max(...g.map(q=>q.w))),num(m('j'),1),num(m('c')),num(m('k'))+'k',num(e.r,2),e.u,e.x+'/'+e.z,(e.wx||'klar')+(e.n?', Nacht':'')].join(' | '));g=[];};
       for(const q of r.rows){if(q.note){put();L.push(q.t+' s | '+q.note);continue;}g.push(q);if(q.t<=120||g.length>=3)put();}put();});
-    return L.join('\n');};
+    return L.join('\n')+(typeof BENCH!=='undefined'&&BENCH.last?'\n'+BENCH.text():'');};
 
   /* ---------- Settings › Grafik ---------- */
   const btn=$('#perfCopy'),out=$('#perfInfo');

@@ -149,7 +149,7 @@ const WX={wet:0,wind:0,dir:Math.random()*TAU,strikes:0,charred:0,puddles:0,rings
     }
     g.userData.mat=mat;scene.add(g);return g;
   }
-  function dropBolt(b){scene.remove(b);b.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
+  function dropBolt(b){scene.remove(b);b.traverse(o=>{if(o.isMesh)o.geometry.dispose();});b.userData.mat.dispose();}
   WX.sample=()=>drawBolt(0,0,30,0,0.12);   // for warm.js
   function strike(t){
     t.burnt=true;WX.strikes++;
@@ -159,14 +159,22 @@ const WX={wet:0,wind:0,dir:Math.random()*TAU,strikes:0,charred:0,puddles:0,rings
   }
   WX.strike=strike;
   function charTree(t){
-    if(t.g.userData.kkLeaves){   // the leaves burn away, the bare black trunk and boughs stay
-      for(const l of t.g.userData.kkLeaves){l.g.attributes.position.array.fill(0,l.a,l.a+l.c);l.g.attributes.position.needsUpdate=true;}
-      const c=t.g.clone();for(const o of c.children.slice())if(o.material.userData.kkLeaf)c.remove(o);
-      c.traverse(o=>{if(o.isMesh)o.material=charMat;});c.scale.set(1.04,1.0,1.04);scene.add(c);t.charred=c;WX.charred++;return;
+    // kkLeaves points to the leaves of a whole group of trees. clone() copies userData as text, so it would drag all of them
+    // along: a hitch and about 7 MB for good with every struck tree. It is taken off before the copy is made.
+    const L=t.g.userData.kkLeaves;
+    if(L){   // the leaves burn away, the bare black trunk and boughs stay
+      for(const l of L){l.g.attributes.position.array.fill(0,l.a,l.a+l.c);l.g.attributes.position.needsUpdate=true;}
+      delete t.g.userData.kkLeaves;
     }
-    const c=t.g.clone();c.scale.multiplyScalar(1.035);
-    c.traverse(o=>{if(o.isMesh){o.material=charMat;o.castShadow=false;o.receiveShadow=true;}});
-    scene.add(c);t.charred=c;WX.charred++;
+    const c=t.g.clone();if(L){t.g.userData.kkLeaves=L;c.scale.set(1.04,1.0,1.04);}else c.scale.multiplyScalar(1.035);
+    // all parts in one mesh: one draw call for each burnt tree instead of about six
+    const pos=[],nor=[];let cast=false;c.updateMatrixWorld(true);
+    c.traverse(o=>{if(!o.isMesh||(L&&o.material.userData.kkLeaf))return;
+      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(!g.attributes.normal)g.computeVertexNormals();
+      pos.push(g.attributes.position.array);nor.push(g.attributes.normal.array);if(L&&o.castShadow)cast=true;});
+    const join=l=>{const a=new Float32Array(l.reduce((n,x)=>n+x.length,0));let k=0;for(const x of l){a.set(x,k);k+=x.length;}return new THREE.BufferAttribute(a,3);},G=new THREE.BufferGeometry();
+    G.setAttribute('position',join(pos));G.setAttribute('normal',join(nor));
+    const m=new THREE.Mesh(G,charMat);m.castShadow=cast;m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);t.charred=m;WX.charred++;
   }
 
   /* ---------- Wind on the parachute crates (game.js calls this while a crate hangs on its chute) ---------- */
