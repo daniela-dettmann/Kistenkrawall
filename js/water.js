@@ -49,12 +49,12 @@ const WATER={q:{value:1},dist:null};
     uShallow:{value:new THREE.Color(JUNGLE?0x566a44:VOLCANO?0x2c5258:xm?0x5a8f98:0x4a8a80)},
     uSkyHor:sky.material.uniforms.hor,uSkyTop:sky.material.uniforms.top,uSunDir:sky.material.uniforms.sunDir,
     uDay:typeof LOOK!=='undefined'?LOOK.day:{value:1},uQ:WATER.q,
-    uMirOn:MIRROR.on,uMir:MIRROR.tex,uMirM:MIRROR.mat
+    uMirOn:MIRROR.on,uMir:MIRROR.tex,uMirM:MIRROR.mat,uMirC:MIRROR.eye
   };
   wm.specular.set(0x3a3a3a);wm.shininess=60;
   gfxChain(wm,sh=>{
     Object.assign(sh.uniforms,U);sh.uniforms.uTime=timeU;
-    sh.vertexShader='varying vec2 vKkW;uniform mat4 uMirM;varying vec4 vKkM;\n'+sh.vertexShader.replace('#include <project_vertex>','vKkW=(modelMatrix*vec4(transformed,1.0)).xz;vKkM=uMirM*vec4(vKkW.x,-1.65,vKkW.y,1.0);\n#include <project_vertex>');
+    sh.vertexShader='varying vec2 vKkW;uniform mat4 uMirM;uniform vec3 uMirC;varying vec4 vKkM;\n'+sh.vertexShader.replace('#include <project_vertex>','vKkW=(modelMatrix*vec4(transformed,1.0)).xz;vKkM='+MIRROR.at('vKkW.x','-1.65','vKkW.y')+';\n#include <project_vertex>');
     sh.fragmentShader=`uniform sampler2D uDist;uniform sampler2D uNrm;uniform vec3 uDeep;uniform vec3 uShallow;uniform vec3 uSkyHor;uniform vec3 uSkyTop;uniform vec3 uSunDir;uniform float uDay;uniform float uQ;uniform float uTime;uniform float uMirOn;uniform sampler2D uMir;varying vec4 vKkM;varying vec2 vKkW;vec2 kkP;\n`+sh.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec2 kkU=vKkW/172.0+0.5;

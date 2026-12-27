@@ -46,6 +46,7 @@ const PRECACHE = [
   './js/daynight.js',
   './js/look.js',
   './js/mirror.js',
+  './js/slim.js',
   './js/water.js',
   './js/snow.js',
   './js/weather.js',

@@ -27,7 +27,7 @@ const WARM={done:false,ms:0,keep:[]};
     };
   }
   WARM.run=function(){
-    const undo=samples(),hid=[],cul=[];
+    SLIM.build();const undo=samples(),hid=[],cul=[];
     const lit=o=>{let l=false;o.traverse(q=>{if(q.isLight)l=true;});return l;};
     try{
       (function walk(o){

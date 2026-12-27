@@ -1,7 +1,7 @@
 /* Kistenkrawall: Messbericht (Danielas Wunsch vom 26. Dezember 2026: echte Werte vom iPhone statt Schätzungen).
    Während einer Runde schreibt das Spiel alle fünf Sekunden eine Zeile mit: Bilder pro Sekunde, Bildzeiten, eigene
    Rechenzeit, Zeichenvorgänge, Schärfe, Einheiten, Wetter und Ort auf der Karte. Einstellungen › Grafik › „Bericht
-   kopieren“ legt die letzten drei Runden als Text in die Zwischenablage. Alles bleibt auf dem Gerät, nichts wird
+   kopieren“ legt die letzten drei Runden als Text in die Zwischenablage, die neueste zuerst, mit Uhrzeit und Version. Alles bleibt auf dem Gerät, nichts wird
    verschickt, und es steht nichts Persönliches darin.
    Wie man ihn liest: Ist die eigene Rechenzeit (Rechnen) klein und das Bild trotzdem langsam, bremst der Grafikchip.
    Wird es bei gleicher Arbeit (Aufrufe, Dreiecke) mit der Zeit langsamer, drosselt sich das Gerät. */
@@ -12,7 +12,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
   try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))PERF.rounds=v.filter(r=>r&&Array.isArray(r.rows)).slice(-3);}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(PERF.rounds));}catch(e){}show();};
   // what is switched on, in one short line
-  const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',lean:'Spiegelbild einfach',plain:'Ferne einfach'};
+  const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',lean:'Spiegelbild einfach',shade:'Schatten einfach',plain:'Ferne einfach'};
     return gfxFine()?'Hoch: Auflösung '+(GFX.opt.dyn?'automatisch':GFX.opt.sharp?'voll':'sparsam')+', '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>(GFX.cap>=999?'FPS offen':'höchstens '+GFX.cap+' FPS')+' · '+look();
 
   PERF.look=look;
@@ -25,7 +25,7 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
   const clear=()=>{d=[];js=calls=tri=0;};
   PERF.begin=()=>{
     const now=Date.now(),l=PERF.rounds[PERF.rounds.length-1];
-    PERF.cur={map:MAP,xmas:!!XMAS,set:setup(),set0:setup(),gap:l&&l.end?Math.max(0,Math.round((now-l.end)/1000)):null,end:now,t:0,rows:[]};
+    PERF.cur={at:now,v:appVersion(),map:MAP,xmas:!!XMAS,set:setup(),set0:setup(),gap:l&&l.end?Math.max(0,Math.round((now-l.end)/1000)):null,end:now,t:0,rows:[]};
     PERF.rounds.push(PERF.cur);if(PERF.rounds.length>3)PERF.rounds.shift();clear();};
   // one frame: ms since the last one, own work, draw calls, triangles
   PERF.frame=(ms,w,c,k)=>{
@@ -57,17 +57,19 @@ const PERF={STEP:5,MAX:360,rounds:[],cur:null,last:0};
   PERF.sum=r=>{const a=r.rows.filter(q=>q.f);if(!a.length)return null;
     const from=a.filter(q=>q.t<=20),end=a.slice(-6);
     return {all:mean(a,'f'),start:mean(from.length?from:a.slice(0,1),'f'),end:mean(end,'f'),min:Math.min(...a.map(q=>q.f)),js:mean(a,'j'),t:a[a.length-1].t};};
+  const two=v=>String(v).padStart(2,'0'),clock=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes());};
+  PERF.when=t=>{const d=new Date(t);return two(d.getDate())+'.'+two(d.getMonth()+1)+'. '+clock(t)+' Uhr';};   // the clock of the device
   PERF.text=()=>{
-    const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),L=['Kistenkrawall Messbericht','Version: '+appVersion()+' · '+diagDevice(),
+    const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),L=['Kistenkrawall Messbericht','Version: '+appVersion()+' · '+diagDevice(),'Kopiert: '+PERF.when(Date.now()),
       'Bild: '+renderer.domElement.width+' × '+renderer.domElement.height+' · Bildschirm '+num(window.devicePixelRatio||1,1)+'-fach, '+(GFX.hz||'?')+' Hz im Browser · '+(gfxOn('dyn')&&SHARP.how?'Kanten '+SHARP.how+' · ':'')+(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))];
     if(!PERF.rounds.some(r=>r.rows.length))L.push('Noch keine Runde gemessen.');
-    PERF.rounds.forEach((r,i)=>{const s=PERF.sum(r);if(!s)return;
-      L.push('','Runde '+(i+1)+': '+r.map+(r.xmas?' (Weihnachten)':'')+(r.gap!==null?' · '+r.gap+' s nach der vorigen':''),'Einstellungen: '+(r.set0||r.set),
+    let nth=0;for(const r of PERF.rounds.slice().reverse()){const s=PERF.sum(r);if(!s)continue;   // the newest first
+      L.push('',(nth++?'Ältere Runde: ':'Neueste Runde: ')+r.map+(r.xmas?' (Weihnachten)':'')+(r.at?' · '+PERF.when(r.at)+' bis '+clock(r.end):r.end?' · bis '+PERF.when(r.end):'')+(r.v?' · Version '+r.v:'')+(r.gap!==null?' · '+r.gap+' s nach der Runde davor':''),'Einstellungen: '+(r.set0||r.set),
         'FPS: Schnitt '+num(s.all)+', erste 20 s '+num(s.start)+', letzte 30 s '+num(s.end)+', schlechteste 5 s '+num(s.min)+' · Rechnen '+num(s.js,1)+' ms je Bild','Zeit | FPS | 95 % unter ms | längstes ms | Rechnen ms | Aufrufe | Dreiecke | Schärfe | Einheiten | Ort | Wetter');
       // the first two minutes line by line, after that three lines become one
       let g=[];const put=()=>{if(!g.length)return;const e=g[g.length-1],m=k=>mean(g,k);
         L.push([e.t+' s',num(m('f')),num(Math.max(...g.map(q=>q.p))),num(Math.max(...g.map(q=>q.w))),num(m('j'),1),num(m('c')),num(m('k'))+'k',num(e.r,2),e.u,e.x+'/'+e.z,(e.wx||'klar')+(e.n?', Nacht':'')].join(' | '));g=[];};
-      for(const q of r.rows){if(q.note){put();L.push(q.t+' s | '+q.note);continue;}g.push(q);if(q.t<=120||g.length>=3)put();}put();});
+      for(const q of r.rows){if(q.note){put();L.push(q.t+' s | '+q.note);continue;}g.push(q);if(q.t<=120||g.length>=3)put();}put();}
     return L.join('\n')+(typeof BENCH!=='undefined'&&BENCH.last?'\n'+BENCH.text():'');};
 
   /* ---------- Settings › Grafik ---------- */

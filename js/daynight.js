@@ -10,6 +10,7 @@
      Schneesturm (kk-wx; ?tagnacht=aus heißt Klar). */
 'use strict';
 const DN={
+  STEPS:480,   // steps of sun and moon in one day
   on:true,                      // weather may show at all (false only while the setting is „Klar“)
   // the weather setting: 'zufall' (planned by weather.js), 'klar', 'regen', 'gewitter', 'schnee' (Schneesturm)
   wsel:(function(){
@@ -107,9 +108,10 @@ const DN={
     // the rain itself is a steady sound bed in weather.js (single bursts every second sounded like „tsch, tsch“)
 
     /* sun or moon: direction, colour, strength */
-    // The light moves in small steps (every 2.5 s of game time), not every frame: a light that turns
-    // continuously makes every shadow edge crawl and flicker.
-    const day=1-night,ps=DN.fixed!==null?p:Math.round(p*192)/192,els=Math.sin((ps-0.25)*TAU)+0.38,
+    // The light moves in small steps, not every frame: a light that turns continuously makes every shadow edge crawl and
+    // flicker. A step takes 1 s of game time and moves a shadow by about one shadow pixel; with 2.5 s all shadows visibly
+    // jumped at once. Measured in the jungle: a third of the strongly changed pixels; still finer steps only flicker more often.
+    const day=1-night,ps=DN.fixed!==null?p:Math.round(p*DN.STEPS)/DN.STEPS,els=Math.sin((ps-0.25)*TAU)+0.38,
       az=(ps-0.5)*2.6+0.63,h=night>0.5?0.72:Math.max(0.32,Math.min(1,els));
     SUN_OFF.set(Math.cos(az)*38*(1.25-h*0.5),16+h*26,Math.sin(az)*38*(1.25-h*0.5));
     sky.material.uniforms.sunDir.value.copy(SUN_OFF).normalize();
