@@ -57,9 +57,9 @@ const WARM={done:false,ms:0,keep:[]};
     window.kkWait=false;try{gfxRender();}catch(e){console.warn(e);}   // the first real picture is ready before the screen lifts
     WARM.done=true;WARM.ms=performance.now();WARM.programs=new Set(renderer.info.programs.map(p=>p.id));GFX.probe();
     // The bare refreshes of the screen are counted now (about 0.2 s), not in the first moment of a round. Waiting goes by refreshes,
-    // not by the clock: they come late while the graphics chip is still busy with the preparation.
+    // not by the clock: they come late while the graphics chip is still busy with the preparation. In the background there are none.
     let n=0;const t0=performance.now();(function count(){if(++n<45)requestAnimationFrame(count);})();
-    (function wait(){if(GFX.hz||n>=45||performance.now()-t0>10000)lift();else setTimeout(wait,15);})();
+    (function wait(){if(GFX.hz||n>=45||(document.hidden&&performance.now()-t0>1000))lift();else setTimeout(wait,15);})();
   }
   function lift(){
     window.kkReady=true;
