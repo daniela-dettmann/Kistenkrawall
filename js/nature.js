@@ -59,8 +59,10 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
   });
 
   /* ---------- Foliage material ---------- */
+  // the alpha of leaves only decides which samples they cover; in the picture it stays 1 (sharp.js reads it)
+  const KEEP={blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
   function foliage(map,o){
-    const m=new THREE.MeshPhongMaterial(Object.assign({color:0xffffff,map,alphaTest:0.42,side:THREE.DoubleSide,vertexColors:true,specular:0x10140c,shininess:14},o||{}));
+    const m=new THREE.MeshPhongMaterial(Object.assign({color:0xffffff,map,alphaTest:0.42,side:THREE.DoubleSide,vertexColors:true,specular:0x10140c,shininess:14},KEEP,o||{}));
     m.alphaToCoverage=true;   // smooth leaf edges with the device's own edge smoothing
     m.defines=Object.assign({},m.defines,{KK_SOFT4:''});
     m.onBeforeCompile=sh=>{
@@ -91,7 +93,7 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
 
   // grass: lit from above on both sides (three.js would light the back of every card from below, almost black)
   NAT.grassMat=function(o){
-    const m=new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,side:THREE.DoubleSide,map:NAT.grassTex,alphaTest:0.4},o||{}));m.alphaToCoverage=true;m.defines={KK_SOFT4:''};return m;
+    const m=new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,side:THREE.DoubleSide,map:NAT.grassTex,alphaTest:0.4},KEEP,o||{}));m.alphaToCoverage=true;m.defines={KK_SOFT4:''};return m;
   };
   NAT.bothSides=sh=>{sh.fragmentShader=sh.fragmentShader.split('( gl_FrontFacing )').join('( true )');};
 

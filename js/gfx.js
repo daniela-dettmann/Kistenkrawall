@@ -408,29 +408,28 @@ GFX.hz=0;   // refreshes per second the browser really gives us: Safari holds we
 })();
 
 /* ---------- Automatic sharpness (settings › Grafik) ----------
-   Decides how many pixels are drawn; js/sharp.js draws them and sharpens the picture up to full size. s is the side
-   length, 1 = full resolution. Too slow: down by as much as the missing time suggests, in small portions. Whether there is
-   room for more only shows by trying (the limit hides it), so after a failed try the next one waits longer. If fewer
-   pixels do not help at all (low power mode holds web pages at 30), the full resolution comes back. */
-GFX.dyn={s:1,top:1,wait:4,good:0,rest:0,was:0,up:0,
+   Decides how many pixels are drawn per picture; js/sharp.js puts the full size together from several pictures. s is the
+   side length, 1 = full resolution. It starts at hi(), not at 1: less heat, so the iPhone throttles later. Too slow: down by
+   as much as the missing time suggests, in small portions. Whether there is room for more only shows by trying (the limit
+   hides it), so after a failed try the next one waits longer. It never gives up: a phone that keeps throttling looks as if
+   fewer pixels did not help (Daniela's report of 27 December: 40 FPS, then full resolution again and 26 to 33). */
+GFX.dyn={s:1,top:1,wait:4,good:0,bad:0,up:0,
   min(){return Math.min(1,Math.max(0.6,1.1/this.top));},
+  hi(){return Math.max(0.8,this.min());},
   ratio(){return this.top*(gfxOn('dyn')?this.s:1);},
-  reset(){this.s=1;this.wait=4;this.good=this.rest=this.was=this.up=0;},
+  reset(){this.s=gfxOn('dyn')?this.hi():1;this.wait=4;this.good=this.bad=this.up=0;},
   // called about once a second with the frame rate; true when the resolution has to change
   step(fps){
     const s0=this.s,f=fps/Math.min(60,GFX.cap);   // measured against what is allowed
-    if(this.rest>0){this.rest--;return false;}
     if(this.up>0)this.up--;
     if(f<0.95){
-      this.good=0;
+      this.good=0;if(f>0.85&&++this.bad<2)return false;   // a single hitch is no reason
       if(this.up>0){this.wait=Math.min(60,this.wait*2);this.up=0;}                 // the last try was too much
-      if(this.s===1)this.was=f;
       if(this.s>this.min()+1e-6){
         const want=this.s*Math.sqrt(Math.max(0.1,1-(1-f)/0.7));                     // about 70 % of the time goes into pixels
         this.s=Math.max(this.min(),this.s-Math.min(0.12,Math.max(0.02,this.s-want)));
-      }else if(this.was&&f<this.was*1.05){this.s=1;this.rest=90;this.was=0;}        // no help: something else is the limit
-    }else if(f>0.98){if(this.s<1&&++this.good>=this.wait){this.s=Math.min(1,this.s+0.03);this.good=0;this.up=4;}}
-    else this.good=0;
+      }
+    }else{this.bad=0;if(f<=0.98)this.good=0;else if(this.s<this.hi()&&++this.good>=this.wait){this.s=Math.min(this.hi(),this.s+0.03);this.good=0;this.up=4;}}
     return this.s!==s0;
   }};
 (function(){
@@ -446,7 +445,7 @@ GFX.dyn={s:1,top:1,wait:4,good:0,rest:0,was:0,up:0,
 
 /* ---------- Quality switch ---------- */
 function gfxApply(){
-  GFX.dyn.top=Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5);if(!gfxOn('dyn'))GFX.dyn.reset();
+  const top0=GFX.dyn.top;GFX.dyn.top=Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5);if(!gfxOn('dyn')||GFX.dyn.s===1||top0!==GFX.dyn.top)GFX.dyn.reset();
   renderer.setPixelRatio(GFX.dyn.top);if(!gfxOn('dyn')&&typeof SHARP!=='undefined'&&SHARP.free)SHARP.free();GFX.far.value=gfxOn('plain')?1:0;
   const s=gfxFine()?2048:1024;
   if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map&&!(typeof SHADOW!=='undefined'&&SHADOW.on)){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -458,6 +457,7 @@ function gfxApply(){
   if(!GFX.texs){GFX.texs=new Set(Object.values(TX));scene.traverse(o=>{if(o.material&&o.material.map)GFX.texs.add(o.material.map);});}
   for(const t of GFX.texs)if(t&&t.isTexture&&t.anisotropy!==an){t.anisotropy=an;t.needsUpdate=true;}
   if(typeof resize==='function')resize();
+  if(gfxOn('dyn')&&typeof WARM!=='undefined'&&WARM.done&&SHARP.warm&&!SHARP.rt)SHARP.warm();   // switched on in the settings: prepare it there, not in the next second of play
   for(const b of document.querySelectorAll('#gfxSeg button'))b.setAttribute('aria-pressed',b.dataset.g===GFX.mode?'true':'false');
   // soft shadows (settings › Grafik): PCF soft or plain PCF; materials are rebuilt once when it changes
   const st=GFX.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
