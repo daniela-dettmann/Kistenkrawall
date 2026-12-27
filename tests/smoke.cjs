@@ -171,7 +171,7 @@ async function main() {
     gfxRender(); gfxRender(); const a = MIRROR.on.value === 1 && MIRROR.seen ? shot() : null, calls = renderer.info.render.calls;
     const r = window.mirrorRender; window.mirrorRender = null; MIRROR.on.value = 0; gfxRender(); const b = shot(); window.mirrorRender = r;
     let diff = 0; if (a) for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 18) diff++;
-    const ground = scene.children.find(o => o.material === STREET.mat), hidden = !ground.layers.test(new THREE.Layers()) && ground.layers.test(camera.layers);
+    const ground = scene.children.find(o => o.material === STREET.mat), own = (ground.userData.kkTiles || [ground])[0].layers, hidden = !own.test(new THREE.Layers()) && own.test(camera.layers);   // split into tiles (tiles.js): they carry the layer
     const m = GFX.mode; GFX.mode = 'schnell'; const f = MIRROR.frames; gfxRender(); gfxRender(); const low = MIRROR.frames === f; GFX.mode = m;
     updateMood = keep; updateCamera = cam; STREET.cover.value = cov;
     // rain raises the water
@@ -707,7 +707,7 @@ async function main() {
     const shot = () => { const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     gfxRender(); gfxRender(); const f = MIRROR.frames, a = MIRROR.on.value === 1 && MIRROR.seen ? shot() : null;
     const grass = scene.children.find(o => o.name === 'kkGrass'), ground = scene.children.find(o => o.material && o.material.map === TX.ground);
-    const only = grass && !grass.layers.test(new THREE.Layers()) && grass.layers.test(camera.layers) && ground.layers.test(new THREE.Layers());
+    const of = o => (o.userData.kkTiles || [o])[0].layers, only = grass && !of(grass).test(new THREE.Layers()) && of(grass).test(camera.layers) && of(ground).test(new THREE.Layers());
     const r = window.mirrorRender; window.mirrorRender = null; MIRROR.on.value = 0; gfxRender(); const b = shot(); window.mirrorRender = r;
     let diff = 0; if (a) for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) diff++;
     // no water in the picture: nothing extra is drawn; on „Niedrig“ never
