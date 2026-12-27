@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `60888ae` (PR #72: Weiche Übergänge)
+Stand: 27. Dezember 2026 · Live-Version auf `main`: `e82cfc3` (PR #73: Ruhige Kanten)
 
 ## Links
 
