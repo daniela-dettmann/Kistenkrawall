@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 27. Dezember 2026 · Live-Version auf `main`: `86d4f85` (PR #74: Volle Auflösung, Leistungstest)
+Stand: 27. Dezember 2026 · Live-Version auf `main`: `6d75ada` (PR #75: Pause und Menü zeichnen seltener)
 
 ## Links
 
