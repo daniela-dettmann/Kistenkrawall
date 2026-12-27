@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 26. Dezember 2026 · Live-Version auf `main`: `60888ae` (PR #72: Weiche Übergänge)
+Stand: 27. Dezember 2026 · Live-Version auf `main`: `e82cfc3` (PR #73: Ruhige Kanten)
 
 ## Links
 
@@ -88,6 +88,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `60888ae` (PR #72: Weiche �
 | #71 | Nachschärfen (Danielas Wunsch vom 26. Dezember): Drosselt das iPhone, zeichnet das Spiel weniger Bildpunkte, ein eigener Filter vergrößert und schärft das Bild. Gleitend statt in Stufen, „Automatische Schärfe“ ist jetzt zuerst an | gemergt |
 | #72 | Weiche Übergänge (Danielas Wunsch vom 26. Dezember: nichts soll aufploppen): Blechlinge, Fahrzeuge und Kisten gleiten beim Näherkommen von der einfachen in die feine Form, Schatten blenden zum Rand ihrer Fläche hin aus, der Wechsel der Schattenränder um 22 m ist fließend | gemergt |
 | #73 | Ruhige Kanten (Danielas Rückmeldung vom 27. Dezember: Kantenflimmern): zeitliche Kantenglättung setzt jedes Bild aus mehreren zusammen, statt ein kleineres nur nachzuschärfen. Die Regelung gibt bei anhaltender Drosselung nicht mehr auf und beginnt sparsamer. Schalter heißt jetzt „Ruhige Kanten“ | gemergt |
+| #74 | Volle Auflösung wieder zuerst, Einstellungen aufgeräumt, Leistungstest (Danielas Rückmeldung vom 27. Dezember: unschärfer und trotzdem langsamer): eine Einstellung „Auflösung“ statt zweier Schalter, neue Gruppen, Weihnachtsedition unter „Spiel“, Bildrate zuerst „Offen“ und passend zum Bildschirm, das iPhone misst selbst, was bremst. Dazu ein Speicherleck beim Blitzeinschlag behoben | gemergt |
 
 ## Was umgesetzt ist
 
@@ -253,6 +254,19 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `60888ae` (PR #72: Weiche �
 - Alle einfachen Formen entstehen hinter dem Ladebild, nicht mehr beim ersten Bedarf im Spiel.
 - Die Schattenfläche reicht rund 30 m um die Spielfigur. Zum Rand hin blenden die Schatten über gut 5 m aus, statt an einer Kante zu enden (`js/render.js`). Sichtweite und Nebel sind unverändert.
 
+### Speicherleck beim Blitzeinschlag (#74, `js/weather.js`)
+
+- Danielas Frage vom 27. Dezember: Wird etwas nicht aufgeräumt? Gesucht im Zeitraffer auf allen neun Karten (Speicher, Szenenobjekte, Netze, Texturen, Shader, Töne, Ereignisse), dazu zwölf Neustarts hintereinander.
+- Gefunden: Schlug ein Blitz in einen Baum ein, kopierte `clone()` die Blätterdaten der ganzen Baumgruppe als Text mit (`userData.kkLeaves`, rund 18 MB). Folge: ein Hänger von etwa 135 ms (im Container gemessen), rund 7,5 MB dauerhaft belegter Speicher und etwa sechs Zeichenaufrufe mehr je Baum, auch über neue Runden hinweg. Im Spiel seit #56.
+- Behoben: 36 Einschläge brachten vorher 91 auf 356 MB, jetzt 91 auf 93 MB. Ein verkohlter Baum ist nur noch ein Netz.
+- Sonst wächst nichts. Die Rechenzeit der Spiellogik bleibt über elf Spielminuten gleich. Der Einbruch auf dem iPhone in jeder Runde lässt sich mit dem Leck also nicht erklären, denn es wirkt nur bei Gewitter.
+
+### Leistungstest und Auflösung (#74, `js/bench.js`)
+
+- Anlass: Danielas Messbericht vom 27. Dezember, dreimal Dschungel Weihnachten. Volle Auflösung und Bildrate „Offen“: im Schnitt 48 FPS. „Ruhige Kanten“ mit 36 % der Bildpunkte und höchstens 40 FPS: im Schnitt 24. Die eigene Rechenzeit steigt in jeder Runde mit (1,2 auf 6 bis 7 ms), das ganze Gerät taktet also herunter. Bei gleichem Takt war ein Bild mit einem Drittel der Bildpunkte nicht schneller fertig. Weniger Auflösung ist damit nicht der richtige Hebel. Nicht geklärt: ob das iPhone in der dritten Runde schon warm war und ob die Begrenzung auf 40 FPS den Takt zu früh senkt.
+- Auflösung ist eine Auswahl (`GFX.res`, Speicher `kk-res`): „Voll“ (zuerst, wie vor #66), „Automatisch“ (`js/sharp.js`, siehe unten), „Sparsam“ (1,5-fach). Die alten Schalter „Scharfes Bild“ und „Ruhige Kanten“ gibt es nicht mehr, ihre gespeicherten Werte zählen nicht.
+- Leistungstest (Einstellungen › Grafik › Messen): zeichnet dieselbe Ansicht der Karte und lässt jeweils eine Sache weg (Bildpunkte, Spiegelbild, Schattenkarte, Blätter, Gras, Boden, Himmel, Durchsichtiges, Figuren). Vor und nach jeder Messung kommt das ganze Bild dran, so stört Erwärmung nicht. Das Ergebnis steht im Messbericht. Einstellungen und Spielstand bleiben unverändert.
+
 ### Ruhige Kanten (#73, `js/sharp.js`; ersetzt das Nachschärfen aus #71)
 
 - Anlass: Danielas Messbericht vom 27. Dezember (Dschungel Weihnachten, Version `60888ae`). Mit weniger Bildpunkten hielt das iPhone 40 FPS, nach 45 Sekunden ging die Regelung aber fälschlich auf volle Auflösung zurück, danach nur noch 26 bis 33 FPS. Dazu flimmerten Kanten: Der Filter aus #71 schärfte auch die Treppenstufen.
@@ -263,7 +277,7 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `60888ae` (PR #72: Weiche �
 - Größe: `GFX.dyn` (`js/gfx.js`) beginnt bei 80 % der Seitenlänge und geht bei Bedarf bis 60 % herunter, gleitend um höchstens 0,4 % je Bild. Ein einzelner Hänger zählt nicht. Aufgegeben wird nicht mehr. Bei Bildschirmen mit einfacher Auflösung bleibt es bei 100 %.
 - Der Speicher und alle Filter werden hinter dem Ladebild vorbereitet, beim Einschalten im Menü sofort dort. Dabei prüft das Spiel, ob das Gerät die Tiefe des geglätteten Bilds herausgibt. Wenn nicht, zeichnet es ohne die 4-fache Glättung; die zeitliche glättet weiter. Im Messbericht steht, welcher Weg läuft („Kanten 4-fach“).
 - Flimmern bei langsamer Fahrt, gemessen gegen ein ideales Bild (Insel / Dschungel): bisher volle Auflösung 1,18 / 1,38, bisher bei 67 % 1,62 / 2,05, neu bei 80 % 0,83 / 1,04, neu bei 67 % 0,88 / 1,11.
-- „Ruhige Kanten“ aus oder Grafik „Niedrig“: Das Spiel zeichnet wie früher direkt auf den Bildschirm.
+- Seit #74 läuft das nur noch bei Auflösung „Automatisch“. Bei „Voll“, „Sparsam“ und Grafik „Niedrig“ zeichnet das Spiel direkt auf den Bildschirm.
 
 ### Blechlinge gebündelt (#70, `js/hull.js`)
 
@@ -274,11 +288,12 @@ Stand: 26. Dezember 2026 · Live-Version auf `main`: `60888ae` (PR #72: Weiche �
 
 ### Bildrate (#68, #69, `js/gfx.js`)
 
-- Einstellungen › Grafik › Flüssiger spielen › Bildrate: höchstens 30, 40 oder 60 Bilder pro Sekunde, oder „Offen“ (so viele, wie der Bildschirm schafft; gespeichert als 999). Auf Handy und Tablet gilt zuerst 40 (Danielas Wunsch), sonst 60. Am Bild selbst ändert sich nichts.
+- Einstellungen › Grafik › Bild › Bildrate: „Offen“ (so viele, wie das Gerät schafft; gespeichert als 999) oder höchstens 30, 40 oder 60 Bilder pro Sekunde. Seit #74 gilt überall zuerst „Offen“ (Danielas Wunsch vom 27. Dezember). Eine schon gewählte Stufe bleibt.
+- Die Auswahl richtet sich nach dem Bildschirm (#74, Danielas Idee): bei 120 Hz passt alles; bei 60 Hz (auch im Stromsparmodus oder wenn Safari begrenzt) sind 40 und „Offen“ ausgegraut, aus einer gewählten 40 wird so lange 30, aus „Offen“ 60. `GFX.probe` misst das nach dem Laden und beim Öffnen der Einstellungen in rund 22 Bildwechseln ohne Zeichnen; während des Spiels gezählt käme nur die Geschwindigkeit des Spiels heraus. Die gespeicherte Wahl bleibt und gilt wieder, sobald 120 Hz da sind. Am Bild selbst ändert sich nichts.
 - Zweck: Der Grafikchip bekommt Pausen und bleibt unter der Grenze, ab der das iPhone drosselt. Danielas Beobachtung: Der Einbruch kommt nach 10 bis 15 Sekunden und bleibt nach dem Neuladen derselben Karte.
 - `fpsSkip(now)` lässt Bildwechsel aus, `GFX.drawn` zählt gezeichnete Bilder. FPS-Anzeige, automatische Schärfe und Messbericht zählen danach.
 - Bei 60 Hz gehen 40 Bilder nicht gleichmäßig auf (Abstände 17 und 33 ms im Wechsel), 30 schon.
-- Safari begrenzt Webseiten und Web-Apps ab Werk auf rund 60 Hz, auch auf Danielas 120-Hz-Display. Abschalten: Einstellungen › Apps › Safari › Erweitert › Feature-Flags › „Prefer Page Rendering Updates near 60fps“ aus (soll ab iOS 26 auch für Web-Apps auf dem Home-Bildschirm wirken, Berichte sind uneinheitlich). Dann gehen 40 Bilder genau auf. `GFX.hz` misst, was der Browser liefert; ab 70 Hz steht es in der FPS-Anzeige, im Messbericht immer.
+- Safari begrenzt Webseiten und Web-Apps ab Werk auf rund 60 Hz, auch auf Danielas 120-Hz-Display. Abschalten: Einstellungen › Apps › Safari › Erweitert › Feature-Flags › „Prefer Page Rendering Updates near 60fps“ aus (soll ab iOS 26 auch für Web-Apps auf dem Home-Bildschirm wirken, Berichte sind uneinheitlich). Dann gehen 40 Bilder genau auf. `GFX.hz` ist, was der Browser liefert; ab 70 Hz steht es in der FPS-Anzeige, im Messbericht immer.
 
 ### Sparsamer zeichnen (#67, `js/lights.js`, `js/render.js`, `js/nature.js`, `js/ground.js`, `js/snow.js`, `js/gfx.js`)
 
@@ -469,6 +484,8 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (vier Te
 - Boden und Ufer (#64) auf Insel, Dschungel, Wüste, Vulkan und Mond: vier Materialien, an bekannten Stellen das richtige, Tiefe verändert das Bild, Schalter wirkt sofort in beide Richtungen, „Niedrig“ wie früher, Schilf, Seerosen und Steine nur am Wasser und nie auf einer Brücke; verschneite Karten behalten ihren Boden
 - Gesten und Tiere (#65): Umschauen, Winken, Schütteln und Jubeln bewegen Kopf und Arme, im Laufen und kurz danach keine Geste, Tragen beendet das Jubeln, der Takt der Musik ist ablesbar; auf allen neun Karten die richtigen Tierarten, nie in Häusern, sie flüchten, auf „Niedrig“ keine; Glühwürmchen nur nachts
 - Weiche Übergänge (#72): Feine und einfache Form sind beim Tausch gleich, jedes Teil hat sein Gegenstück, Schatten werden zum Rand hin schrittweise heller
+- Speicherleck (#74): Ein Blitzeinschlag legt genau ein Netz für den verkohlten Baum an und kopiert nichts Großes mit
+- Leistungstest (#74): vergleicht das Bild mit und ohne eine Sache, steht im Messbericht, lässt Einstellungen, Kamera und Bildgröße unverändert
 - Ruhige Kanten (#73): Mehrere kleine Bilder entsprechen dem vollen, bei langsamer Bewegung ändert sich von Bild zu Bild deutlich weniger, gleitet ohne Sprung, kein neuer Shader und kein neuer Speicher im Spiel, Schüsse und Regen kommen aus dem neuen Bild, der Ausweichweg ohne 4-fache Glättung geht
 - Blechlinge (#70): höchstens drei sichtbare Netze je Blechling, Arme, Beine und Schlüssel bewegen im gemeinsamen Netz die richtigen Ecken, der Schatten nutzt dieselben Gelenke
 - Bildrate (#68, #69): 40 und 30 stimmen bei 60 und 120 Hz genau, „Offen“ lässt nichts aus, die Wahl wird gemerkt, die Spielschleife hält sich daran, die automatische Schärfe misst an der Grenze
@@ -515,6 +532,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/shadow.js` | Schattenkarte: Stehendes gemerkt, Bewegtes in jedem Bild |
 | `js/sharp.js` | Ruhige Kanten: zeitliche Kantenglättung aus mehreren kleineren Bildern |
 | `js/perf.js` | Messbericht: Bildzeiten je Runde mitschreiben und kopieren |
+| `js/bench.js` | Leistungstest: misst auf dem Gerät, was am meisten bremst |
 | `js/warm.js` | Vorbereiten im Ladebild, Start der Runde nach dem Kartenwechsel |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |
 | `js/volcano.js` | Vulkan: Licht, Krater, Rauch, Ausbruch (Grundriss in `js/core.js`, Wegführung in `js/combat.js`) |
@@ -533,7 +551,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 ## Grenzen und offene Punkte
 
 - Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Jenseits der Schattenfläche (rund 30 m) haben Bäume und Häuser weiterhin keinen Schatten. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
-- Ruhige Kanten (#73): nur ohne Grafikkarte gemessen. Offen auf dem iPhone: ob 40 FPS jetzt durchgehend halten, ob „Kanten 4-fach“ im Messbericht steht und ob bei schnellen Drehungen etwas nachzieht. Das Bild ist minimal weicher als vorher in voller Auflösung.
+- Geschwindigkeit (#74): Was das iPhone bremst, ist offen, bis Danielas Leistungstest vorliegt. Danach gezielt dort sparen, ohne Auflösung, Sichtweite oder Schönheit zu opfern. Außerdem vergleichen: gleiche Runde mit „Offen“ und mit 40.
 - Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.
 - Geschwindigkeit (#66): Daniela misst auf dem iPhone 15 Pro Max 30 bis 50 FPS. Die Ersparnis der neuen Schalter ist nur ohne Grafikkarte gemessen. Die Einzelteile eines Blechlings sind seit #70 zusammengefasst.
 - Gesten und Tiere (#65): Die Tiere werfen keine Schatten. Fische sieht man nur dicht unter der Oberfläche. In der Weihnachtsedition leben auf der Insel Schneehasen statt Krebse und Frösche; Glühwürmchen gibt es dort nicht.

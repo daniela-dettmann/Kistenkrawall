@@ -51,7 +51,7 @@ const WARM={done:false,ms:0,keep:[]};
     if(WARM.done)return;
     try{WARM.run();}catch(e){console.warn(e);}
     window.kkWait=false;try{gfxRender();}catch(e){console.warn(e);}   // the first real picture is ready before the screen lifts
-    WARM.done=true;WARM.ms=performance.now();window.kkReady=true;
+    WARM.done=true;WARM.ms=performance.now();window.kkReady=true;GFX.probe();
     let go=false;try{go=sessionStorage.getItem('kk-go')==='1';sessionStorage.removeItem('kk-go');}catch(e){}
     const on=()=>{kkLoading(null);if(go&&state==='menu')startGame();};
     // Only where the next thing is the main menu or a new round: a resumed round or the multiplayer screen waits for a tap anyway.

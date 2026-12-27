@@ -169,32 +169,34 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
       <div class="srow col"><span class="slbl">Tageszeit</span><div class="seg" id="todSeg"><button data-t="auto" aria-pressed="true">Auto</button><button data-t="tag" aria-pressed="false">Tag</button><button data-t="nacht" aria-pressed="false">Nacht</button></div></div>
       <div class="srow col"><span class="slbl">Wetter</span><div class="seg seg5" id="wxSeg"><button data-w="zufall" aria-pressed="true">Zufall</button><button data-w="klar" aria-pressed="false">Klar</button><button data-w="regen" aria-pressed="false">Regen</button><button data-w="gewitter" aria-pressed="false">Gewitter</button><button data-w="schnee" aria-pressed="false">Schnee&shy;sturm</button></div></div>
       <div class="srow"><span class="slbl">Tipps anzeigen</span><button class="sw" id="tipsToggle" role="switch" aria-checked="false" aria-label="Tipps anzeigen"><i></i></button></div>
+      <div class="srow" id="xmasRow" hidden><span class="slbl">Weihnachtsedition<small>Lädt das Spiel neu</small></span><button class="sw" id="xmasToggle" role="switch" aria-checked="true" aria-label="Weihnachtsedition"><i></i></button></div>
       <button class="go2" id="helpBtn">Wie wird gespielt?</button>
     </div>
     <div class="pane" data-s="grafik" role="tabpanel" hidden>
       <div class="srow col"><span class="slbl">Qualität</span><div class="seg seg2" id="gfxSeg"><button data-g="schnell" aria-pressed="false">Niedrig</button><button data-g="schoen" aria-pressed="true">Hoch</button></div></div>
+      <section class="sgrp" aria-label="Bild"><h3>Bild</h3>
+      <div class="srow col"><span class="slbl">Auflösung<small>Voll ist am schärfsten. Automatisch senkt sie, wenn es eng wird, und glättet Kanten; das Bild wird weicher. Sparsam bleibt immer etwas niedriger</small></span><div class="seg" id="resSeg"><button data-res="voll" aria-pressed="true">Voll</button><button data-res="auto" aria-pressed="false">Automatisch</button><button data-res="spar" aria-pressed="false">Sparsam</button></div></div>
+      <div class="srow col"><span class="slbl">Bildrate<small>Bilder pro Sekunde, höchstens. „Offen“ zeichnet so viele, wie das Gerät schafft. Das Bild selbst bleibt gleich</small><small id="capInfo" hidden></small></span><div class="seg seg4" id="capSeg"><button data-cap="30" aria-pressed="false">30</button><button data-cap="40" aria-pressed="false">40</button><button data-cap="60" aria-pressed="false">60</button><button data-cap="999" aria-pressed="true">Offen</button></div></div>
+      </section>
       <section class="sgrp" aria-label="Licht und Schatten"><h3>Licht und Schatten</h3>
       <div class="srow"><span class="slbl">Lichter bei Nacht<small>Laternen, Scheinwerfer, Explosionen leuchten</small></span><button class="sw" data-gopt="lamps" role="switch" aria-checked="true" aria-label="Lichter bei Nacht"><i></i></button></div>
       <div class="srow"><span class="slbl">Lichtstrahlen<small>Sonne durch Wolken und Bäume</small></span><button class="sw" data-gopt="rays" role="switch" aria-checked="true" aria-label="Lichtstrahlen"><i></i></button></div>
       <div class="srow"><span class="slbl">Weiche Schatten</span><button class="sw" id="shadowToggle" role="switch" aria-checked="false" aria-label="Weiche Schatten"><i></i></button></div>
       </section>
-      <section class="sgrp" aria-label="Wasser und Boden"><h3>Wasser und Boden</h3>
-      <div class="srow"><span class="slbl">Spiegelungen<small>Wasser und Pfützen spiegeln die Umgebung</small></span><button class="sw" data-gopt="mirror" role="switch" aria-checked="true" aria-label="Spiegelungen"><i></i></button></div>
+      <section class="sgrp" aria-label="Landschaft"><h3>Landschaft</h3>
       <div class="srow"><span class="slbl">Boden und Ufer<small>Gras, Erde, Sand und Stein mit Struktur, Schilf am Wasser</small></span><button class="sw" data-gopt="ground" role="switch" aria-checked="true" aria-label="Boden und Ufer"><i></i></button></div>
+      <div class="srow"><span class="slbl">Ferne vereinfachen<small>Boden und Muster weiter weg einfacher</small></span><button class="sw" data-gopt="plain" role="switch" aria-checked="true" aria-label="Ferne vereinfachen"><i></i></button></div>
       <div class="srow"><span class="slbl">Spuren im Schnee</span><button class="sw" id="trailToggle" role="switch" aria-checked="false" aria-label="Spuren im Schnee"><i></i></button></div>
       </section>
-      <section class="sgrp" aria-label="Schärfe"><h3>Schärfe</h3>
-      <div class="srow"><span class="slbl">Scharfes Bild<small>Volle Auflösung, kostet am meisten Leistung</small></span><button class="sw" data-gopt="sharp" role="switch" aria-checked="true" aria-label="Scharfes Bild"><i></i></button></div>
-      <div class="srow"><span class="slbl">Ruhige Kanten<small>Setzt das Bild aus mehreren zusammen: weniger Flimmern, weniger Arbeit für das iPhone</small></span><button class="sw" data-gopt="dyn" role="switch" aria-checked="true" aria-label="Ruhige Kanten"><i></i></button></div>
-      </section>
-      <section class="sgrp" aria-label="Flüssiger spielen"><h3>Flüssiger spielen</h3>
-      <div class="srow col"><span class="slbl">Bildrate<small>Bilder pro Sekunde, höchstens. Weniger hält das iPhone kühler, das Bild selbst bleibt gleich. „Offen“ zeichnet so viele, wie der Bildschirm schafft</small></span><div class="seg seg4" id="capSeg"><button data-cap="30" aria-pressed="false">30</button><button data-cap="40" aria-pressed="false">40</button><button data-cap="60" aria-pressed="true">60</button><button data-cap="999" aria-pressed="false">Offen</button></div></div>
+      <section class="sgrp" aria-label="Wasser"><h3>Wasser</h3>
+      <div class="srow"><span class="slbl">Spiegelungen<small>Wasser und Pfützen spiegeln die Umgebung</small></span><button class="sw" data-gopt="mirror" role="switch" aria-checked="true" aria-label="Spiegelungen"><i></i></button></div>
       <div class="srow"><span class="slbl">Spiegelbild vereinfachen<small>Kleinkram spiegelt sich nicht im Wasser</small></span><button class="sw" data-gopt="lean" role="switch" aria-checked="true" aria-label="Spiegelbild vereinfachen"><i></i></button></div>
-      <div class="srow"><span class="slbl">Ferne vereinfachen<small>Boden und Muster weiter weg einfacher</small></span><button class="sw" data-gopt="plain" role="switch" aria-checked="true" aria-label="Ferne vereinfachen"><i></i></button></div>
+      </section>
+      <section class="sgrp" aria-label="Messen"><h3>Messen</h3>
       <div class="srow"><span class="slbl">FPS-Anzeige<small>Zeigt, wie flüssig das Spiel gerade läuft</small></span><button class="sw" id="fpsToggle" role="switch" aria-checked="false" aria-label="FPS-Anzeige"><i></i></button></div>
+      <div class="srow"><span class="slbl">Leistungstest<small id="benchInfo" role="status">Misst eine halbe Minute lang, was am meisten bremst</small></span><button class="mini" id="benchGo">Starten</button></div>
       <div class="srow"><span class="slbl">Messbericht<small id="perfInfo" role="status">Das Spiel misst beim Spielen mit</small></span><button class="mini" id="perfCopy">Bericht kopieren</button></div>
       </section>
-      <div class="srow" id="xmasRow" hidden><span class="slbl">Weihnachtsedition<small>Lädt das Spiel neu</small></span><button class="sw" id="xmasToggle" role="switch" aria-checked="true" aria-label="Weihnachtsedition"><i></i></button></div>
     </div>
     <div class="pane" data-s="ton" role="tabpanel" hidden>
       <div class="srow"><span class="slbl">Ton</span><button class="sw sndBtn" id="sndToggle" role="switch" aria-checked="true" aria-label="Ton"><i></i></button></div>
@@ -367,6 +369,7 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
 <script src="js/update.js"></script>
 <script src="js/sharp.js"></script>
 <script src="js/perf.js"></script>
+<script src="js/bench.js"></script>
 <script src="js/warm.js"></script>
 
 <script>

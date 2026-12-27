@@ -247,7 +247,7 @@ function avoid(u,mx,mz){
 }
 /* AI movement with avoidance and a stuck detector that sidesteps when no progress is made */
 function aiMove(u,mx,mz,dt,spd){
-  if(gameT-(u.lastMoveT||-9)>0.25){u.stuckClock=0;u.sx=u.x;u.sz=u.z;}
+  if(gameT-(u.lastMoveT??-9)>0.25){u.stuckClock=0;u.sx=u.x;u.sz=u.z;}
   u.lastMoveT=gameT;
   if(u.unstickT>0){u.unstickT-=dt;moveUnit(u,u.ux,u.uz,dt,spd);return;}
   const a=avoid(u,mx,mz);moveUnit(u,a[0],a[1],dt,spd);

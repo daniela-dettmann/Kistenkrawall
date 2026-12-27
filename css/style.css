@@ -138,6 +138,7 @@ button:focus-visible{outline:3px solid var(--crate);outline-offset:2px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg button{border:2px solid rgba(245,241,227,.18);background:transparent;border-radius:10px;padding:9px 4px;font-weight:700;font-size:14px}
 .seg button[aria-pressed="true"]{border-color:var(--orange);background:rgba(255,138,31,.16)}
+.seg button:disabled{opacity:.4}.seg.seg4{grid-template-columns:repeat(4,1fr)}.slbl #capInfo{color:#ffc861}
 table.stack{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
 .stack td{padding:5px 0;border-bottom:1px solid rgba(245,241,227,.09)}
 .stack td:first-child{width:74px;color:var(--crate);font-weight:700}
@@ -209,7 +210,6 @@ table.stack{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nu
 #xmasToggle[aria-pressed="true"]{border-color:#c8202a;color:#ffd6d6}
 @media (prefers-reduced-motion:reduce){.xmas #xsnow,.xmas .xribbon{animation:none}}
 .seg.seg2{grid-template-columns:repeat(2,1fr)}
-.seg.seg4{grid-template-columns:repeat(4,1fr)}
 .netRow{display:flex;gap:8px;flex-wrap:wrap}.netRow>*{flex:1 1 140px}
 .netDiag{font-size:13px;color:var(--muted)}.netDiag summary{cursor:pointer;padding:4px 0}
 .netDiag ol{list-style:none;margin:4px 0 8px;padding:0;line-height:1.7}.netDiag li.ok{color:var(--ink)}

@@ -7,7 +7,7 @@
      bewegen sich selbst; ihre Bewegung wird mitgerechnet.
    - Was im alten Bild nicht mehr zum neuen passt, wird verworfen, damit nichts nachzieht. Schnell bewegte Dinge wie Schnee,
      Regen und Funken (SHARP.fast) kommen direkt aus dem neuen Bild.
-   GFX.dyn (gfx.js) entscheidet, wie groß das Zwischenbild ist. Ohne „Ruhige Kanten“, auf „Niedrig“ und ohne WebGL 2
+   GFX.dyn (gfx.js) entscheidet, wie groß das Zwischenbild ist. Nur bei Auflösung „Automatisch“ (Einstellungen › Grafik); sonst, auf „Niedrig“ und ohne WebGL 2
    zeichnet das Spiel direkt auf den Bildschirm. Anzeigen und Knöpfe liegen als Webseite darüber. */
 'use strict';
 const SHARP={s:1,on:false,flat:false,how:'',rt:null,frames:0,free:null,warm:null,cut:true,fast(m,add){   // alpha of the picture = how much to trust the new one alone
