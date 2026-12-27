@@ -43,12 +43,13 @@ const SLIM={mirror:null,shadow:null,NEAR:7,M:3,S:4,saved:{mirror:0,shadow:0},hid
   function buildMirror(){
     SLIM.mirror=[];SLIM.saved.mirror=0;
     for(const o of scene.children.slice()){
-      if(!o.isMesh||!(o.layers.mask&1)||Array.isArray(o.material))continue;const g=o.geometry;let m=null;
+      if(!o.isMesh||!(TILES.mask(o)&1)||Array.isArray(o.material))continue;const g=o.geometry;let m=null;
       if(o.isInstancedMesh){if(PLANT.test(o.name))m=nearWater(o);}
       else if(g.type==='PlaneGeometry'&&o.material.map===TX.ground){const q=halfGrid(g);if(q)m=twin(o,q,SLIM.M);}
       else if(o.userData.kkFar&&tris(g)>6000){m=twin(o,melt(g,5),SLIM.M);m.userData.kkFar=true;}
       if(m){SLIM.mirror.push(o);SLIM.saved.mirror+=tris(g,o.isInstancedMesh?o.count:1)-tris(m.geometry,m.isInstancedMesh?m.count:1);}
     }
+    if(TILES.list.length)TILES.build();   // switched on during the game: the twins are split as well
   }
   // mirror.js: these stay out of the mirror, their twins are drawn instead
   SLIM.hide=off=>{if(!SLIM.mirror)buildMirror();for(const o of SLIM.mirror)if(o.visible){o.visible=false;off.push(o);}};
@@ -78,6 +79,7 @@ const SLIM={mirror:null,shadow:null,NEAR:7,M:3,S:4,saved:{mirror:0,shadow:0},hid
       if(o.name==='kkFern')q=fronds(g);else if(o.material.userData.kkLeaf&&tris(g,o.isInstancedMesh?o.count:1)>600){q=cards(g);if(q)leaf.set(g,q);}
       if(!q)continue;const m=twin(o,q,SLIM.S);m.castShadow=true;SLIM.shadow.push([o,m]);SLIM.saved.shadow+=(tris(g)-tris(q))*(o.isInstancedMesh?o.count:1);
     }
+    if(TILES.list.length)TILES.build();
     SLIM.cast();
   }
   // the switch: who throws the shadow, the original or its twin

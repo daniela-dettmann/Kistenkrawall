@@ -58,11 +58,11 @@ camera.layers.enable(1);
     if(!small||gameT-smallT>12||gameT<smallT){
       small=[];smallT=gameT;const own=new Set();for(const u of units)own.add(u.bot.g);for(const c of crates)own.add(c.m);for(const h of hqs)own.add(h.g);
       const s=new THREE.Vector3(),all=(o,moving)=>{if(own.has(o))return;const mv=moving||o.userData.kkMove;
-        if(o.isMesh&&!mv&&!(Array.isArray(o.material))&&o.layers.mask&1&&o.geometry&&o.geometry.attributes.position){
+        if(o.isMesh&&!mv&&!(Array.isArray(o.material))&&TILES.mask(o)&1&&o.geometry&&o.geometry.attributes.position){
           if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius*o.getWorldScale(s).length()/1.73;
           if(o.isInstancedMesh?r<0.45:r<1.1)small.push(o);}
         else if(o.isSprite&&o.scale.x<1.5)small.push(o);
-        for(const q of o.children)all(q,mv);};
+        if(!o.userData.kkTiles)for(const q of o.children)all(q,mv);};
       all(scene,false);
     }
     for(const o of small)if(o.visible){o.visible=false;off.push(o);}
