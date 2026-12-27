@@ -37,6 +37,10 @@ const WARM={done:false,ms:0,keep:[]};
         for(const c of o.children)walk(c);
       })(scene);
       if(LOOK.envAll)LOOK.envAll();   // the surroundings for the reflections; some maps add to them after look.js (the Earth)
+      if(typeof SNOW!=='undefined'&&SNOW.warm)SNOW.warm();
+      // Three builds a shadow program for the lights it knows at that moment, and in the very first picture it knows none yet.
+      // Figures that came later then needed the program a second time, in the first picture of the round. So: one empty pass first.
+      {const f=renderer.renderBufferDirect;renderer.renderBufferDirect=()=>{};try{gfxRender();}finally{renderer.renderBufferDirect=f;}}
       if(SHADOW.reset)SHADOW.reset();
       // a tiny picture: everything is prepared, but hardly any pixels are painted
       updateCamera(0);
@@ -51,7 +55,14 @@ const WARM={done:false,ms:0,keep:[]};
     if(WARM.done)return;
     try{WARM.run();}catch(e){console.warn(e);}
     window.kkWait=false;try{gfxRender();}catch(e){console.warn(e);}   // the first real picture is ready before the screen lifts
-    WARM.done=true;WARM.ms=performance.now();window.kkReady=true;GFX.probe();
+    WARM.done=true;WARM.ms=performance.now();WARM.programs=new Set(renderer.info.programs.map(p=>p.id));GFX.probe();
+    // The bare refreshes of the screen are counted now (about 0.2 s), not in the first moment of a round. Waiting goes by refreshes,
+    // not by the clock: they come late while the graphics chip is still busy with the preparation.
+    let n=0;const t0=performance.now();(function count(){if(++n<45)requestAnimationFrame(count);})();
+    (function wait(){if(GFX.hz||n>=45||performance.now()-t0>10000)lift();else setTimeout(wait,15);})();
+  }
+  function lift(){
+    window.kkReady=true;
     let go=false;try{go=sessionStorage.getItem('kk-go')==='1';sessionStorage.removeItem('kk-go');}catch(e){}
     const on=()=>{kkLoading(null);if(go&&state==='menu')startGame();};
     // Only where the next thing is the main menu or a new round: a resumed round or the multiplayer screen waits for a tap anyway.

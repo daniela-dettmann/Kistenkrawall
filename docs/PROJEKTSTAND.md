@@ -93,6 +93,7 @@ Stand: 27. Dezember 2026 · Live-Version auf `main`: `314aafd` (PR #78: Tests au
 | #76 | Spiegelbild und Schatten springen nicht mehr und werden einfacher gerechnet, abschaltbar für starke Geräte (Danielas Rückmeldung vom 27. Dezember); Messbericht mit der neuesten Runde zuerst, Uhrzeit und Version; Leistungstest im Tempo des Spiels | gemergt |
 | #77 | Nur noch zeichnen, was im Blickfeld liegt: Boden, Wasser, Hügel, Gras und Pflanzen in Kacheln (Danielas Zusage vom 27. Dezember); das Bild bleibt gleich | gemergt |
 | #78 | Tests auf GitHub schneller: acht etwa gleich lange Teile statt vier, bei reinen Textänderungen kein Browser-Test; lokal `tests/alle.sh` (Danielas Zusage vom 27. Dezember) | gemergt |
+| #79 | Zwei Ruckler beim Rundenstart behoben, Messbericht nennt jeden Hänger mit Sekunde und Vorgeschichte (nach Danielas Hinweis vom 28. Dezember: Hänger gut fünf Sekunden nach dem Start) | gemergt |
 
 ## Was umgesetzt ist
 
@@ -253,6 +254,12 @@ Stand: 27. Dezember 2026 · Live-Version auf `main`: `314aafd` (PR #78: Tests au
 - Einstellungen › Grafik › Flüssiger spielen › „Bericht kopieren“ legt die letzten drei Runden als Text in die Zwischenablage. Alles bleibt auf dem Gerät (`kk-perf`), nichts wird verschickt, nichts Persönliches steht darin.
 - So liest man ihn: Ist „Rechnen“ klein und das Bild trotzdem langsam, bremst der Grafikchip. Sinken die FPS bei gleicher Arbeit, drosselt sich das Gerät.
 - Seit #76 steht die neueste Runde oben, jede mit Uhrzeit und Version, dazu die Uhrzeit des Kopierens. Vorher stand die älteste oben, und deren Einstellungen („höchstens 40 FPS“) sahen aus wie die aktuellen.
+
+### Hänger am Rundenanfang (#79)
+
+- Danielas Bericht vom 28. Dezember (Version `314aafd`, „Offen“, volle Auflösung): Weihnachtsmarkt, Mond und Wüste im Schnitt 54, 64 und 67 FPS, kein Einbruch mehr nach einigen Sekunden. In jeder Runde liegt aber ein Hänger in den ersten fünf Sekunden (187, 66 und 69 ms).
+- Behoben, beides in den ersten Bildern der Runde: Die Messung der Bildschirmfrequenz ließ 22 Bilder aus, wenn die Runde sofort begann (bei 124 Hz rund 180 ms). Und einige Grafikprogramme (Schatten der Blechlinge, Spuren im Schnee) wurden erst jetzt übersetzt. Beides läuft nun hinter dem Ladebild (`js/warm.js`), das dadurch rund 0,2 s länger steht.
+- Offen: Daniela spürt den Hänger erst nach gut fünf Sekunden. Dafür ist noch keine Ursache gefunden. Der Messbericht nennt deshalb jetzt die FPS der ersten 15 Sekunden einzeln und jeden Hänger ab 60 ms mit Sekunde, Rechenzeit und dem, was kurz davor geschah (Musikdatei, Grafikprogramme, Texturen, Schattenkarte, neue Kiste oder Einheit). In der Zeile „Einstellungen“ steht, ob die Musik im Hintergrund an ist.
 
 ### Weiche Übergänge (#72)
 
@@ -509,6 +516,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (acht Te
 - Blechlinge (#70): höchstens drei sichtbare Netze je Blechling, Arme, Beine und Schlüssel bewegen im gemeinsamen Netz die richtigen Ecken, der Schatten nutzt dieselben Gelenke
 - Bildrate (#68, #69): 40 und 30 stimmen bei 60 und 120 Hz genau, „Offen“ lässt nichts aus, die Wahl wird gemerkt, die Spielschleife hält sich daran, die automatische Schärfe misst an der Grenze
 - Messbericht (#68): Bekannte Bildzeiten kommen richtig wieder heraus, Pausen zählen nicht mit, höchstens drei Runden, geänderte Einstellungen werden vermerkt
+- Rundenstart (#79): Nach dem Kartenwechsel kommt in der Runde kein Grafikprogramm mehr dazu, der Bildschirm ist schon gemessen; ein Hänger steht mit Sekunde und Anlass im Messbericht
 - Sparsamer zeichnen (#67): Das Ende der brennenden Lampen stimmt für jede Reihenfolge, eine Lampe erhellt nachts wirklich den Boden, Blätter haben die einfachen Schatten, im Spiel gibt es keinen Weichzeichner
 - Flüssiger spielen (#66): Gruppen in den Grafikeinstellungen, die drei Schalter wirken sofort und werden gemerkt, die Zahl der Bildpunkte geht in Stufen herunter und wieder hoch und bleibt unten, solange das Gerät drosselt; nach dem Spiegelbild ist alles wieder sichtbar
 - Tippe zum Starten (#62), mit nachgebildeten Ton-Regeln des iPhones: eine Berührung ohne echten Tipp gibt nichts frei, ein Tipp öffnet das Menü mit Musik, auf einer anderen Karte beginnt die Runde nach dem Tipp gleich mit Musik, die Einstellungen sagen, ob die Musik im Hintergrund weiterlief
@@ -572,6 +580,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
+- Hänger gut fünf Sekunden nach dem Rundenstart (#79): Ursache offen, der nächste Messbericht von Daniela soll sie zeigen.
 - Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Jenseits der Schattenfläche (rund 30 m) haben Bäume und Häuser weiterhin keinen Schatten. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
 - Geschwindigkeit (#74, #76): Warum das iPhone im Spiel viel langsamer zeichnet als im Leistungstest, ist offen. Wärme und Ladekabel scheiden nach Danielas Auskunft aus; Verdacht: niedriger Takt zwischen den Bildern. Der nächste Bericht mit dem erweiterten Test soll das klären. Unabhängig davon fällt seit #77 weg, was außerhalb des Blickfelds liegt.
 - Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.

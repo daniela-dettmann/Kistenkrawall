@@ -55,7 +55,7 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/water.js` | Wasser: Tiefenfarbe aus Küstenabstand, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/shadow.js` | Schattenkarte: Stehendes gemerkt und stückweise erneuert, Bewegtes in jedem Bild |
 | `js/sharp.js` | Auflösung „Automatisch“: zeitliche Kantenglättung, setzt das Bild aus mehreren kleineren zusammen |
-| `js/perf.js` | Messbericht: schreibt während der Runde Bildzeiten mit, „Bericht kopieren“ in den Grafikeinstellungen |
+| `js/perf.js` | Messbericht: schreibt während der Runde Bildzeiten und Hänger mit, „Bericht kopieren“ in den Grafikeinstellungen |
 | `js/bench.js` | Leistungstest: misst auf dem Gerät, was am meisten bremst |
 | `js/warm.js` | Lädt zuletzt: zeichnet hinter dem Ladebild (`#loading`) alles einmal, danach startet bei `kk-go` die Runde |
 | `js/look.js` | Aussehen: Wind, Wolkenschatten, Morgennebel, Wasserspiegelung, Metallglanz, Lichtsaum, Spuren, Explosionen, Mündungsfeuer |

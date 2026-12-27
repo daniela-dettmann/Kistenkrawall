@@ -59,6 +59,9 @@ if(SNOW.on)(function(){
     renderer.setRenderTarget(prev);renderer.autoClear=ac;
   }
 
+  // behind the loading screen (warm.js): draw a print and the fading once, otherwise the first step of a round waits for their shaders
+  SNOW.warm=()=>{sd.position.set(0,0,0);sd.rotation.set(0,0,0);sd.scale.setScalar(0.0001);sd.updateMatrix();stampMesh.setMatrixAt(0,sd.matrix);sn=1;drawTrail(1);};
+
   /* ---------- The ground reads the trail map ---------- */
   scene.traverse(o=>{
     if(!o.isMesh||!o.material||o.material.map!==TX.ground||!o.geometry.attributes.color)return;

@@ -544,6 +544,13 @@ async function main() {
     check(await seen, '„Los geht\'s“ auf einer anderen Karte zeigt den Ladebildschirm mit dem Kartennamen'); }
   await page.waitForFunction(() => typeof WARM !== 'undefined' && WARM.done && state === 'play', null, { timeout: 60000 }).catch(() => {});
   check(await page.evaluate(() => MAP === 'gebirge' && state === 'play' && !document.documentElement.classList.contains('loading') && !sessionStorage.getItem('kk-go')), 'nach dem Laden startet die Runde von selbst, der Ladebildschirm ist weg');
+  // the first moments of a round (Daniela's hint of 28 Dec 2026): nothing is left to prepare, no picture is left out
+  await page.waitForFunction(() => gameT > 1.2, null, { timeout: 60000 }).catch(() => {});
+  check(await page.evaluate(() => {
+    const late = renderer.info.programs.filter(p => !WARM.programs.has(p.id)).map(p => p.name), r = [late.length === 0 || late.join(), GFX.hz > 0, SNOW.stamps > 0 || 'keine Spur'];
+    const hz = GFX.hz; GFX.hz = 0; GFX.probe(); r.push(fpsSkip(performance.now() + 1e4) === false); GFX.hz = hz;   // no measuring of the screen in a round
+    return r.every(v => v === true) || JSON.stringify(r);
+  }).then(r => r === true || (console.log('  ' + r), false)), 'Rundenstart: alle Grafikprogramme sind schon da, der Bildschirm ist schon gemessen, kein Bild wird ausgelassen');
   // multiplayer: the host plays on the chosen map, so it is built before the multiplayer screen opens
   await page.goto(base + '?normal'); await openPlay(page);
   await page.click('#mapSeg [data-m="insel"]', { force: true });
@@ -937,6 +944,9 @@ async function main() {
     const o = PERF.text(); r.push(/Neueste Runde: k60 · \d\d\.\d\d\. \d\d:\d\d Uhr bis \d\d:\d\d · Version v2/.test(o) && o.indexOf('k60') < o.indexOf('Ältere Runde: k50') && o.indexOf('k50') < o.indexOf('Ältere Runde: k40 · bis') && !/undefined|NaN/.test(o) || o); PERF.rounds = [PERF.cur];
     PERF.cur.rows = [...Array(400)].map((_, i) => ({ t: i * 5, f: 60 })); PERF.last = 0; feed(301, 1000 / 60); r.push(PERF.cur.rows.length === PERF.MAX && PERF.cur.rows[0].t === 0);
     r.push(!!document.querySelector('.pane[data-s=grafik] #perfCopy') && document.querySelector('#perfInfo').textContent.length > 10);
+    // a hitch is listed with its second and with what came before it; the first seconds are listed one by one
+    PERF.begin(); PERF.last = 0; feed(240, 1000 / 60); PERF.mark('Probe'); PERF.frame(187, 5, 200, 300000); feed(120, 1000 / 60);
+    const h = PERF.text(); r.push(/Erste 7 Sekunden, FPS je Sekunde: 6\d · 6\d · 6\d · 6\d · \d\d · 6\d · 6\d\n/.test(h) && /Hänger: 4,0 s: 187 ms \(Rechnen 4 ms, kurz davor: [^)]*Probe\)\n/.test(h) || h);
     [PERF.rounds, PERF.cur, PERF.last] = keep; if (keep[3] === null) localStorage.removeItem('kk-perf'); else localStorage.setItem('kk-perf', keep[3]);
     return r.every(v => v === true) || JSON.stringify(r);
   }) === true, 'Messbericht: gibt bekannte Bildzeiten richtig wieder, zählt Pausen nicht mit, merkt sich drei Runden und geänderte Einstellungen; die neueste steht oben, mit Uhrzeit und Version');

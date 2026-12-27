@@ -28,6 +28,7 @@ const BGM=(()=>{
   const level=()=>musicVol*mainVol;
   const title=n=>'Kistenkrawall – '+(NAMES[n]||n);
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const note=t=>{if(typeof PERF!=='undefined'&&PERF.mark)PERF.mark(t);};   // for the measuring report: did a hitch come from here?
   // the pieces the game can want right now: the one playing first, then the other one of the round, then the title
   function wanted(){
     const w=soundOn?wantedMusic():null;
@@ -81,12 +82,12 @@ const BGM=(()=>{
   // a file is stale when the music volume changed noticeably since it was rendered
   const fresh=n=>files[n]&&Math.abs(files[n].level-level())<=Math.max(0.01,0.2*level());
   async function prepare(name,limit){
-    busy=name;info();
+    busy=name;info();note('Musikdatei wird vorbereitet');
     try{
       const lv=level(),blob=await render(name,lv,limit);
       use(name,blob,lv);
       try{const c=await caches.open(STORE);await c.put(key(name),new Response(blob,{headers:{'content-type':'audio/wav','x-level':String(lv),'x-stamp':stamp(name)}}));}catch(e){}
-    }finally{busy=null;info();}
+    }finally{busy=null;info();note('Musikdatei fertig');}
   }
   // the pieces rendered earlier on this device (after a map change, a restart or an update)
   async function load(){
@@ -102,7 +103,7 @@ const BGM=(()=>{
         use(name,await r.blob(),+r.headers.get('x-level')||0);
       }
     }catch(e){console.error(e);}
-    loading=false;loaded=true;info();sync();
+    loading=false;loaded=true;info();note('Musikdateien aus dem Speicher geholt');sync();
   }
   // one piece at a time, only while the player is not tapping, never during a fight
   async function work(){
@@ -155,7 +156,7 @@ const BGM=(()=>{
     if(!el||!unlocked)return;
     const w=on&&soundOn&&level()>0?wanted()[0]:null,f=w&&files[w];
     if(!f){if(!el.paused&&cur){el.pause();cur=null;}return;}
-    if(cur!==w){cur=w;el.src=f.url;session(w);}
+    if(cur!==w){cur=w;note('Musikdatei gewechselt');el.src=f.url;session(w);}
     el.muted=front;
     try{el.volume=1;}catch(e){}
     if(el.paused)el.play().catch(()=>{});

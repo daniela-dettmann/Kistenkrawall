@@ -393,10 +393,10 @@ GFX.screen=hz=>{
   const i=$('#capInfo');if(i){i.hidden=fit[40]&&fit[999];i.textContent='Der Bildschirm liefert dem Spiel gerade '+(h>70?'':'höchstens ')+h+' Bilder. Was dazu nicht passt, ist grau';}
 };
 {let next=0,seen=null;
-GFX.probe=()=>{if(state!=='play'||!GFX.hz)seen=[];};   // the first time in any case: after a map change the round starts at once
+GFX.probe=()=>{if(state!=='play')seen=[];};   // never in a round: the left out pictures would be a hitch of almost 0.2 s. warm.js waits for the result before the loading screen lifts
 window.fpsSkip=now=>{
   if(seen){   // the quickest refreshes count: something may still be busy at the start
-    seen.push(now);if(state==='play'&&GFX.hz){seen=null;return false;}if(seen.length<22)return true;
+    seen.push(now);if(state==='play'){seen=null;return false;}if(seen.length<22)return true;
     const d=seen.slice(1).map((t,k)=>t-seen[k]).filter(v=>v>2).sort((a,b)=>a-b);seen=null;
     if(d.length>9){const q=d[Math.floor(d.length/4)],e=d.filter(v=>v<=q*1.4);GFX.screen(Math.round(1000*e.length/e.reduce((a,b)=>a+b,0)));}
     return true;
