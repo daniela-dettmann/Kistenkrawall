@@ -1340,9 +1340,9 @@ async function main() {
   }
   if (part(7)) {   // Tippe zum Starten
   console.log('Tippe zum Starten');
-  // the main page must not keep drawing meanwhile: without a graphics card both share the processor, and on GitHub the
-  // start screen then took more than 90 s
-  await page.evaluate(() => { window.kkWait = true; });
+  // the main page must be empty meanwhile: without a graphics card both share the processor, and on GitHub the start
+  // screen then took more than 90 s. Not drawing is not enough: the snow in the Christmas menu alone keeps one core busy.
+  await page.goto('about:blank');
   const strict = await browser.newContext({ viewport: { width: 640, height: 360 } });
   try {
     const p = await strict.newPage(); p.setDefaultTimeout(process.env.CI ? 90000 : 60000);
@@ -1393,7 +1393,7 @@ async function main() {
       delete el.currentTime; return out; });
     check(/lief weiter/.test(round[0]) && /still, /.test(round[1]), 'eine volle Runde des Stücks gilt als weitergelaufen, Stillstand nicht (' + round.join(' / ') + ')');
     check(/lief weiter/.test(said[0]) && /still, /.test(said[1]), 'Einstellungen sagen, ob die Musik im Hintergrund weiterlief (' + said.join(' / ') + ')');
-  } finally { await strict.close(); await page.evaluate(() => { window.kkWait = false; }); }
+  } finally { await strict.close(); }
   }
   if (part(1)) {   // Petrols Anführer
   console.log('Petrols Anführer');
