@@ -1092,17 +1092,36 @@ async function main() {
   await animalChecks(page, 'Dschungel', ['frosch', 'eidechse', 'fisch']);
   check(await page.evaluate(() => {   // lighter stand-ins (slim.js): only the mirror and the shadow map see them, and both switches bring back the full models
     const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), cam = [camera.position.clone(), camera.quaternion.clone()], I = renderer.info, auto = I.autoReset; I.autoReset = false;
-    const twins = scene.children.filter(o => o.name === 'kkSlim'), M = twins.filter(o => o.layers.mask === 8), Sh = twins.filter(o => o.layers.mask === 16);
-    r.push(M.length >= 4 && Sh.length >= 3 && twins.length === M.length + Sh.length && !twins.some(o => o.layers.test(camera.layers)) || 'Ebenen ' + M.length + '/' + Sh.length);
+    const twins = scene.children.filter(o => o.name === 'kkSlim'), M = twins.filter(o => TILES.mask(o) === 8), Sh = twins.filter(o => TILES.mask(o) === 16);
+    r.push(M.length >= 4 && Sh.length >= 3 && twins.length === M.length + Sh.length && !twins.some(o => [o, ...(o.userData.kkTiles || [])].some(q => q.layers.test(camera.layers))) || 'Ebenen ' + M.length + '/' + Sh.length);
     r.push(Sh.every(o => o.castShadow) && SLIM.shadow.every(([o]) => !o.castShadow) && SLIM.saved.shadow > 30000 && SLIM.saved.mirror > 60000 || 'gespart ' + JSON.stringify(SLIM.saved));
     let at = null; for (let i = 0; i < 200 && !at; i++) { const x = (i * 37 % 61) - 30, z = (i * 23 % 47) - 23, a = i * 2.4, y = Math.max(hgt(x, z), MIRROR.y) + 3.6; camera.position.set(x, y, z); camera.lookAt(x + Math.sin(a) * 12, y - 4.1, z + Math.cos(a) * 12); camera.updateMatrixWorld(); if (MIRROR.look()) at = [x, z]; }
     const mir = () => { I.reset(); mirrorRender(true); return [I.render.triangles, MIRROR.rt.width, MIRROR.rt.height]; }, a = mir(); sw('lean'); const b = mir(); sw('lean'); const c = mir();
-    r.push(a[0] < b[0] * 0.6 && a[1] * a[2] <= MIRROR.AREA * 1.02 && b[1] === canvas.width && b[2] === canvas.height && c[0] === a[0] || JSON.stringify([a, b, c]));
+    r.push(a[0] < b[0] * 0.8 && a[1] * a[2] <= MIRROR.AREA * 1.02 && b[1] === canvas.width && b[2] === canvas.height && c[0] === a[0] || JSON.stringify([a, b, c]));
     sw('shade'); r.push(Sh.every(o => !o.castShadow) && SLIM.shadow.every(([o]) => o.castShadow) && localStorage.getItem('kk-g-shade') === '0'); sw('shade'); r.push(Sh.every(o => o.castShadow));
     // sun: goes on by itself, in steps of a second
     r.push(DN.STEPS === 480 || 'Sonne'); r.push(renderer.getContext().getError() === 0);
     I.autoReset = auto; camera.position.copy(cam[0]); camera.quaternion.copy(cam[1]); camera.updateMatrixWorld(); return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Dschungel: Spiegelbild mit gut halb so vielen Dreiecken und Schatten aus einfacherem Laub, beides abschaltbar');
+  }) === true, 'Dschungel: Spiegelbild mit deutlich weniger Dreiecken und Schatten aus einfacherem Laub, beides abschaltbar');
+  check(await page.evaluate(() => {   // tiles (tiles.js): the same picture with and without them, but far fewer triangles; what stands behind the camera still throws its shadow
+    const r = [], cam = [camera.position.clone(), camera.quaternion.clone()], sp = sun.position.clone(), st = sun.target.position.clone(), I = renderer.info, auto = I.autoReset, gl = renderer.getContext(), W = canvas.width, H = canvas.height; I.autoReset = false;
+    const flip = on => { for (const o of TILES.list) { o.layers.mask = on ? 0 : o.userData.kkMask; for (const k of o.userData.kkTiles) k.visible = on; } };
+    const shot = () => { mirrorRender(true); SHADOW.reset(); renderer.shadowMap.needsUpdate = true; const sh = renderer.shadowMap.render; let n = 0; I.reset(); renderer.shadowMap.render = function () { sh.apply(this, arguments); n = I.render.triangles; }; try { renderer.render(scene, camera); } finally { renderer.shadowMap.render = sh; } const d = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, d); return [d, I.render.triangles - n]; };
+    const fr = new THREE.Frustum(), sf = new THREE.Frustum(), pm = new THREE.Matrix4(); let a = 0, b = 0, bad = 0, behind = 0;
+    for (let i = 0; i < 3; i++) { const x = (i * 37 % 61) - 30, z = (i * 23 % 47) - 23, w = i * 2.4, y = Math.max(hgt(x, z), MIRROR.y) + 3.6;
+      camera.position.set(x, y, z); camera.lookAt(x + Math.sin(w) * 12, y - 3, z + Math.cos(w) * 12); camera.updateMatrixWorld(); sun.target.position.set(x, 0, z); sun.position.copy(sun.target.position).add(SUN_OFF); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+      shot(); const p = shot(); flip(false); const q = shot(); flip(true); a += p[1]; b += q[1];
+      let k = 0; for (let j = 0; j < p[0].length; j += 4) if (Math.max(Math.abs(p[0][j] - q[0][j]), Math.abs(p[0][j + 1] - q[0][j + 1]), Math.abs(p[0][j + 2] - q[0][j + 2])) > 6) k++; bad = Math.max(bad, k / W / H);
+      fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const sc = sun.shadow.camera; sf.setFromProjectionMatrix(pm.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse));
+      for (const o of TILES.list) if (o.castShadow) for (const k of o.userData.kkTiles) if (k.castShadow && !fr.intersectsObject(k) && sf.intersectsObject(k)) behind++; }
+    r.push(bad < 0.0005 || 'Bild anders ' + bad); r.push(a < b * 0.75 || 'Dreiecke ' + a + '/' + b); r.push(behind > 0 || 'kein Schatten von hinten');
+    // the tiles follow their holder, nothing gets lost on the way
+    r.push(TILES.list.length > 8 && TILES.list.every(o => o.layers.mask === 0 && o.userData.kkTiles.every(k => k.frustumCulled && k.castShadow === o.castShadow && k.material === o.material && k.layers.mask === o.userData.kkMask)) || 'Halter');
+    const n = g => (g.index ? g.index.count : g.attributes.position.count); r.push(TILES.list.every(o => o.isInstancedMesh ? o.userData.kkTiles.reduce((s, k) => s + k.count, 0) === o.count : o.userData.kkTiles.reduce((s, k) => s + n(k.geometry), 0) === n(o.geometry)) || 'Zahl');
+    const reed = GROUND.plants.find(o => o.userData.kkTiles), seen = () => { let c = 0; scene.traverseVisible(o => { if (o.parent === reed) c++; }); return c; }, sw = () => document.querySelector('[data-gopt=ground]').click();
+    const s1 = seen(); sw(); const s0 = seen(); sw(); r.push(s1 > 0 && s0 === 0 && seen() === s1 || 'Schalter ' + [s1, s0]);
+    I.autoReset = auto; sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld(); SHADOW.reset(); camera.position.copy(cam[0]); camera.quaternion.copy(cam[1]); camera.updateMatrixWorld(); return r.every(v => v === true) || JSON.stringify(r);
+  }) === true, 'Dschungel: nur gezeichnet, was im Blickfeld liegt: gleiches Bild, mindestens ein Viertel weniger Dreiecke, Schatten von hinten bleiben');
   { const r = await page.evaluate(() => {   // the mirror image is redrawn every second frame; in between it follows the camera instead of jumping
     const gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], eye = MIRROR.eye.value, spots = [], out = [0, 0];
     const grab = () => { renderer.render(scene, camera); const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };

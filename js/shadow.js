@@ -42,7 +42,7 @@ const SHADOW={on:false,cycles:0,full:0,steps:0,parts:5,hold:false,dirty:false,mo
   const isStatic=o=>!o.userData.kkMove&&(!live.has(o)||!!(o.userData.kkAt&&o.userData.kkAt.still));
   function weight(o){
     let w=cost.get(o);if(w!==undefined)return w;w=0;
-    o.traverse(q=>{if(!q.isMesh||!q.castShadow||!q.geometry)return;const g=q.geometry,n=g.index?g.index.count:g.attributes.position?g.attributes.position.count:0;w+=n*(q.isInstancedMesh?q.count:1);});
+    o.traverse(q=>{if(!q.isMesh||!q.castShadow||!q.geometry||q.userData.kkTiles)return;const g=q.geometry,n=g.index?g.index.count:g.attributes.position?g.attributes.position.count:0;w+=n*(q.isInstancedMesh?q.count:1);});
     cost.set(o,w);return w;
   }
 

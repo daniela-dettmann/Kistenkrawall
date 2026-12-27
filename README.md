@@ -49,6 +49,7 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/snow.js` | Schnee: Spurenkarte, Verwehungen (bremsen), Schneehauben, Schneestaub |
 | `js/mirror.js` | Spiegelbild der Szene für das Wasser (nur „Hoch“) |
 | `js/slim.js` | Einfachere Modelle nur für Spiegelbild und Schatten |
+| `js/tiles.js` | Teilt Boden, Wasser, Hügel und Pflanzen in Kacheln: Was außerhalb des Blickfelds liegt, wird nicht gezeichnet |
 | `js/facade.js` | Gebäude: Stadthäuser, Hochhäuser, Glasfassaden, Zimmer hinter den Fenstern, Himmel im Glas |
 | `js/street.js` | Straßen und Plätze der ebenen Karten: Asphalt, Pflaster, Pfützen, nasser Boden |
 | `js/water.js` | Wasser: Tiefenfarbe aus Küstenabstand, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
