@@ -946,8 +946,8 @@ async function main() {
     PERF.cur.rows = [...Array(400)].map((_, i) => ({ t: i * 5, f: 60 })); PERF.last = 0; feed(301, 1000 / 60); r.push(PERF.cur.rows.length === PERF.MAX && PERF.cur.rows[0].t === 0);
     r.push(!!document.querySelector('.pane[data-s=grafik] #perfCopy') && document.querySelector('#perfInfo').textContent.length > 10);
     // a hitch is listed with its second and with what came before it; the first seconds are listed one by one
-    PERF.begin(); PERF.last = 0; feed(240, 1000 / 60); PERF.mark('Probe'); PERF.frame(187, 5, 200, 300000); feed(120, 1000 / 60);
-    const h = PERF.text(); r.push(/Erste 7 Sekunden, FPS je Sekunde: 6\d · 6\d · 6\d · 6\d · \d\d · 6\d · 6\d\n/.test(h) && /Hänger: 4,0 s: 187 ms \(Rechnen 4 ms, kurz davor: [^)]*Probe\)\n/.test(h) || h);
+    PERF.rounds = []; PERF.begin(); PERF.last = 0; feed(258, 1000 / 60); PERF.mark('Probe'); PERF.frame(187, 5, 200, 300000); feed(120, 1000 / 60);
+    const h = PERF.text(); r.push(/Erste 7 Sekunden, FPS je Sekunde: 6\d · 6\d · 6\d · 6\d · \d\d · 6\d · 6\d\n/.test(h) && /Hänger: 4,3 s: 187 ms \(Rechnen 4 ms, kurz davor: [^)]*Probe\)\n/.test(h) || h);
     [PERF.rounds, PERF.cur, PERF.last] = keep; if (keep[3] === null) localStorage.removeItem('kk-perf'); else localStorage.setItem('kk-perf', keep[3]);
     return r.every(v => v === true) || JSON.stringify(r);
   }) === true, 'Messbericht: gibt bekannte Bildzeiten richtig wieder, zählt Pausen nicht mit, merkt sich drei Runden und geänderte Einstellungen; die neueste steht oben, mit Uhrzeit und Version');
