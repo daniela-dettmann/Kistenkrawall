@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 27. Dezember 2026 · Live-Version auf `main`: `a3a4707` (PR #76: Spiegelbild und Schatten einfacher, ohne Springen)
+Stand: 27. Dezember 2026 · Live-Version auf `main`: `d3fc5d8` (PR #77: Nur zeichnen, was im Blickfeld liegt)
 
 ## Links
 
