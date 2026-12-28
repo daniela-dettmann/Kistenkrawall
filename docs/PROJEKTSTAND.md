@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 28. Dezember 2026 · Live-Version auf `main`: `902f356` (PR #79: Rundenstart ohne Ruckler, Hänger im Messbericht)
+Stand: 28. Dezember 2026 · Live-Version auf `main`: `02652e3` (PR #80: Schatten ohne ständiges Kopieren)
 
 ## Links
 
@@ -95,6 +95,7 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `902f356` (PR #79: Rundenst
 | #78 | Tests auf GitHub schneller: acht etwa gleich lange Teile statt vier, bei reinen Textänderungen kein Browser-Test; lokal `tests/alle.sh` (Danielas Zusage vom 27. Dezember) | gemergt |
 | #79 | Zwei Ruckler beim Rundenstart behoben, Messbericht nennt jeden Hänger mit Sekunde und Vorgeschichte (nach Danielas Hinweis vom 28. Dezember: Hänger gut fünf Sekunden nach dem Start) | gemergt |
 | #80 | Schatten ohne ständiges Kopieren: gleiche Schatten, aber je Bild nur noch rund ein Fünftel der Datenmenge (Danielas Zusage vom 28. Dezember) | gemergt |
+| #81 | „Automatisch“ bei der Auflösung entfernt, es bleiben „Voll“ und „Sparsam“ (Danielas Zusage vom 28. Dezember) | gemergt |
 
 ## Was umgesetzt ist
 
@@ -289,7 +290,7 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `902f356` (PR #79: Rundenst
 ### Leistungstest und Auflösung (#74, `js/bench.js`)
 
 - Anlass: Danielas Messbericht vom 27. Dezember, dreimal Dschungel Weihnachten. Volle Auflösung und Bildrate „Offen“: im Schnitt 48 FPS. „Ruhige Kanten“ mit 36 % der Bildpunkte und höchstens 40 FPS: im Schnitt 24. Die eigene Rechenzeit steigt in jeder Runde mit (1,2 auf 6 bis 7 ms), das ganze Gerät taktet also herunter. Bei gleichem Takt war ein Bild mit einem Drittel der Bildpunkte nicht schneller fertig. Weniger Auflösung ist damit nicht der richtige Hebel. Nicht geklärt: ob das iPhone in der dritten Runde schon warm war und ob die Begrenzung auf 40 FPS den Takt zu früh senkt.
-- Auflösung ist eine Auswahl (`GFX.res`, Speicher `kk-res`): „Voll“ (zuerst, wie vor #66), „Automatisch“ (`js/sharp.js`, siehe unten), „Sparsam“ (1,5-fach). Die alten Schalter „Scharfes Bild“ und „Ruhige Kanten“ gibt es nicht mehr, ihre gespeicherten Werte zählen nicht.
+- Auflösung ist eine Auswahl (`GFX.res`, Speicher `kk-res`): „Voll“ (zuerst, wie vor #66), „Sparsam“ (1,5-fach). „Automatisch“ gab es bis #81; es war auf Danielas iPhone weicher und deutlich langsamer (Insel 27 bis 31 FPS). Wer es gespeichert hatte, bekommt jetzt „Voll“. Die alten Schalter „Scharfes Bild“ und „Ruhige Kanten“ gibt es nicht mehr, ihre gespeicherten Werte zählen nicht.
 - Vierter Messbericht (27. Dezember, Version 86d4f85, volle Auflösung, „Offen“): zwei Minuten lang gleichmäßig 41 bis 53 FPS bei 2,2 bis 3,1 ms Rechenzeit. Nach der ersten Pause bei 123 s Einbruch auf 18 FPS bei 7,4 ms, bei fast gleicher Szene. Das Gerät arbeitet dann rund dreimal langsamer. Volle Auflösung mit „Offen“ war damit besser als beide sparsamen Runden davor. Ein Leistungstest lag noch nicht vor.
 - Leistungstest (Einstellungen › Grafik › Messen): zeichnet dieselbe Ansicht der Karte und lässt jeweils eine Sache weg (Bildpunkte, Spiegelbild, Schattenkarte, Blätter, Gras, Boden, Himmel, Durchsichtiges, Figuren). Vor und nach jeder Messung kommt das ganze Bild dran, so stört Erwärmung nicht. Das Ergebnis steht im Messbericht. Einstellungen und Spielstand bleiben unverändert.
 - Erster Leistungstest (27. Dezember, Version 86d4f85, Dschungel Weihnachten, volle Auflösung): ganzes Bild 9,0 ms. Halb so viele Bildpunkte 72 %, fast keine 49 %, leeres Bild 29 %, ohne Blätter 86 %, ohne Boden 87 %, ohne Durchsichtiges 88 %, ohne Himmel und ohne Figuren je 97 %; „Automatisch“ 122 bis 145 %, also teurer als „Voll“. Schattenkarte und Gras lagen im Messrauschen. „Ohne Spiegelbild“ sagt nichts, denn in dieser Ansicht war kein Wasser im Bild.
@@ -297,7 +298,7 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `902f356` (PR #79: Rundenst
 - Seit #76 dreht der Test die Ansicht so, dass Wasser im Bild ist, und zeichnet zusätzlich je 8 Sekunden im Tempo des Spiels (`BENCH.PACE`): so schnell es geht, 40 Bilder je Sekunde mit Ruhe dazwischen und 40 je Sekunde ohne Ruhe dazwischen. Wird nur das mittlere langsamer, senkt das Gerät in den Pausen den Takt.
 - Daniela dazu: Das iPhone war nicht warm und hing nicht am Ladekabel. Pausieren und Einstellungen öffnen ändert die Arbeit je Bild nicht (Grafikaufrufe vorher und nachher verglichen).
 
-### Ruhige Kanten (#73, `js/sharp.js`; ersetzt das Nachschärfen aus #71)
+### Ruhige Kanten (#73, `js/sharp.js`; ersetzt das Nachschärfen aus #71; mit #81 entfernt)
 
 - Anlass: Danielas Messbericht vom 27. Dezember (Dschungel Weihnachten, Version `60888ae`). Mit weniger Bildpunkten hielt das iPhone 40 FPS, nach 45 Sekunden ging die Regelung aber fälschlich auf volle Auflösung zurück, danach nur noch 26 bis 33 FPS. Dazu flimmerten Kanten: Der Filter aus #71 schärfte auch die Treppenstufen.
 - Zeitliche Kantenglättung: Jedes Bild wird kleiner und um einen Bruchteil eines Bildpunkts versetzt gezeichnet (16 Versätze) und mit den vorherigen verrechnet. So entsteht aus mehreren kleinen Bildern ein großes, ruhiges.
@@ -322,7 +323,7 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `902f356` (PR #79: Rundenst
 - Die Auswahl richtet sich nach dem Bildschirm (#74, Danielas Idee): bei 120 Hz passt alles; bei 60 Hz (auch im Stromsparmodus oder wenn Safari begrenzt) sind 40 und „Offen“ ausgegraut, aus einer gewählten 40 wird so lange 30, aus „Offen“ 60. `GFX.probe` misst das nach dem Laden und beim Öffnen der Einstellungen in rund 22 Bildwechseln ohne Zeichnen; während des Spiels gezählt käme nur die Geschwindigkeit des Spiels heraus. Die gespeicherte Wahl bleibt und gilt wieder, sobald 120 Hz da sind. Am Bild selbst ändert sich nichts.
 - Zweck: Der Grafikchip bekommt Pausen und bleibt unter der Grenze, ab der das iPhone drosselt. Danielas Beobachtung: Der Einbruch kommt nach 10 bis 15 Sekunden und bleibt nach dem Neuladen derselben Karte.
 - Außerhalb der Runde (#75, `GFX.REST`): Pause samt Einstellungen höchstens 15, Hauptmenü höchstens 30 Bilder pro Sekunde. Vorher zeichnete das Spiel auch dort mit voller Kraft.
-- `fpsSkip(now)` lässt Bildwechsel aus, `GFX.drawn` zählt gezeichnete Bilder. FPS-Anzeige, automatische Schärfe und Messbericht zählen danach.
+- `fpsSkip(now)` lässt Bildwechsel aus, `GFX.drawn` zählt gezeichnete Bilder. FPS-Anzeige und Messbericht zählen danach.
 - Bei 60 Hz gehen 40 Bilder nicht gleichmäßig auf (Abstände 17 und 33 ms im Wechsel), 30 schon.
 - Safari begrenzt Webseiten und Web-Apps ab Werk auf rund 60 Hz, auch auf Danielas 120-Hz-Display. Abschalten: Einstellungen › Apps › Safari › Erweitert › Feature-Flags › „Prefer Page Rendering Updates near 60fps“ aus (soll ab iOS 26 auch für Web-Apps auf dem Home-Bildschirm wirken, Berichte sind uneinheitlich). Dann gehen 40 Bilder genau auf. `GFX.hz` ist, was der Browser liefert; ab 70 Hz steht es in der FPS-Anzeige, im Messbericht immer.
 
@@ -341,7 +342,7 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `902f356` (PR #79: Rundenst
 
 - Ferne vereinfachen (an): Muster auf Boden und Wänden werden bei flachem Blick weniger aufwendig gelesen. Der Boden der Naturkarten hat Tiefe nur noch bis etwa 11 m statt 17 m, ab etwa 27 m reicht das grobe Muster. Ohne Grafikkarte gemessen 12 bis 27 Prozent weniger Zeit pro Bild.
 - Spiegelbild vereinfachen (an): Kleine Teile und Schmuck fehlen im Wasser, das Spiegelbild ist höchstens 600 statt 720 Bildpunkte breit. Spart auf der Insel 40 von 124 Zeichenvorgängen in jedem zweiten Bild; die reine Rechenzeit ändert sich kaum.
-- Automatische Schärfe (seit #73 „Ruhige Kanten“, siehe dort; ursprünglich): Unter 52 FPS zeichnet das Spiel mit 90, 80 oder 70 Prozent der Auflösung, bei rund 60 FPS geht es stufenweise zurück. Hilft es nicht (Stromsparmodus, 30 FPS), bleibt das Bild scharf und das Spiel versucht es erst nach anderthalb Minuten wieder. Knöpfe und Schrift bleiben immer scharf. Die FPS-Anzeige nennt die Schärfe, wenn sie unter 100 Prozent liegt.
+- Automatische Schärfe (mit #81 entfernt; seit #73 „Ruhige Kanten“, siehe dort; ursprünglich): Unter 52 FPS zeichnet das Spiel mit 90, 80 oder 70 Prozent der Auflösung, bei rund 60 FPS geht es stufenweise zurück. Hilft es nicht (Stromsparmodus, 30 FPS), bleibt das Bild scharf und das Spiel versucht es erst nach anderthalb Minuten wieder. Knöpfe und Schrift bleiben immer scharf. Die FPS-Anzeige nennt die Schärfe, wenn sie unter 100 Prozent liegt.
 
 ### Wasser (Auftrag Grafik-Upgrade, Schritt 1)
 - Ein Shader auf dem vorhandenen Wassermaterial (`js/water.js`); die Spiegelung kommt seit #56 aus `js/mirror.js`.
@@ -522,9 +523,9 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (acht Te
 - Spiegelbild (#76): Im Dschungel weicht das Bild zwischen zwei Spiegelbildern deutlich weniger von einem frischen ab als vorher; kommt Wasser ins Bild, wird sofort gespiegelt
 - Einfacheres Spiegelbild und Schatten (#76): Doppelgänger sieht nur die Spiegel- oder Schattenkamera, deutlich weniger Dreiecke im Spiegelbild, beide Schalter holen das volle Modell zurück
 - Kacheln (#77): im Dschungel gleiches Bild mit und ohne, mindestens ein Viertel weniger Dreiecke, Schatten von Pflanzen hinter der Kamera bleiben, keine Pflanze und kein Dreieck geht verloren, Schalter „Boden und Ufer“ blendet weiter alles aus
-- Ruhige Kanten (#73): Mehrere kleine Bilder entsprechen dem vollen, bei langsamer Bewegung ändert sich von Bild zu Bild deutlich weniger, gleitet ohne Sprung, kein neuer Shader und kein neuer Speicher im Spiel, Schüsse und Regen kommen aus dem neuen Bild, der Ausweichweg ohne 4-fache Glättung geht
 - Blechlinge (#70): höchstens drei sichtbare Netze je Blechling, Arme, Beine und Schlüssel bewegen im gemeinsamen Netz die richtigen Ecken, der Schatten nutzt dieselben Gelenke
-- Bildrate (#68, #69): 40 und 30 stimmen bei 60 und 120 Hz genau, „Offen“ lässt nichts aus, die Wahl wird gemerkt, die Spielschleife hält sich daran, die automatische Schärfe misst an der Grenze
+- Bildrate (#68, #69): 40 und 30 stimmen bei 60 und 120 Hz genau, „Offen“ lässt nichts aus, die Wahl wird gemerkt, die Spielschleife hält sich daran
+- Auflösung (#81): nur „Voll“ und „Sparsam“, ein gespeichertes „Automatisch“ wird zu „Voll“
 - Messbericht (#68): Bekannte Bildzeiten kommen richtig wieder heraus, Pausen zählen nicht mit, höchstens drei Runden, geänderte Einstellungen werden vermerkt
 - Rundenstart (#79): Nach dem Kartenwechsel kommt in der Runde kein Grafikprogramm mehr dazu, der Bildschirm ist schon gemessen; ein Hänger steht mit Sekunde und Anlass im Messbericht
 - Schatten ohne Kopieren (#80): Keine Kopie der ganzen Karte mehr, Karte nur aus Tiefe; nach einem Grafik-Neustart durch das Gerät sind die Schatten wieder da
@@ -570,7 +571,6 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 | `js/water.js` | Wasser: Tiefenfarbe, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
 | `js/chief.js` | Petrols Anführer: Pläne, Bauen, Angriff, Gedächtnis |
 | `js/shadow.js` | Schattenkarte (nur Tiefe): Stehendes gemerkt, Bewegtes in jedem Bild |
-| `js/sharp.js` | Ruhige Kanten: zeitliche Kantenglättung aus mehreren kleineren Bildern |
 | `js/perf.js` | Messbericht: Bildzeiten je Runde mitschreiben und kopieren |
 | `js/bench.js` | Leistungstest: misst auf dem Gerät, was am meisten bremst |
 | `js/warm.js` | Vorbereiten im Ladebild, Start der Runde nach dem Kartenwechsel |

@@ -10,11 +10,6 @@ renderer.shadowMap.enabled=true;
 // device's own edge smoothing) without a separate post-processing pass.
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
   'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; vec3 o = max( color - 0.62, 0.0 ); return min( color, 0.62 ) + 0.33 * ( 1.0 - exp( -o / 0.33 ) ); }');
-// The picture is drawn smaller and put together from several frames (sharp.js): surfaces must keep the detail of the full
-// size. Every texture reading with two arguments takes a slightly finer step; decided once per page load.
-{const gl=renderer.getContext(),src=gl.shaderSource,K='#define texture2D texture\n';let on=false;try{on=renderer.capabilities.isWebGL2&&localStorage.getItem('kk-res')==='auto'&&localStorage.getItem('kk-gfx')!=='schnell';}catch(e){}
- const two=s=>{for(let i=s.indexOf('texture2D(');i>=0;i=s.indexOf('texture2D(',i+9)){let d=0,n=1;for(let j=i+9;j<s.length;j++){const c=s[j];if(c==='('||c==='[')d++;else if(c===')'||c===']'){if(!--d)break;}else if(c===','&&d===1)n++;}if(n!==2)return false;}return true;};
- if(on)gl.shaderSource=function(sh,s){if(s.includes(K)&&s.includes('pc_fragColor')&&!s.includes('KK_EXACT')){if(two(s))s=s.replace(K,'#define texture2D(a,b) texture(a,b,-0.6)\n');else renderer.kkCoarse=(renderer.kkCoarse||0)+1;}return src.call(this,sh,s);};}
 renderer.toneMapping=THREE.CustomToneMapping;renderer.toneMappingExposure=1.0;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 // Soft shadows read the shadow map 16 times for every pixel. From 22 m on a step of the map is about as small as a pixel,

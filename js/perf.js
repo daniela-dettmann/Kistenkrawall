@@ -13,7 +13,7 @@ const PERF={STEP:5,FIRST:15,MAX:360,rounds:[],cur:null,last:0};
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(PERF.rounds));}catch(e){}show();};
   // what is switched on, in one short line
   const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',lean:'Spiegelbild einfach',shade:'Schatten einfach',plain:'Ferne einfach'};
-    return gfxFine()?'Hoch: Auflösung '+(GFX.opt.dyn?'automatisch':GFX.opt.sharp?'voll':'sparsam')+', '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>(GFX.cap>=999?'FPS offen':'höchstens '+GFX.cap+' FPS')+' · '+look()+(typeof BGM!=='undefined'&&BGM.on?' · Musik im Hintergrund an':'');
+    return gfxFine()?'Hoch: Auflösung '+(GFX.opt.sharp?'voll':'sparsam')+', '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>(GFX.cap>=999?'FPS offen':'höchstens '+GFX.cap+' FPS')+' · '+look()+(typeof BGM!=='undefined'&&BGM.on?' · Musik im Hintergrund an':'');
 
   PERF.look=look;
 
@@ -50,7 +50,7 @@ const PERF={STEP:5,FIRST:15,MAX:360,rounds:[],cur:null,last:0};
     if(set!==r.set){r.set=set;r.rows.push({t:Math.round(r.t),note:set});}
     let u=0;for(const q of units)if(q.alive)u++;
     r.rows.push({t:Math.round(r.t),f:+(n*1000/sum).toFixed(1),p:Math.round(s[Math.min(n-1,Math.floor(n*0.95))]),w:Math.round(s[n-1]),j:+(js/n).toFixed(1),c:Math.round(calls/n),k:Math.round(tri/n/1000),
-      r:+(renderer.getPixelRatio()*(typeof SHARP!=='undefined'?SHARP.s:1)).toFixed(2),u,x:player?Math.round(player.x):0,z:player?Math.round(player.z):0,wx:DN.wx.s>0.15&&WX[DN.wx.kind]||'',n:DN.night>0.5?1:0});
+      r:+renderer.getPixelRatio().toFixed(2),u,x:player?Math.round(player.x):0,z:player?Math.round(player.z):0,wx:DN.wx.s>0.15&&WX[DN.wx.kind]||'',n:DN.night>0.5?1:0});
     if(r.rows.length>PERF.MAX)r.rows.splice(120,r.rows.length-PERF.MAX);   // the start matters most, so a very long round loses its middle
     r.end=Date.now();clear();
   };
@@ -76,7 +76,7 @@ const PERF={STEP:5,FIRST:15,MAX:360,rounds:[],cur:null,last:0};
   PERF.when=t=>{const d=new Date(t);return two(d.getDate())+'.'+two(d.getMonth()+1)+'. '+clock(t)+' Uhr';};   // the clock of the device
   PERF.text=()=>{
     const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),L=['Kistenkrawall Messbericht','Version: '+appVersion()+' · '+diagDevice(),'Kopiert: '+PERF.when(Date.now()),
-      'Bild: '+renderer.domElement.width+' × '+renderer.domElement.height+' · Bildschirm '+num(window.devicePixelRatio||1,1)+'-fach, '+(GFX.hz||'?')+' Hz im Browser · '+(gfxOn('dyn')&&SHARP.how?'Kanten '+SHARP.how+' · ':'')+(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))];
+      'Bild: '+renderer.domElement.width+' × '+renderer.domElement.height+' · Bildschirm '+num(window.devicePixelRatio||1,1)+'-fach, '+(GFX.hz||'?')+' Hz im Browser · '+(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))];
     if(!PERF.rounds.some(r=>r.rows.length))L.push('Noch keine Runde gemessen.');
     let nth=0;for(const r of PERF.rounds.slice().reverse()){const s=PERF.sum(r);if(!s)continue;   // the newest first
       L.push('',(nth++?'Ältere Runde: ':'Neueste Runde: ')+r.map+(r.xmas?' (Weihnachten)':'')+(r.at?' · '+PERF.when(r.at)+' bis '+clock(r.end):r.end?' · bis '+PERF.when(r.end):'')+(r.v?' · Version '+r.v:'')+(r.gap!==null?' · '+r.gap+' s nach der Runde davor':''),'Einstellungen: '+(r.set0||r.set),

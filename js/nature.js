@@ -59,7 +59,7 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
   });
 
   /* ---------- Foliage material ---------- */
-  // the alpha of leaves only decides which samples they cover; in the picture it stays 1 (sharp.js reads it)
+  // the alpha of leaves only decides which samples they cover; in the picture it stays 1
   const KEEP={blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
   function foliage(map,o){
     const m=new THREE.MeshPhongMaterial(Object.assign({color:0xffffff,map,alphaTest:0.42,side:THREE.DoubleSide,vertexColors:true,specular:0x10140c,shininess:14},KEEP,o||{}));

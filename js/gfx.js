@@ -27,15 +27,14 @@ const gfxFine=()=>GFX.mode==='schoen';
 /* Extras that cost the most (settings › Grafik), each with its own switch; they only count on „Hoch“.
    mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · ground: materials of the ground, plants on the banks
    Three that save work (Danielas Wunsch, 25 and 27 Dec 2026): lean: simpler mirror image · shade: simpler shapes throw the shadows · plain: the distance is drawn
-   more simply. The resolution is one choice instead of two switches (Danielas Wunsch, 27 Dec 2026), GFX.res: voll · auto (sharp.js) ·
-   spar. It sets sharp (up to 2 pixels per point instead of 1.5) and dyn (fewer pixels while it gets tight). „Voll“ comes first: on
-   Daniela's iPhone a third of the pixels was softer and not faster. */
-GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,shade:true,plain:true,dyn:false};
-GFX.RES={voll:[true,false],auto:[true,true],spar:[false,false]};
-GFX.setRes=k=>{GFX.res=GFX.RES[k]?k:'voll';[GFX.opt.sharp,GFX.opt.dyn]=GFX.RES[GFX.res];};
+   more simply. The resolution is one choice instead of two switches (Danielas Wunsch, 27 Dec 2026), GFX.res: voll · spar. It sets
+   sharp (up to 2 pixels per point instead of 1.5). „Automatisch“ is gone (28 Dec 2026): on Daniela's iPhone it was softer and slower. */
+GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,shade:true,plain:true};
+GFX.setRes=k=>{GFX.res=k==='spar'?k:'voll';GFX.opt.sharp=GFX.res==='voll';};   // an „auto“ stored earlier becomes voll
+GFX.top=1;   // pixels per point
 GFX.far={value:0};   // 1: simpler ground in the distance (ground.js)
 GFX.grd={value:0};   // 1: the ground wears the materials of ground.js
-for(const k in GFX.opt)if(k!=='sharp'&&k!=='dyn')try{const v=localStorage.getItem('kk-g-'+k);if(v!==null)GFX.opt[k]=v!=='0';}catch(e){}
+for(const k in GFX.opt)if(k!=='sharp')try{const v=localStorage.getItem('kk-g-'+k);if(v!==null)GFX.opt[k]=v!=='0';}catch(e){}
 {let v='voll';try{v=localStorage.getItem('kk-res')||v;}catch(e){}GFX.setRes(v);}
 const gfxOn=k=>gfxFine()&&GFX.opt[k];
 
@@ -408,7 +407,7 @@ window.fpsSkip=now=>{
   next=Math.max(next,now-step)+step;   // when it is too slow anyway, the next refresh is drawn
   return false;};}
 {const _r=window.gfxRender;window.gfxRender=function(){GFX.drawn++;_r();};}
-for(const b of document.querySelectorAll('#capSeg button'))b.addEventListener('click',()=>{GFX.want=+b.dataset.cap;try{localStorage.setItem('kk-cap',GFX.want);}catch(e){}GFX.screen();GFX.dyn.reset();});
+for(const b of document.querySelectorAll('#capSeg button'))b.addEventListener('click',()=>{GFX.want=+b.dataset.cap;try{localStorage.setItem('kk-cap',GFX.want);}catch(e){}GFX.screen();});
 GFX.screen();
 
 /* ---------- FPS display: frames per second, time per frame, draw calls ---------- */
@@ -428,51 +427,14 @@ GFX.screen();
     if(now-t0<500)return;
     const fps=n*1000/(now-t0);GFX.fps=fps;
     el.style.visibility=on&&['#panelSettings','#panelHelp'].some(q=>{const p=$(q);return p&&!p.hidden&&!$('#menu').hidden;})?'hidden':'';   // never on top of the settings
-    if(on)el.textContent=Math.round(fps)+' FPS'+(GFX.cap<60?' (höchstens '+GFX.cap+')':'')+(GFX.hz>70?' · Bildschirm '+GFX.hz+' Hz':'')+' · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(typeof SHARP!=='undefined'&&SHARP.s<1?' · Auflösung '+Math.round(SHARP.s*100)+' %':'')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
+    if(on)el.textContent=Math.round(fps)+' FPS'+(GFX.cap<60?' (höchstens '+GFX.cap+')':'')+(GFX.hz>70?' · Bildschirm '+GFX.hz+' Hz':'')+' · längstes Bild '+Math.round(worst)+' ms · '+renderer.info.render.calls+' Aufrufe · '+Math.round(renderer.info.render.triangles/1000)+'k Dreiecke · '+(gfxFine()?'Hoch':'Niedrig')+(state==='menu'&&typeof WARM!=='undefined'&&WARM.ms?' · geladen in '+(WARM.ms/1000).toFixed(1).replace('.',',')+' s':'');
     n=0;t0=now;worst=0;
-  })(t0);
-})();
-
-/* ---------- Automatic sharpness (settings › Grafik) ----------
-   Decides how many pixels are drawn per picture; js/sharp.js puts the full size together from several pictures. s is the
-   side length, 1 = full resolution. It starts at hi(), not at 1: less heat, so the iPhone throttles later. Too slow: down by
-   as much as the missing time suggests, in small portions. Whether there is room for more only shows by trying (the limit
-   hides it), so after a failed try the next one waits longer. It never gives up: a phone that keeps throttling looks as if
-   fewer pixels did not help (Daniela's report of 27 December: 40 FPS, then full resolution again and 26 to 33). */
-GFX.dyn={s:1,top:1,wait:4,good:0,bad:0,up:0,
-  min(){return Math.min(1,Math.max(0.6,1.1/this.top));},
-  hi(){return Math.max(0.8,this.min());},
-  ratio(){return this.top*(gfxOn('dyn')?this.s:1);},
-  reset(){this.s=gfxOn('dyn')?this.hi():1;this.wait=4;this.good=this.bad=this.up=0;},
-  // called about once a second with the frame rate; true when the resolution has to change
-  step(fps){
-    const s0=this.s,f=fps/Math.min(60,GFX.cap);   // measured against what is allowed
-    if(this.up>0)this.up--;
-    if(f<0.95){
-      this.good=0;if(f>0.85&&++this.bad<2)return false;   // a single hitch is no reason
-      if(this.up>0){this.wait=Math.min(60,this.wait*2);this.up=0;}                 // the last try was too much
-      if(this.s>this.min()+1e-6){
-        const want=this.s*Math.sqrt(Math.max(0.1,1-(1-f)/0.7));                     // about 70 % of the time goes into pixels
-        this.s=Math.max(this.min(),this.s-Math.min(0.12,Math.max(0.02,this.s-want)));
-      }
-    }else{this.bad=0;if(f<=0.98)this.good=0;else if(this.s<this.hi()&&++this.good>=this.wait){this.s=Math.min(this.hi(),this.s+0.03);this.good=0;this.up=4;}}
-    return this.s!==s0;
-  }};
-(function(){
-  let n=0,t0=performance.now(),prev=t0,seen=0;
-  (function tick(now){
-    requestAnimationFrame(tick);if(GFX.drawn===seen)return;seen=GFX.drawn;
-    const d=now-prev;prev=now;
-    if(state!=='play'||document.hidden||!gfxOn('dyn')||navigator.webdriver||d>250){n=0;t0=now;return;}   // pauses and loading do not count
-    n++;if(now-t0<1000)return;
-    const fps=n*1000/(now-t0);n=0;t0=now;GFX.dyn.step(fps);
   })(t0);
 })();
 
 /* ---------- Quality switch ---------- */
 function gfxApply(){
-  const top0=GFX.dyn.top;GFX.dyn.top=Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5);if(!gfxOn('dyn')||GFX.dyn.s===1||top0!==GFX.dyn.top)GFX.dyn.reset();
-  renderer.setPixelRatio(GFX.dyn.top);if(!gfxOn('dyn')&&typeof SHARP!=='undefined'&&SHARP.free)SHARP.free();GFX.far.value=gfxOn('plain')?1:0;
+  GFX.top=Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5);renderer.setPixelRatio(GFX.top);GFX.far.value=gfxOn('plain')?1:0;
   const s=gfxFine()?2048:1024;
   if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map&&!(typeof SHADOW!=='undefined'&&SHADOW.on)){sun.shadow.map.dispose();sun.shadow.map=null;}}
   if(GFX.contact)GFX.contact.visible=gfxFine();
@@ -483,7 +445,6 @@ function gfxApply(){
   if(!GFX.texs){GFX.texs=new Set(Object.values(TX));scene.traverse(o=>{if(o.material&&o.material.map)GFX.texs.add(o.material.map);});}
   for(const t of GFX.texs)if(t&&t.isTexture&&t.anisotropy!==an){t.anisotropy=an;t.needsUpdate=true;}
   if(typeof resize==='function')resize();
-  if(gfxOn('dyn')&&typeof WARM!=='undefined'&&WARM.done&&SHARP.warm&&!SHARP.rt)SHARP.warm();   // switched on in the settings: prepare it there, not in the next second of play
   for(const b of document.querySelectorAll('#gfxSeg button'))b.setAttribute('aria-pressed',b.dataset.g===GFX.mode?'true':'false');
   // soft shadows (settings › Grafik): PCF soft or plain PCF; materials are rebuilt once when it changes
   const st=GFX.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
