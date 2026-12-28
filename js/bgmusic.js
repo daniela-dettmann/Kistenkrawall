@@ -16,7 +16,8 @@
 //  - finished pieces are kept in the Cache Storage ('kk-bgm', kept by sw.js across updates) and only rendered again
 //    when the music volume or the piece itself changed;
 //  - a piece is rendered in small steps with breaks in between, so the page stays responsive;
-//  - rendering only starts a few seconds after the last tap, never during a fight.
+//  - rendering only starts a few seconds after the last tap, and only in the menu. Until #82 it also ran in the quiet
+//    phase of a round, for half a minute and more. A round started meanwhile puts it on hold until the menu is back.
 const BGM=(()=>{
   const RATE=22050,NAMES={menu:'Titelmusik',ruhe:'Bauruhe',angriff:'Angriffswelle',ruhe_x:'Bauruhe (Weihnachten)',angriff_x:'Angriffswelle (Weihnachten)',menu_x:'Titelmusik (Weihnachten)'};
   const STORE='kk-bgm',STEP=3,BREAK=40,IDLE=4000;   // render STEP seconds of music, then a BREAK (ms); start IDLE ms after the last tap
@@ -24,10 +25,11 @@ const BGM=(()=>{
   let on=false;
   try{if(localStorage.getItem('kk-bgm')==='1')on=true;}catch(e){}
   const files={};       // name -> {url, level}
-  let el=null,busy=null,cur=null,unlocked=false,front=!document.hidden,loaded=false,loading=false,lastTap=0;
+  let el=null,busy=null,held=false,cur=null,unlocked=false,front=!document.hidden,loaded=false,loading=false,lastTap=0;
   const level=()=>musicVol*mainVol;
   const title=n=>'Kistenkrawall – '+(NAMES[n]||n);
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const calm=async()=>{while(state!=='menu'){held=true;await wait(500);}held=false;};   // rendering is on hold outside the menu
   const note=t=>{if(typeof PERF!=='undefined'&&PERF.mark)PERF.mark(t);};   // for the measuring report: did a hitch come from here?
   // the pieces the game can want right now: the one playing first, then the other one of the round, then the title
   function wanted(){
@@ -54,6 +56,7 @@ const BGM=(()=>{
   }
   // render one loop of a piece (intro, then the loop twice; the second loop already holds the echo of the first),
   // in steps: the offline context stops every STEP seconds, the next notes are scheduled, and after a break it goes on
+  // (with a limit, as in the browser test, it is a short piece that does not wait for the menu)
   async function render(name,lv,limit){
     const tr=MUSIC.tracks[name],sd=60/tr.bpm/4,st=tr.steps||16,dur=secs=>secs.reduce((a,s)=>a+tr.sections[s].bars.length*st*sd,0);
     const intro=dur(tr.intro||[]),loop=limit?Math.min(limit,dur(tr.loop)):dur(tr.loop),end=0.05+intro+2*loop;
@@ -63,14 +66,14 @@ const BGM=(()=>{
     if(typeof ctx.suspend!=='function')all();
     else for(let t=STEP;t<end;t+=STEP){
       const at=t;
-      try{ctx.suspend(at).then(()=>{m.renderTo(Math.min(end,at+STEP+1));setTimeout(()=>ctx.resume(),BREAK);},all);}catch(e){all();}
+      try{ctx.suspend(at).then(()=>{m.renderTo(Math.min(end,at+STEP+1));setTimeout(async()=>{if(!limit)await calm();ctx.resume();},BREAK);},all);}catch(e){all();}
     }
     const buf=await ctx.startRendering(),from=Math.round((0.05+intro+loop)*RATE),n=Math.round(loop*RATE);
     const b=new DataView(new ArrayBuffer(44+n*4));header(b,n);
     const L=buf.getChannelData(0),R=buf.getChannelData(1);
     for(let i0=0;i0<n;i0+=RATE*4){   // also the conversion in steps
       for(let i=i0,e=Math.min(n,i0+RATE*4);i<e;i++){b.setInt16(44+i*4,Math.max(-1,Math.min(1,L[from+i]))*32767,true);b.setInt16(46+i*4,Math.max(-1,Math.min(1,R[from+i]))*32767,true);}
-      await wait(0);
+      await wait(0);if(!limit)await calm();
     }
     return new Blob([b.buffer],{type:'audio/wav'});
   }
@@ -87,7 +90,7 @@ const BGM=(()=>{
       const lv=level(),blob=await render(name,lv,limit);
       use(name,blob,lv);
       try{const c=await caches.open(STORE);await c.put(key(name),new Response(blob,{headers:{'content-type':'audio/wav','x-level':String(lv),'x-stamp':stamp(name)}}));}catch(e){}
-    }finally{busy=null;info();note('Musikdatei fertig');}
+    }finally{busy=null;held=false;info();note('Musikdatei fertig');}
   }
   // the pieces rendered earlier on this device (after a map change, a restart or an update)
   async function load(){
@@ -105,14 +108,15 @@ const BGM=(()=>{
     }catch(e){console.error(e);}
     loading=false;loaded=true;info();note('Musikdateien aus dem Speicher geholt');sync();
   }
-  // one piece at a time, only while the player is not tapping, never during a fight
+  // one piece at a time, only in the menu and while the player is not tapping; the title comes last, it is by far the
+  // longest, and the pieces of the round should be ready before the round begins
   async function work(){
     if(busy||!on||!unlocked||document.hidden)return;
     if(!loaded){load();return;}
     if(navigator.webdriver&&!BGM.allowInTests)return;   // the browser test renders short pieces itself
-    if(state==='play'&&!(peaceT>0))return;
+    if(state!=='menu')return;
     if(performance.now()-lastTap<IDLE)return;
-    const next=wanted().find(n=>!fresh(n));
+    const next=wanted().sort((a,b)=>/^menu/.test(a)-/^menu/.test(b)).find(n=>!fresh(n));
     if(!next||level()<=0)return;
     try{await prepare(next);}catch(e){console.error(e);}
     sync();
@@ -190,11 +194,11 @@ const BGM=(()=>{
     let t='';
     if(on&&soundOn){
       const ready=wanted().filter(fresh).map(n=>NAMES[n]);
-      if(busy)t='Wird vorbereitet: '+NAMES[busy]+' …';
+      if(busy)t=held?'Angefangen: '+NAMES[busy]+'. Geht im Hauptmenü weiter.':'Wird vorbereitet: '+NAMES[busy]+' …';
       else if(!loaded)t=unlocked?'Wird geladen …':'Startet nach dem ersten Tippen';
       else if(level()<=0)t='Musik steht auf 0';
       else if(ready.length&&ready.length===wanted().length)t='Bereit: '+ready.join(', ');
-      else t=(ready.length?'Bereit: '+ready.join(', ')+'. ':'')+'Der Rest wird vorbereitet, sobald du kurz nichts tippst (nicht im Kampf).';
+      else t=(ready.length?'Bereit: '+ready.join(', ')+'. ':'')+'Der Rest wird vorbereitet, sobald du im Hauptmenü kurz nichts tippst.';
     }
     if(t&&last)t+=' '+last;
     i.hidden=!t;if(i.textContent!==t)i.textContent=t;
@@ -208,5 +212,5 @@ const BGM=(()=>{
   });
   for(const b of document.querySelectorAll('.sndBtn'))b.addEventListener('click',()=>{syncUI();sync();});
   syncUI();
-  return {prepare,sync,load,files,get el(){return el;},get on(){return on;},get unlocked(){return unlocked;},get front(){return front;},get loaded(){return loaded;},get busy(){return busy;},wanted,fresh,info,allowInTests:false};
+  return {prepare,sync,load,files,get el(){return el;},get on(){return on;},get unlocked(){return unlocked;},get front(){return front;},get loaded(){return loaded;},get busy(){return busy;},get held(){return held;},wanted,fresh,info,allowInTests:false};
 })();

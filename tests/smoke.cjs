@@ -471,6 +471,19 @@ async function main() {
   check(await page.evaluate(() => !BGM.on && BGM.el.paused && localStorage.getItem('kk-bgm') === '0' && document.querySelector('#bgmToggle').getAttribute('aria-checked') === 'false'),
     'Schalter „Musik im Hintergrund“ aus: Tondatei hält an, Einstellung wird gemerkt');
   await page.evaluate(() => { document.querySelector('#bgmToggle').click(); });
+  // the files are only prepared in the menu; a round started meanwhile puts the work on hold (#82)
+  { const r = await page.evaluate(async () => {
+      const W = ms => new Promise(f => setTimeout(f, ms)), until = async (f, s) => { for (let i = 0; i < s * 20 && !f(); i++) await W(50); return !!f(); };
+      await until(() => BGM.unlocked && BGM.loaded, 10); for (const k in BGM.files) if (!/^menu/.test(k)) delete BGM.files[k];
+      BGM.allowInTests = true; const began = await until(() => BGM.busy, 12), first = BGM.busy;
+      startGame(); const held = await until(() => BGM.held, 10); await W(1500); BGM.info();
+      const round = { peace: peaceT > 0, still: BGM.held && BGM.busy === first && !BGM.files[first], info: document.querySelector('#bgmInfo').textContent };
+      toMenu(); const done = await until(() => BGM.files[first], 40);
+      BGM.allowInTests = false; await until(() => !BGM.busy, 5);
+      startGame(); BGM.allowInTests = true; const idle = !await until(() => BGM.busy, 6.5), missing = BGM.wanted().some(n => !BGM.fresh(n)); BGM.allowInTests = false; toMenu();
+      return { began, first, held, round, done, idle, missing }; });
+    check(r.began && /^ruhe/.test(r.first) && r.held && r.round.peace && r.round.still && /Hauptmenü/.test(r.round.info) && r.done && r.idle && r.missing,
+      'Musik im Hintergrund: Dateien werden nur im Menü gerechnet, in der Runde ruht die Arbeit und geht im Menü weiter (' + JSON.stringify(r) + ')'); }
   }
 
   if (part(5)) {   // Weihnachtsedition
