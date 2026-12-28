@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 28. Dezember 2026 · Live-Version auf `main`: `b26e5bb` (PR #81: Auflösung „Automatisch“ entfernt)
+Stand: 28. Dezember 2026 · Live-Version auf `main`: `d508e86` (PR #82: Musikdateien nur im Hauptmenü, Laub und Boden günstiger zeichnen)
 
 ## Links
 
