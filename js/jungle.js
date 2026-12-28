@@ -90,7 +90,7 @@ if(JUNGLE)(function(){
     [[parts,mats[0]],[dark,mats[1]],[green,mats[2]]].forEach(([l,m])=>add(new THREE.Mesh(bake(l),m),false));
     mats[2].side=THREE.DoubleSide;
     URB.fadeable.push({b:{x0:-TH,x1:TH,z0:-TH,z1:TH,h:J.th_h+4},mats});
-    for(const m of mats){m.transparent=true;m.userData.kkFade=1;}
+    for(const m of mats)m.userData.kkFade=1;
     URB.temple=mats;
     if(X){   // lights along the tier edges and round the shrine
       for(let k=1;k<=4;k++){const e=TH-inset*(k-1),y=y0+tierH*k+0.12;

@@ -9,9 +9,11 @@
    - Alle Karten bestehen nur aus Tiefe mit 16 Bit (2 mm je Stufe). Vorher hatten sie zusätzlich Farbe, und die ganze Karte
      wurde in jedem Bild erst kopiert und dann noch einmal geladen: rund 100 MB je Bild, sechsmal so viel wie das Bild
      selbst. Jetzt übernimmt eine einzige Fläche die gemerkte Karte im selben Durchgang wie die beweglichen Schatten.
+   - Weiche Schatten lesen die Karte je Bildpunkt 4-mal statt 16-mal, weiter weg und auf Laub 1-mal statt 4-mal: Der Chip
+     vergleicht vier Nachbarn auf einmal und mischt sie gleich (sampler2DShadow). Heraus kommt derselbe Schatten.
    Ohne WebGL 2 bleibt es beim alten Weg (jedes zweite Bild). */
 'use strict';
-const SHADOW={on:false,cycles:0,full:0,steps:0,bare:false,parts:5,hold:false,dirty:false,moving:0,reset:null};
+const SHADOW={on:false,chip:false,cycles:0,full:0,steps:0,bare:false,parts:5,hold:false,dirty:false,moving:0,reset:null};
 (function(){
   let SM=renderer.shadowMap,orig=SM.render;const gl=renderer.getContext();
   if(!renderer.capabilities.isWebGL2||!gl.blitFramebuffer)return;
@@ -23,6 +25,45 @@ const SHADOW={on:false,cycles:0,full:0,steps:0,bare:false,parts:5,hold:false,dir
   {const C=THREE.ShaderChunk,k='step( compare, unpackRGBAToDepth( texture2D( depths, uv ) ) )',s=C.shadowmap_pars_fragment;
    if(!s.includes(k)){SHADOW.on=false;return;}
    C.shadowmap_pars_fragment='precision highp sampler2D;\n'+s.replace(k,'step( compare, texture2D( depths, uv ).r )')+'\nprecision lowp sampler2D;\n';}
+  /* Can the chip compare and mix four neighbours by itself? Asked once with a tiny map: the left half is in front of the
+     asked depth, the right half behind it, so exactly between them the answer has to be one half. */
+  const ask=()=>{const G=gl,s=(k,c)=>{const q=G.createShader(k);G.shaderSource(q,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+c);G.compileShader(q);return q;};
+    const p=G.createProgram(),d=G.createTexture(),c=G.createTexture(),f=G.createFramebuffer(),px=new Uint8Array(4);let ok=false;
+    try{
+      G.attachShader(p,s(G.VERTEX_SHADER,'void main(){gl_Position=vec4(0.0,0.0,0.0,1.0);gl_PointSize=1.0;}'));G.attachShader(p,s(G.FRAGMENT_SHADER,'uniform sampler2DShadow t;out vec4 o;void main(){o=vec4(texture(t,vec3(0.5,0.5,0.5)),texture(t,vec3(0.25,0.5,0.5)),texture(t,vec3(0.75,0.5,0.5)),1.0);}'));G.linkProgram(p);
+      if(!G.getProgramParameter(p,G.LINK_STATUS))return false;
+      G.activeTexture(G.TEXTURE0);G.bindTexture(G.TEXTURE_2D,c);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,1,1,0,G.RGBA,G.UNSIGNED_BYTE,null);
+      G.bindFramebuffer(G.FRAMEBUFFER,f);G.framebufferTexture2D(G.FRAMEBUFFER,G.COLOR_ATTACHMENT0,G.TEXTURE_2D,c,0);
+      G.bindTexture(G.TEXTURE_2D,d);G.pixelStorei(G.UNPACK_ALIGNMENT,4);G.pixelStorei(G.UNPACK_FLIP_Y_WEBGL,false);G.texImage2D(G.TEXTURE_2D,0,G.DEPTH_COMPONENT16,2,2,0,G.DEPTH_COMPONENT,G.UNSIGNED_SHORT,new Uint16Array([0,65535,0,65535]));chipRead();
+      G.viewport(0,0,1,1);G.disable(G.BLEND);G.disable(G.DEPTH_TEST);G.disable(G.SCISSOR_TEST);G.disable(G.CULL_FACE);G.disable(G.STENCIL_TEST);G.colorMask(true,true,true,true);G.bindVertexArray(null);G.useProgram(p);G.uniform1i(G.getUniformLocation(p,'t'),0);G.drawArrays(G.POINTS,0,1);
+      G.readPixels(0,0,1,1,G.RGBA,G.UNSIGNED_BYTE,px);ok=Math.abs(px[0]-128)<8&&px[1]<4&&px[2]>251&&!G.getError();
+    }finally{G.deleteProgram(p);G.deleteTexture(d);G.deleteTexture(c);G.deleteFramebuffer(f);renderer.resetState();}
+    return ok;};
+  function chipRead(){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);}
+  /* The soft edge of three.js is a square of 3 x 3 steps, each mixed with its neighbours. Along one line that weighs four steps
+     with (1-f), 1, 1, f, and two mixed readings at the right places give exactly the same, in both directions four. */
+  {const C=THREE.ShaderChunk,s=C.shadowmap_pars_fragment,u='uniform sampler2D directionalShadowMap[',e='\nvec2 cubeToUV( vec3 v',i=s.indexOf('vec2 cubeToUV( vec3 v');
+   if(renderer.kkSoft4&&s.includes(u)&&i>0){try{SHADOW.chip=ask();}catch(x){console.warn(x);}}
+   if(SHADOW.chip)C.shadowmap_pars_fragment='precision highp sampler2DShadow;\n'+s.slice(0,i).replace(u,'uniform sampler2DShadow directionalShadowMap[')+`float getShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+   vec3 q=shadowCoord.xyz/shadowCoord.w;q.z+=shadowBias;vec2 e=abs(q.xy-0.5)*2.0;float out1=smoothstep(0.84,0.99,max(e.x,e.y));if(out1>=1.0||q.z>1.0)return 1.0;
+   float r=1.0;
+   #ifndef KK_SOFT4
+   float w=1.0/gl_FragCoord.w,far=clamp((w-18.0)*0.25,0.0,1.0);
+   if(far<1.0){vec2 t=1.0/shadowMapSize;
+     #ifdef SHADOWMAP_TYPE_PCF_SOFT
+     vec2 f=fract(q.xy*shadowMapSize+0.5),c=q.xy-f*t,a=2.0-f,b=1.0+f,u=c+(1.0/a-1.0)*t,v=c+(f/b+1.0)*t;
+     r=(texture(shadowMap,vec3(u,q.z))*a.x*a.y+texture(shadowMap,vec3(v.x,u.y,q.z))*b.x*a.y+texture(shadowMap,vec3(u.x,v.y,q.z))*a.x*b.y+texture(shadowMap,vec3(v,q.z))*b.x*b.y)/9.0;
+     #else
+     vec2 h=0.5*t;r=(texture(shadowMap,vec3(q.xy-h,q.z))+texture(shadowMap,vec3(q.xy+h,q.z))+texture(shadowMap,vec3(q.x-h.x,q.y+h.y,q.z))+texture(shadowMap,vec3(q.x+h.x,q.y-h.y,q.z)))*0.25;
+     #endif
+   }
+   if(far>0.0)r=mix(r,texture(shadowMap,q),far);
+   #else
+   r=texture(shadowMap,q);
+   #endif
+   return mix(r,1.0,out1);}
+  `+s.slice(i);}
   // a map of depth only. three always adds a colour picture; it is taken off again, so the chip never has to load or store it
   function mk(n){
     const t=new THREE.WebGLRenderTarget(n,n,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthTexture:new THREE.DepthTexture(n,n,THREE.UnsignedShortType),stencilBuffer:false});
@@ -91,7 +132,7 @@ const SHADOW={on:false,cycles:0,full:0,steps:0,bare:false,parts:5,hold:false,dir
     if(!SM.enabled||(!SM.autoUpdate&&!SM.needsUpdate)||!lights.length)return;
     if(scn!==scene||lights.length!==1||lights[0]!==sun)return orig.call(SM,lights,scn,cam);
     const n=sun.shadow.mapSize.x,t=performance.now();
-    if(!out||out.width!==n){if(out)free();out=mk(n);shown={texture:out.depthTexture,width:n,height:n,dispose(){}};front.rt=mk(n);back.rt=mk(n);front.ok=false;job=null;sun.shadow.camera.updateProjectionMatrix();}
+    if(!out||out.width!==n){if(out)free();out=mk(n);if(SHADOW.chip){renderer.state.bindTexture(gl.TEXTURE_2D,renderer.properties.get(out.depthTexture).__webglTexture);chipRead();}shown={texture:out.depthTexture,width:n,height:n,dispose(){}};front.rt=mk(n);back.rt=mk(n);front.ok=false;job=null;sun.shadow.camera.updateProjectionMatrix();}
     collect();
     now.pos.copy(sun.matrixWorld);now.tgt.copy(sun.target.matrixWorld);now.c.setFromMatrixPosition(now.tgt);now.off.setFromMatrixPosition(now.pos).sub(now.c);
     const shift=front.c.distanceTo(now.c),turn=front.off.distanceTo(now.off);

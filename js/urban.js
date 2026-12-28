@@ -476,7 +476,7 @@ if(URBAN)(function(){
   }
 
   /* ---------- See-through: a building between the camera and the own Blechling fades ---------- */
-  for(const f of fadeable)for(const m of f.mats){m.transparent=true;m.userData.kkFade=1;}
+  for(const f of fadeable)for(const m of f.mats)m.userData.kkFade=1;
   const _uc=updateCamera;
   updateCamera=function(dt){
     _uc(dt);
@@ -490,7 +490,7 @@ if(URBAN)(function(){
           let ta=(lo-a)/d,tb=(hi-a)/d;if(ta>tb){const q=ta;ta=tb;tb=q;}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>=t1)return false;}
         return t0<0.98;
       })();
-      for(const m of f.mats){const want=hit?0.28:1;m.userData.kkFade+=(want-m.userData.kkFade)*Math.min(1,dt*8);m.opacity=m.userData.kkFade;m.depthWrite=m.opacity>0.95;}
+      for(const m of f.mats){const want=hit?0.28:1;m.userData.kkFade+=(want-m.userData.kkFade)*Math.min(1,dt*8);if(m.userData.kkFade>0.995)m.userData.kkFade=1;m.opacity=m.userData.kkFade;m.depthWrite=m.opacity>0.95;m.transparent=m.opacity<1;}   // solid unless it fades: a see-through wall is drawn after the ground, which was then computed for nothing
     }
   };
   URB.fadeable=fadeable;

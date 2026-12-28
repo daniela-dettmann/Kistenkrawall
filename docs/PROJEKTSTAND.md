@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 28. Dezember 2026 · Live-Version auf `main`: `02652e3` (PR #80: Schatten ohne ständiges Kopieren)
+Stand: 28. Dezember 2026 · Live-Version auf `main`: `b26e5bb` (PR #81: Auflösung „Automatisch“ entfernt)
 
 ## Links
 
@@ -96,6 +96,7 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `02652e3` (PR #80: Schatten
 | #79 | Zwei Ruckler beim Rundenstart behoben, Messbericht nennt jeden Hänger mit Sekunde und Vorgeschichte (nach Danielas Hinweis vom 28. Dezember: Hänger gut fünf Sekunden nach dem Start) | gemergt |
 | #80 | Schatten ohne ständiges Kopieren: gleiche Schatten, aber je Bild nur noch rund ein Fünftel der Datenmenge (Danielas Zusage vom 28. Dezember) | gemergt |
 | #81 | „Automatisch“ bei der Auflösung entfernt, es bleiben „Voll“ und „Sparsam“ (Danielas Zusage vom 28. Dezember) | gemergt |
+| #82 | Musikdateien werden nur noch im Hauptmenü umgerechnet, nie mehr in einer Runde. Blätter, Boden und durchsichtige Flächen kosten weniger, mit Schalter „Laub und Boden vereinfachen“ (Danielas Zusagen vom 28. Dezember) | gemergt |
 
 ## Was umgesetzt ist
 
@@ -141,7 +142,7 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `02652e3` (PR #80: Schatten
   - Sieg-Fanfare und Niederlage-Posaune
 - Im Pausenmenü ist die Musik leiser, bei viel Geballer wird sie etwas zurückgenommen.
 - Tonstudio: alle Musikstücke und Effekte zum Anhören, mit Taktanzeige und Übergangstest Bauruhe ↔ Angriff.
-- Musik im Hintergrund (#52, `js/bgmusic.js`, Einstellungen › Ton, seit #53 ab Werk aus, „Noch im Test“): iOS hält Web Audio im Hintergrund an. Deshalb rechnet das Spiel jedes Stück, das es gerade braucht, einmal als Tondatei (WAV, 22 kHz, etwa 3 bis 4 MB im Speicher je Stück), in der Lautstärke Musik × Gesamt, weil iOS die Lautstärke eines `<audio>`-Elements nicht ändern lässt. Gerechnet wird nur im Menü, in der Pause oder in der Bauruhe, ein Stück nach dem anderen (auf Danielas iPhone 6 bis 12 Sekunden je Stück), seit #54 erst 4 Sekunden nach dem letzten Tippen und in Häppchen von 3 Sekunden Musik mit kurzen Pausen. Fertige Stücke bleiben im Cache-Speicher `kk-bgm` (der Service Worker löscht ihn bei Updates nicht) und überstehen so Kartenwechsel, Neustarts und Updates; ändert sich ein Stück im Code, wird es neu gerechnet. Unter dem Schalter steht, welche Stücke bereit sind. Vorne spielt die Musik wie bisher, die Tondatei läuft stumm mit; geht die App weg, wird sie laut (und neu gestartet, wenn iOS sie angehalten hat), beim Zurückkommen wieder stumm. Ändert sich die Musiklautstärke um mehr als 20 %, wird neu gerechnet; steht sie auf 0, läuft im Hintergrund nichts. Titel „Kistenkrawall – …“ mit Pause und Abspielen auf dem Sperrbildschirm. Seit #62 fragt das Spiel die Freigabe mit einer hörbar geschalteten, aber leeren Datei ab, damit nur ein echter Tipp zählt, und zeigt unter dem Schalter, wie es beim letzten Wegwischen lief.
+- Musik im Hintergrund (#52, `js/bgmusic.js`, Einstellungen › Ton, seit #53 ab Werk aus, „Noch im Test“): iOS hält Web Audio im Hintergrund an. Deshalb rechnet das Spiel jedes Stück, das es gerade braucht, einmal als Tondatei (WAV, 22 kHz, etwa 3 bis 4 MB im Speicher je Stück), in der Lautstärke Musik × Gesamt, weil iOS die Lautstärke eines `<audio>`-Elements nicht ändern lässt. Gerechnet wird seit #82 nur im Hauptmenü (vorher auch in der Pause und mitten in der Runde in der Bauruhe), ein Stück nach dem anderen, zuerst die Stücke der Runde und zuletzt die lange Titelmusik; beginnt vorher eine Runde, ruht die Arbeit und geht im Hauptmenü weiter (auf Danielas iPhone 6 bis 12 Sekunden je Stück), seit #54 erst 4 Sekunden nach dem letzten Tippen und in Häppchen von 3 Sekunden Musik mit kurzen Pausen. Fertige Stücke bleiben im Cache-Speicher `kk-bgm` (der Service Worker löscht ihn bei Updates nicht) und überstehen so Kartenwechsel, Neustarts und Updates; ändert sich ein Stück im Code, wird es neu gerechnet. Unter dem Schalter steht, welche Stücke bereit sind. Vorne spielt die Musik wie bisher, die Tondatei läuft stumm mit; geht die App weg, wird sie laut (und neu gestartet, wenn iOS sie angehalten hat), beim Zurückkommen wieder stumm. Ändert sich die Musiklautstärke um mehr als 20 %, wird neu gerechnet; steht sie auf 0, läuft im Hintergrund nichts. Titel „Kistenkrawall – …“ mit Pause und Abspielen auf dem Sperrbildschirm. Seit #62 fragt das Spiel die Freigabe mit einer hörbar geschalteten, aber leeren Datei ab, damit nur ein echter Tipp zählt, und zeigt unter dem Schalter, wie es beim letzten Wegwischen lief.
 - Musiktest (#49, `musiktest.html`, Einstellungen › Ton): Testseite für das iPhone. iOS hält Web Audio im Hintergrund an; die Seite rechnet deshalb ein Stück vorab als Tondatei (WAV, 22 kHz, etwa 3,6 MB für die Bauruhe) und spielt es über ein `<audio>`-Element mit Media Session (Titel, Abspielen/Pause). Mit Prüfliste zum Abhaken. Erster Test (installierte App): läuft im Hintergrund, Pause und Fortsetzen gehen, Stückwechsel noch nicht. Seit #50 rechnet die Seite alle drei Stücke vorab, wechselt auch ohne Tippen (nach 15 s, im Hintergrund oder gesperrt) und protokolliert jeden Wechsel. Zweiter Test: Rechenzeit 6 bis 12 s pro Stück, Wechsel ohne Tippen klappt auch im Hintergrund. Seit #51 Runde 3: Übergabe zwischen Spielmusik (Vordergrund, mit Lautstärke) und stumm mitlaufender Tondatei (Hintergrund), weil iOS die Lautstärke eines `<audio>`-Elements nicht ändern lässt. Das Spiel nutzt das noch nicht; der Umbau folgt nach Danielas zweitem Test.
 
 ### Stabilität
@@ -338,6 +339,23 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `02652e3` (PR #80: Schatten
 - Schneespuren: genau geprüft nur dort, wo es Spuren gibt.
 - Team-Anzeigen und Kamera-Knopf: kein `backdrop-filter` mehr. Der Browser müsste ihn über dem 3D-Bild ständig neu berechnen.
 
+### Laub, Boden und Durchsichtiges günstiger (#82)
+
+Vergleich mit der Version davor im Container (ohne Grafikkarte, gleiche Ansichten): mit eingeschaltetem Schalter braucht ein Bild im Dschungel 16 bis 26 Prozent weniger Zeit, auf der Insel 10 bis 15 Prozent. Auf dem iPhone muss das der nächste Leistungstest zeigen.
+
+Immer aktiv, das Bild bleibt praktisch gleich (unter 0,7 Prozent der Bildpunkte weichen leicht ab):
+
+- Schatten lesen (`js/shadow.js`): Der Grafikchip vergleicht vier Nachbarn der Schattenkarte auf einmal und mischt sie selbst. Weiche Schatten brauchen je Bildpunkt 4 statt 16 Lesezugriffe, weiter weg und auf Laub 1 statt 4. Beim Start wird mit einer winzigen Karte geprüft, ob der Chip das richtig macht (`SHADOW.chip`); wenn nicht, bleibt der alte Weg. Ohne „Weiche Schatten“ sind es 4 statt 17 Zugriffe, der Rand kann dort minimal anders aussehen.
+- Reihenfolge (`js/gfx.js`): Erst alles Feste, dann Laub und Gras von vorn nach hinten. Zusammengefasste Landschaft und Kacheln haben ihren Nullpunkt in der Kartenmitte, deshalb war die Reihenfolge bisher Zufall. Im Dschungel werden so rund 25 Prozent weniger Blattpunkte umsonst gerechnet.
+- Gebäude und Ruinen (`js/urban.js`, `js/jungle.js`) gelten nur noch als durchsichtig, solange sie wirklich ausblenden. Vorher galten sie das immer und wurden nach dem teuren Boden gezeichnet, der dahinter umsonst gerechnet wurde.
+- Boden (`js/ground.js`, `js/gfx.js`): Muster, die am Ende nicht zu sehen sind, werden nicht mehr gelesen.
+
+Schalter „Laub und Boden vereinfachen“ (Einstellungen › Grafik › Landschaft, an; `GFX.opt.lite`), „aus“ zeichnet alles voll:
+
+- Die innersten Blätter von Laubbäumen, Dschungelkronen und Büschen fallen weg, sie sind fast immer verdeckt. Unabhängig von der Entfernung, deshalb ploppt nichts auf.
+- Der Boden geht schon ab 11 bis 20 m statt 16 bis 27 m auf das grobe Muster über (zusammen mit „Ferne vereinfachen“), Tiefe bis etwa 8,5 statt 11 m, Spuren eines dritten und vierten Materials entfallen.
+- Der Leistungstest misst den Schalter mit („Laub und Boden voll“).
+
 ### Flüssiger spielen (#66, `js/gfx.js`, `js/mirror.js`, `js/ground.js`)
 
 - Ferne vereinfachen (an): Muster auf Boden und Wänden werden bei flachem Blick weniger aufwendig gelesen. Der Boden der Naturkarten hat Tiefe nur noch bis etwa 11 m statt 17 m, ab etwa 27 m reicht das grobe Muster. Ohne Grafikkarte gemessen 12 bis 27 Prozent weniger Zeit pro Bild.
@@ -529,6 +547,7 @@ Bei jedem Pull Request startet GitHub das Spiel in einem echten Browser (acht Te
 - Messbericht (#68): Bekannte Bildzeiten kommen richtig wieder heraus, Pausen zählen nicht mit, höchstens drei Runden, geänderte Einstellungen werden vermerkt
 - Rundenstart (#79): Nach dem Kartenwechsel kommt in der Runde kein Grafikprogramm mehr dazu, der Bildschirm ist schon gemessen; ein Hänger steht mit Sekunde und Anlass im Messbericht
 - Schatten ohne Kopieren (#80): Keine Kopie der ganzen Karte mehr, Karte nur aus Tiefe; nach einem Grafik-Neustart durch das Gerät sind die Schatten wieder da
+- Musikdateien, Laub und Boden (#82): Dateien werden nur im Hauptmenü gerechnet, in der Runde ruht die Arbeit und geht im Menü weiter; Schalter „Laub und Boden vereinfachen“; Laub wird nach allem Festen von vorn nach hinten gezeichnet; Gebäude gelten nur als durchsichtig, solange sie ausblenden; der Chip liest die Schattenkarte mit eigenem Vergleich
 - Sparsamer zeichnen (#67): Das Ende der brennenden Lampen stimmt für jede Reihenfolge, eine Lampe erhellt nachts wirklich den Boden, Blätter haben die einfachen Schatten, im Spiel gibt es keinen Weichzeichner
 - Flüssiger spielen (#66): Gruppen in den Grafikeinstellungen, die drei Schalter wirken sofort und werden gemerkt, die Zahl der Bildpunkte geht in Stufen herunter und wieder hoch und bleibt unten, solange das Gerät drosselt; nach dem Spiegelbild ist alles wieder sichtbar
 - Tippe zum Starten (#62), mit nachgebildeten Ton-Regeln des iPhones: eine Berührung ohne echten Tipp gibt nichts frei, ein Tipp öffnet das Menü mit Musik, auf einer anderen Karte beginnt die Runde nach dem Tipp gleich mit Musik, die Einstellungen sagen, ob die Musik im Hintergrund weiterlief
@@ -591,7 +610,8 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
-- Hänger einmal je Runde, danach langsamer (#79, #80): sehr wahrscheinlich senkt das iPhone seinen Takt. Ob die sparsameren Schatten aus #80 das verhindern oder verzögern, muss der nächste Messbericht von Danielas iPhone zeigen.
+- Hänger einmal je Runde, danach langsamer (#79, #80): Ursache nicht bewiesen. „Musik im Hintergrund“ rechnete mitten in der Runde Musikdateien um (im Container ab Sekunde 4 bis 5 rund 30 Sekunden lang); seit #82 passiert das nur noch im Hauptmenü. Ob das der Hänger war, ist offen.
+- Einbruch in langen Runden: Bericht vom 28. Dezember, 14:19 Uhr (Version `b26e5bb`, Dschungel, Musik im Hintergrund aus, 518 Sekunden). Kein Hänger. Bis Minute 3 meist 45 bis 60 FPS, dann 35 bis 43, ab knapp Minute 5 (gut eine Minute vor der ersten Welle) 16 bis 21 bei gleicher Zahl von Aufrufen und Dreiecken, ab Minute 7,5 wieder 27 bis 30; das Rechnen je Bild wurde im gleichen Verhältnis langsamer. Im Container bleiben Aufwand, Speicher und Bildzeit über zwei ganze Runden von 9 Minuten samt Welle gleich (mit 8 bis 10 Einheiten, bei Daniela bis 15). Das iPhone war nicht warm und hing nicht am Ladekabel; was es bremst, ist offen (geprüft werden: Akkustand und Stromsparmodus, Runde mit 40 FPS).
 - Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Jenseits der Schattenfläche (rund 30 m) haben Bäume und Häuser weiterhin keinen Schatten. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
 - Geschwindigkeit (#74, #76): Warum das iPhone im Spiel viel langsamer zeichnet als im Leistungstest, ist offen. Wärme und Ladekabel scheiden nach Danielas Auskunft aus; Verdacht: niedriger Takt zwischen den Bildern. Der nächste Bericht mit dem erweiterten Test soll das klären. Unabhängig davon fällt seit #77 weg, was außerhalb des Blickfelds liegt.
 - Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.

@@ -20,6 +20,7 @@ const BENCH={on:false,last:null,ROUNDS:3,FRAMES:4,PACE:8000,water:false,run:null
     ['ohne Blätter',hide(o=>mats(o).some(m=>m.userData.kkLeaf))],
     ['ohne Gras',hide(o=>mats(o).some(m=>m.alphaTest>0&&!m.userData.kkLeaf))],
     ['ohne Boden',hide(o=>mats(o).some(m=>m.map&&m.map===TX.ground))],
+    [GFX_LITE.value?'Laub und Boden voll':'Laub und Boden einfach',()=>{const v=GFX_LITE.value;GFX_LITE.value=1-v;return ()=>{GFX_LITE.value=v;};}],
     ['ohne Himmel',hide(o=>o===sky)],
     ['ohne Durchsichtiges',hide(o=>o!==sky&&mats(o).some(m=>m.transparent))],
     ['ohne Figuren und Fahrzeuge',()=>{inUnit.clear();for(const u of units)if(u.bot&&u.bot.g)u.bot.g.traverse(o=>inUnit.add(o));return hide(o=>inUnit.has(o))();}],
