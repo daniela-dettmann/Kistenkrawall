@@ -668,7 +668,10 @@ async function main() {
   check(await page.evaluate(() => {
     // a figure's shadow sits right in every single picture: move it, draw once, look into the shadow map at the old and the new place
     const u = units.find(q => q !== player && q.team === 0 && q.bot.g.visible && !isVeh(q)) || player, g = u.bot.g, p0 = g.position.clone();
-    const depth = (x, y, z) => { const v = new THREE.Vector4(x, y, z, 1).applyMatrix4(sun.shadow.matrix), rt = sun.shadow.map, n = rt.width, q = new Uint8Array(4); renderer.readRenderTargetPixels(rt, Math.round(v.x * n), Math.round(v.y * n), 1, 1, q); return q[0] / 255 / 16777216 + q[1] / 255 / 65536 + q[2] / 255 / 256 + q[3] / 255 - v.z; };   // above 0: open to the sun, below: something casts a shadow here
+    // the map is depth only and cannot be read directly: draw the one spot into a small picture and read that
+    const spot = new THREE.WebGLRenderTarget(1, 1), look = new THREE.Scene(), eye = new THREE.Camera(), mt = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, p: { value: new THREE.Vector2() } }, depthTest: false, vertexShader: 'void main(){gl_Position=vec4(position.xy*2.0,0.0,1.0);}',
+      fragmentShader: '#include <packing>\nuniform highp sampler2D t;uniform vec2 p;void main(){gl_FragColor=packDepthToRGBA(min(texture2D(t,p).r,0.99999));}' }), sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mt); sheet.frustumCulled = false; look.add(sheet);
+    const depth = (x, y, z) => { const v = new THREE.Vector4(x, y, z, 1).applyMatrix4(sun.shadow.matrix), q = new Uint8Array(4), keep = renderer.getRenderTarget(); mt.uniforms.t.value = sun.shadow.map.texture; mt.uniforms.p.value.set(v.x, v.y); renderer.setRenderTarget(spot); renderer.render(look, eye); renderer.readRenderTargetPixels(spot, 0, 0, 1, 1, q); renderer.setRenderTarget(keep); return q[0] / 255 / 16777216 + q[1] / 255 / 65536 + q[2] / 255 / 256 + q[3] / 255 - v.z; };   // above 0: open to the sun, below: something casts a shadow here
     let good = 0, tried = 0; const full = SHADOW.full;
     for (let i = 0; i < 24; i++) {
       const x = player.x + Math.cos(i * 2.4) * 3, z = player.z + 4 + Math.sin(i * 2.4) * 2, y = hgt(x, z) + 0.9;
@@ -677,7 +680,10 @@ async function main() {
       if (off < 0.01) continue;   // somebody else already stands in the light there
       tried++; if (on < 0) good++;
     }
-    g.position.copy(p0);
+    g.position.copy(p0); spot.dispose(); mt.dispose(); sheet.geometry.dispose();
+    // nothing copies the whole map any more, and it has no colour
+    const gl = renderer.getContext(), copy = gl.blitFramebuffer; let copies = 0; gl.blitFramebuffer = function (a, b, w) { if (w === sun.shadow.mapSize.x) copies++; return copy.apply(this, arguments); }; gfxRender(); delete gl.blitFramebuffer;
+    if (copies || !SHADOW.bare || !sun.shadow.map.texture.isDepthTexture) return 'Kopien ' + copies + ', nur Tiefe ' + SHADOW.bare;
     const all = SHADOW.on && tried >= 12 && good === tried && SHADOW.full === full;
     return all || 'getroffen ' + good + ' von ' + tried + ', ganz neu ' + (SHADOW.full - full);
   }).then(r => r === true || (console.log('  ' + r), false)), 'Schatten: die Schatten der Figuren sitzen in jedem Bild an der richtigen Stelle, Stehendes wird nicht jedes Mal neu gezeichnet');
@@ -1351,6 +1357,14 @@ async function main() {
   }
   if (part(7)) {   // Tippe zum Starten
   console.log('Tippe zum Starten');
+  // the device resets the graphics chip: three rebuilds its shadow part, ours has to hook in again
+  check(await page.evaluate(async () => {
+    const gl = renderer.getContext(), x = gl.getExtension('WEBGL_lose_context'), until = async f => { for (let i = 0; i < 300 && !f(); i++) await new Promise(r => setTimeout(r, 100)); return f(); };
+    x.loseContext(); const r = [await until(() => glLost)]; x.restoreContext(); r.push(await until(() => !glLost));
+    const hold = window.kkWait; window.kkWait = true;
+    try { SHADOW.reset(); const full = SHADOW.full; renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); r.push(SHADOW.full === full + 1, !!sun.shadow.map.texture.isDepthTexture, SHADOW.bare, gl.getError() === 0); } finally { window.kkWait = hold; }
+    return r.every(v => v === true) || JSON.stringify(r);
+  }).then(r => r === true || (console.log('  ' + r), false)), 'Grafik-Neustart durch das Gerät: danach sind die Schatten wieder da');
   // the main page must be empty meanwhile: without a graphics card both share the processor, and on GitHub the start
   // screen then took more than 90 s. Not drawing is not enough: the snow in the Christmas menu alone keeps one core busy.
   await page.goto('about:blank');
