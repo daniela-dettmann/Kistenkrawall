@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 28. Dezember 2026 · Live-Version auf `main`: `02652e3` (PR #80: Schatten ohne ständiges Kopieren)
+Stand: 28. Dezember 2026 · Live-Version auf `main`: `b26e5bb` (PR #81: Auflösung „Automatisch“ entfernt)
 
 ## Links
 
@@ -591,7 +591,7 @@ Der Mehrspieler-Teil ist auf GitHub zu langsam und wackelig (Grafik ohne Grafikk
 
 ## Grenzen und offene Punkte
 
-- Hänger einmal je Runde, danach langsamer (#79, #80): sehr wahrscheinlich senkt das iPhone seinen Takt. Ob die sparsameren Schatten aus #80 das verhindern oder verzögern, muss der nächste Messbericht von Danielas iPhone zeigen.
+- Hänger einmal je Runde, danach langsamer (#79, #80): Ursache nicht bewiesen. Bericht vom 28. Dezember mit #80: Dschungel in den letzten 30 Sekunden 53 statt 48 FPS, Weihnachtsmarkt 59 statt 55; der Hänger im Dschungel ist noch da (nach 9 Sekunden, gut eine halbe Sekunde). Zwei Verdächtige: Das iPhone senkt seinen Takt, oder „Musik im Hintergrund“ rechnet mitten in der Runde Musikdateien um (`js/bgmusic.js`: ruhige Phase, 4 Sekunden ohne neues Tippen; im Container ab Sekunde 4 bis 5 rund 30 Sekunden lang, eine unfertige Datei beginnt in jeder Runde neu). Der Messbericht zeigt eine laufende Umrechnung nicht, nur Beginn und Ende kurz vor einem Hänger. Daniela vergleicht zwei Runden ohne Musik im Hintergrund; bis dahin wird nichts geändert.
 - Geschwindigkeit: Erster Messbericht von Danielas iPhone (26. Dezember, Dschungel Weihnachten, 117 Hz im Browser, 1864 × 860 Bildpunkte, „Ferne vereinfachen“ und „Spiegelbild vereinfachen“ aus): 20 Sekunden lang volle 40 FPS, dann in einem Schritt auf 29 und bis zum Ende 25 bis 34. Die eigene Rechenzeit liegt bei 3 bis 5 ms je Bild, die Grenze ist also der Grafikchip. Ein Bild dauert nach dem Einbruch im Schnitt 34 ms, für dauerhaft 40 FPS dürfen es 25 sein: im Schnitt rund 27 Prozent weniger Arbeit pro Bild, an den schwersten Stellen rund 38 Prozent. Offen: Vergleich mit beiden Sparschaltern und automatischer Schärfe. Jenseits der Schattenfläche (rund 30 m) haben Bäume und Häuser weiterhin keinen Schatten. Danielas Regeln für alle Sparmaßnahmen: voller Blick über die ganze Karte, kein zusätzlicher Nebel, kein sichtbares Aufploppen von Details oder Schatten, die Einstellung „Hoch“ soll so hübsch bleiben, wie sie ist. Bekannte Stellen: Blechlinge, Fahrzeuge und Kisten wechseln schlagartig zum einfachen Modell (`MODEL.detail` in `js/look.js`).
 - Geschwindigkeit (#74, #76): Warum das iPhone im Spiel viel langsamer zeichnet als im Leistungstest, ist offen. Wärme und Ladekabel scheiden nach Danielas Auskunft aus; Verdacht: niedriger Takt zwischen den Bildern. Der nächste Bericht mit dem erweiterten Test soll das klären. Unabhängig davon fällt seit #77 weg, was außerhalb des Blickfelds liegt.
 - Geschwindigkeit (#67): Ob das iPhone jetzt bei 60 FPS bleibt, muss Daniela messen. Prüfen, ob es sich wirklich drosselt: nach dem Einbruch sofort eine neue Runde auf derselben Karte starten; bleibt es langsam, ist es die Drosselung.
