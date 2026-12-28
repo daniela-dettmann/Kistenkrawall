@@ -53,7 +53,7 @@ Kein Build-Tool nötig: Die Dateien werden genau so ausgeliefert, wie sie im Rep
 | `js/facade.js` | Gebäude: Stadthäuser, Hochhäuser, Glasfassaden, Zimmer hinter den Fenstern, Himmel im Glas |
 | `js/street.js` | Straßen und Plätze der ebenen Karten: Asphalt, Pflaster, Pfützen, nasser Boden |
 | `js/water.js` | Wasser: Tiefenfarbe aus Küstenabstand, Uferschaum, Wellen, Spiegelung, Sonnenglitzern, Spritzer |
-| `js/shadow.js` | Schattenkarte: Stehendes gemerkt und stückweise erneuert, Bewegtes in jedem Bild |
+| `js/shadow.js` | Schattenkarte (nur Tiefe, 16 Bit): Stehendes gemerkt und stückweise erneuert, Bewegtes in jedem Bild |
 | `js/sharp.js` | Auflösung „Automatisch“: zeitliche Kantenglättung, setzt das Bild aus mehreren kleineren zusammen |
 | `js/perf.js` | Messbericht: schreibt während der Runde Bildzeiten und Hänger mit, „Bericht kopieren“ in den Grafikeinstellungen |
 | `js/bench.js` | Leistungstest: misst auf dem Gerät, was am meisten bremst |
