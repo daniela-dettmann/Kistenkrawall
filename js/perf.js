@@ -12,7 +12,7 @@ const PERF={STEP:5,FIRST:15,MAX:360,rounds:[],cur:null,last:0};
   try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(v))PERF.rounds=v.filter(r=>r&&Array.isArray(r.rows)).slice(-3);}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(PERF.rounds));}catch(e){}show();};
   // what is switched on, in one short line
-  const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',lean:'Spiegelbild einfach',shade:'Schatten einfach',plain:'Ferne einfach'};
+  const look=()=>{const n={mirror:'Spiegelungen',ground:'Boden',lamps:'Lampen',rays:'Lichtstrahlen',lean:'Spiegelbild einfach',shade:'Schatten einfach',plain:'Ferne einfach',lite:'Laub und Boden einfach'};
     return gfxFine()?'Hoch: Auflösung '+(GFX.opt.sharp?'voll':'sparsam')+', '+Object.keys(n).filter(k=>GFX.opt[k]).map(k=>n[k]).join(', ')+(GFX.soft?', weiche Schatten':''):'Niedrig'+(GFX.soft?', weiche Schatten':'');},setup=()=>(GFX.cap>=999?'FPS offen':'höchstens '+GFX.cap+' FPS')+' · '+look()+(typeof BGM!=='undefined'&&BGM.on?' · Musik im Hintergrund an':'');
 
   PERF.look=look;

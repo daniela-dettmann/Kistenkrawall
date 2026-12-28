@@ -22,7 +22,7 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
       for(let q=0;q<3;q++)px[k+q]=Math.round(avg[q]+(d[i+q]-avg[q])*Math.min(1,a*1.6));px[k+3]=d[i+3];
     }
     const t=new THREE.DataTexture(px,W,H,THREE.RGBAFormat);
-    t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;
+    t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;return t;
   }
   function leaf(g,x,y,l,w,a,v,warm){
     g.save();g.translate(x,y);g.rotate(a);
@@ -66,6 +66,7 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
     m.alphaToCoverage=true;   // smooth leaf edges with the device's own edge smoothing
     m.defines=Object.assign({},m.defines,{KK_SOFT4:''});
     m.onBeforeCompile=sh=>{
+      sh.uniforms.uLite=GFX_LITE;sh.vertexShader='uniform float uLite;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nif(uv.x>1.5&&uLite>0.5)gl_Position=vec4(2.0,2.0,2.0,1.0);');
       sh.uniforms.uSnowOn=NAT.snow;sh.uniforms.uSunD=sky.material.uniforms.sunDir;sh.uniforms.uSunC={value:sun.color};sh.uniforms.uThin={value:map===NAT.leafTex?0.24:0.08};
       sh.fragmentShader='uniform float uSnowOn;uniform float uThin;uniform vec3 uSunD;uniform vec3 uSunC;\n'+sh.fragmentShader
         // far away the mip levels thin the leaves out: give the coverage back, and keep the edge one pixel wide
@@ -119,12 +120,12 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
     g.setAttribute('uv',new THREE.Float32BufferAttribute(this.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));return g;};
   const V=(x,y,z)=>new THREE.Vector3(x,y,z),dirR=()=>{const y=rr(-1,1),a=R()*TAU,q=Math.sqrt(1-y*y);return V(Math.cos(a)*q,y,Math.sin(a)*q);};
   // one card: centre p, facing f, size s; the normals fan out from the crown centre
-  function card(b,p,f,s,cen,cc,tint,shade){
+  function card(b,p,f,s,cen,cc,tint,shade,inner){   // inner: left out by „Laub und Boden vereinfachen“ (marked by a shift of the picture that changes nothing)
     const up=Math.abs(f.y)>0.95?V(1,0,0):V(0,1,0),x=V(0,0,0).crossVectors(up,f).normalize(),y=V(0,0,0).crossVectors(f,x),a=R()*TAU,ca=Math.cos(a)*s/2,sa=Math.sin(a)*s/2;
     const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const w=p.clone().addScaledVector(x,i*ca-j*sa).addScaledVector(y,i*sa+j*ca);
       const n=w.clone().sub(cen).multiplyScalar(0.8).add(w.clone().sub(cc).multiplyScalar(0.7));n.y+=0.25*s;n.normalize();
       return {w,n,u:(i+1)/2,v:(j+1)/2,c:shade(w).map((k,m)=>k*tint[m])};});
-    for(const k of [0,1,2,0,2,3])b.v(q[k].w,q[k].n,q[k].u,q[k].v,q[k].c);
+    for(const k of [0,1,2,0,2,3])b.v(q[k].w,q[k].n,q[k].u+(inner?2:0),q[k].v,q[k].c);
   }
   // a bent, tapered tube for trunks and boughs
   function limb(b,pts,rad,sides,uvL,tint){
@@ -148,7 +149,7 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
       if(i%2)limb(wood,[top.clone().add(V(0,-0.25*s,0)),top.clone().lerp(c,0.55).add(V(0,-0.1*s,0)),c],[0.075*s,0.05*s,0.015*s],5,1,[0.9,0.9,0.9]);
       const cr=0.66*s*rr(0.9,1.12);
       for(let k=0;k<11;k++){const d=dirR();if(d.y<-0.3)d.y*=0.5;const p=c.clone().addScaledVector(d,cr*rr(0.45,0.95)),f=d.clone().add(dirR().multiplyScalar(0.7)).normalize();
-        card(lv,p,f,rr(0.82,1.14)*s,cen,c,tint,w=>{const o=w.clone().sub(cen).length()/(1.75*s),h=(w.y-cen.y)/(1.6*s),k2=clamp(0.40+0.42*o+0.22*h+0.14*(w.y-c.y)/cr,0.3,1.12);return [k2,k2,k2*0.96];});}
+        card(lv,p,f,rr(0.82,1.14)*s,cen,c,tint,w=>{const o=w.clone().sub(cen).length()/(1.75*s),h=(w.y-cen.y)/(1.6*s),k2=clamp(0.40+0.42*o+0.22*h+0.14*(w.y-c.y)/cr,0.3,1.12);return [k2,k2,k2*0.96];},p.distanceTo(cen)<0.86*s);}
     });
     NAT.trees++;return {wood:wood.geo(),leaves:lv.geo(),pine:null};
   };
@@ -173,8 +174,8 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
   // one flat, rounded clump of foliage (the storeys of a rainforest crown), radius r, n cards
   NAT.clump=function(r,n,kind){
     const b=new Buf(),cen=V(0,-r*0.25,0),tint=[[0.40,0.54,0.24],[0.47,0.61,0.27],[0.55,0.66,0.27],[0.36,0.50,0.27]][kind%4].map(v=>v*1.35);
-    for(let i=0;i<n;i++){const d=dirR();if(d.y<-0.2)d.y*=0.3;d.normalize();const p=V(d.x*r*0.86,d.y*r*0.5,d.z*r*0.86).multiplyScalar(rr(0.55,1.02));
-      card(b,p,V(d.x,d.y+0.7,d.z).normalize().add(dirR().multiplyScalar(0.55)).normalize(),r*rr(0.72,0.98),cen,V(0,0,0),tint,w=>{const k=clamp(0.55+0.65*w.y/r+0.28*Math.hypot(w.x,w.z)/r,0.3,1.12);return [k,k,k*0.95];});}
+    for(let i=0;i<n;i++){const d=dirR();if(d.y<-0.2)d.y*=0.3;d.normalize();const q=rr(0.55,1.02),p=V(d.x*r*0.86,d.y*r*0.5,d.z*r*0.86).multiplyScalar(q);
+      card(b,p,V(d.x,d.y+0.7,d.z).normalize().add(dirR().multiplyScalar(0.55)).normalize(),r*rr(0.72,0.98),cen,V(0,0,0),tint,w=>{const k=clamp(0.55+0.65*w.y/r+0.28*Math.hypot(w.x,w.z)/r,0.3,1.12);return [k,k,k*0.95];},q<0.70);}
     NAT.trees++;return b.geo();
   };
   // a whole fir as a group, for the big trees of the city and the market
@@ -200,8 +201,8 @@ const NAT={trees:0,rocks:0,snow:{value:XSNOW||MOUNTAIN?1:0}};
   };
   NAT.bush=function(){
     const b=new Buf(),cen=V(0,-0.1,0);
-    for(let i=0;i<30;i++){const d=dirR();d.y=Math.abs(d.y)*0.9-0.05;d.normalize();const p=V(d.x*0.6,d.y*0.62,d.z*0.6).multiplyScalar(rr(0.7,1.05));
-      card(b,p,d.clone().add(dirR().multiplyScalar(0.6)).normalize(),rr(0.6,0.85),cen,cen,[1,1,1],w=>{const k=clamp(0.42+0.6*(w.y+0.1)+0.16*Math.hypot(w.x,w.z),0.34,1.1);return [k,k,k];});}
+    for(let i=0;i<30;i++){const d=dirR();d.y=Math.abs(d.y)*0.9-0.05;d.normalize();const q=rr(0.7,1.05),p=V(d.x*0.6,d.y*0.62,d.z*0.6).multiplyScalar(q);
+      card(b,p,d.clone().add(dirR().multiplyScalar(0.6)).normalize(),rr(0.6,0.85),cen,cen,[1,1,1],w=>{const k=clamp(0.42+0.6*(w.y+0.1)+0.16*Math.hypot(w.x,w.z),0.34,1.1);return [k,k,k];},q<0.80);}
     return b.geo();
   };
   // a tuft: three crossed cards; the lower edge is dark, so it sits in the ground instead of floating on it

@@ -684,7 +684,9 @@ async function main() {
     // the map is depth only and cannot be read directly: draw the one spot into a small picture and read that
     const spot = new THREE.WebGLRenderTarget(1, 1), look = new THREE.Scene(), eye = new THREE.Camera(), mt = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, p: { value: new THREE.Vector2() } }, depthTest: false, vertexShader: 'void main(){gl_Position=vec4(position.xy*2.0,0.0,1.0);}',
       fragmentShader: '#include <packing>\nuniform highp sampler2D t;uniform vec2 p;void main(){gl_FragColor=packDepthToRGBA(min(texture2D(t,p).r,0.99999));}' }), sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mt); sheet.frustumCulled = false; look.add(sheet);
-    const depth = (x, y, z) => { const v = new THREE.Vector4(x, y, z, 1).applyMatrix4(sun.shadow.matrix), q = new Uint8Array(4), keep = renderer.getRenderTarget(); mt.uniforms.t.value = sun.shadow.map.texture; mt.uniforms.p.value.set(v.x, v.y); renderer.setRenderTarget(spot); renderer.render(look, eye); renderer.readRenderTargetPixels(spot, 0, 0, 1, 1, q); renderer.setRenderTarget(keep); return q[0] / 255 / 16777216 + q[1] / 255 / 65536 + q[2] / 255 / 256 + q[3] / 255 - v.z; };   // above 0: open to the sun, below: something casts a shadow here
+    // the chip compares by itself when it reads this map; for a look at the bare numbers that is switched off for a moment
+    const plainRead = on => { if (!SHADOW.chip) return; const c = renderer.getContext(); renderer.state.bindTexture(c.TEXTURE_2D, renderer.properties.get(sun.shadow.map.texture).__webglTexture); const f = on ? c.NEAREST : c.LINEAR; c.texParameteri(c.TEXTURE_2D, c.TEXTURE_COMPARE_MODE, on ? c.NONE : c.COMPARE_REF_TO_TEXTURE); c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MIN_FILTER, f); c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MAG_FILTER, f); };
+    const depth = (x, y, z) => { const v = new THREE.Vector4(x, y, z, 1).applyMatrix4(sun.shadow.matrix), q = new Uint8Array(4), keep = renderer.getRenderTarget(); mt.uniforms.t.value = sun.shadow.map.texture; mt.uniforms.p.value.set(v.x, v.y); plainRead(true); renderer.setRenderTarget(spot); renderer.render(look, eye); plainRead(false); renderer.readRenderTargetPixels(spot, 0, 0, 1, 1, q); renderer.setRenderTarget(keep); return q[0] / 255 / 16777216 + q[1] / 255 / 65536 + q[2] / 255 / 256 + q[3] / 255 - v.z; };   // above 0: open to the sun, below: something casts a shadow here
     let good = 0, tried = 0; const full = SHADOW.full;
     for (let i = 0; i < 24; i++) {
       const x = player.x + Math.cos(i * 2.4) * 3, z = player.z + 4 + Math.sin(i * 2.4) * 2, y = hgt(x, z) + 0.9;
@@ -696,7 +698,7 @@ async function main() {
     g.position.copy(p0); spot.dispose(); mt.dispose(); sheet.geometry.dispose();
     // nothing copies the whole map any more, and it has no colour
     const gl = renderer.getContext(), copy = gl.blitFramebuffer; let copies = 0; gl.blitFramebuffer = function (a, b, w) { if (w === sun.shadow.mapSize.x) copies++; return copy.apply(this, arguments); }; gfxRender(); delete gl.blitFramebuffer;
-    if (copies || !SHADOW.bare || !sun.shadow.map.texture.isDepthTexture) return 'Kopien ' + copies + ', nur Tiefe ' + SHADOW.bare;
+    if (!SHADOW.chip) return 'der Chip vergleicht nicht selbst'; if (copies || !SHADOW.bare || !sun.shadow.map.texture.isDepthTexture) return 'Kopien ' + copies + ', nur Tiefe ' + SHADOW.bare;
     const all = SHADOW.on && tried >= 12 && good === tried && SHADOW.full === full;
     return all || 'getroffen ' + good + ' von ' + tried + ', ganz neu ' + (SHADOW.full - full);
   }).then(r => r === true || (console.log('  ' + r), false)), 'Schatten: die Schatten der Figuren sitzen in jedem Bild an der richtigen Stelle, Stehendes wird nicht jedes Mal neu gezeichnet');
@@ -818,17 +820,23 @@ async function main() {
   check(await page.evaluate(() => GFX.hz > 0), 'Bildschirm: schon gemessen, wenn der Ladebildschirm verschwindet');
   await page.waitForTimeout(1200);
   await page.evaluate(() => { gameT = 290; for (let i = 0; i < 260; i++) updateMood(0.05); });
-  check(await page.evaluate(() => {   // the three savers, and the groups in the settings
+  check(await page.evaluate(() => {   // the savers, and the groups in the settings
     const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click();
     r.push([...document.querySelectorAll('.pane[data-s=grafik] .sgrp h3')].map(h => h.textContent).join() === 'Bild,Licht und Schatten,Landschaft,Wasser,Messen' && !!document.querySelector('.pane[data-s=spiel] #xmasRow'));
     r.push(gfxOn('plain') && GFX.far.value === 1 && TX.ground.anisotropy <= 4); sw('plain'); r.push(GFX.far.value === 0 && localStorage.getItem('kk-g-plain') === '0'); sw('plain');
+    // leaves and ground: on by default, off means everything in full; the marked inner leaves exist, and leaves are drawn after solid things, from front to back
+    r.push(gfxOn('lite') && GFX_LITE.value === 1); sw('lite'); r.push(GFX_LITE.value === 0 && localStorage.getItem('kk-g-lite') === '0'); sw('lite'); r.push(GFX_LITE.value === 1);
+    { let inner = 0, all = 0; const seen = [], put = []; scene.traverse(o => { if (o.isMesh && o.material.userData && o.material.userData.kkLeaf && o.geometry.attributes.uv && !put.includes(o.geometry.attributes.uv)) { const u = o.geometry.attributes.uv; put.push(u); for (let i = 0; i < u.count; i++) { all++; if (u.getX(i) > 1.5) inner++; } } }); r.push(inner > all * 0.05 && inner < all * 0.5);
+      const draw = renderer.renderBufferDirect; renderer.renderBufferDirect = function (c, s, g, m, o) { if (c === camera && s === scene && !m.transparent && o.renderOrder === 0) seen.push([m.alphaTest > 0, o.kkNear]); return draw.apply(this, arguments); }; const hold = window.kkWait; window.kkWait = true;
+      try { gfxRender(); } finally { renderer.renderBufferDirect = draw; window.kkWait = hold; }
+      const cut = seen.filter(s => s[0]); r.push(cut.length > 5 && seen.slice(-cut.length).every(s => s[0]) && cut.every((s, i) => !i || s[1] >= cut[i - 1][1])); }
     // resolution: full by default; „Automatisch“ is gone, whoever had stored it gets the full picture
     const res = k => document.querySelector('[data-res=' + k + ']').click(); r.push([...document.querySelectorAll('#resSeg button')].map(b => b.dataset.res).join() === 'voll,spar' && GFX.res === 'voll' && gfxOn('sharp'));
     GFX.setRes('auto'); r.push(GFX.res === 'voll' && GFX.opt.sharp); res('spar'); r.push(GFX.top === Math.min(devicePixelRatio, 1.5) && !gfxOn('sharp')); res('voll'); r.push(GFX.top === Math.min(devicePixelRatio, 2) && renderer.getPixelRatio() === GFX.top);
     // mirror image: small things are out while it is drawn and back afterwards
     const n = () => { let c = 0; scene.traverse(o => { if (o.visible) c++; }); return c; }, a = n(); MIRROR.water = MIRROR.water || true;
     camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld(); MIRROR.small = 0; mirrorRender(true); r.push(MIRROR.small > 20 && n() === a);
-    for (const k of ['plain', 'lean']) localStorage.removeItem('kk-g-' + k);
+    for (const k of ['plain', 'lean', 'lite']) localStorage.removeItem('kk-g-' + k);
     return r.every(Boolean) || JSON.stringify(r);
   }) === true, 'Einstellungen › Grafik in Gruppen; Auflösung nur „Voll“ und „Sparsam“, ein gespeichertes „Automatisch“ wird zu „Voll“; Ferne und Spiegelbild vereinfachen');
   check(await page.evaluate(async () => {   // performance test: compares the picture with and without one thing, and leaves everything as it was
@@ -1077,6 +1085,12 @@ async function main() {
       scene.traverse(o => { if (o.isMesh && o.geometry.attributes.aFac) { const f = o.geometry.attributes.aFac; tris += o.geometry.index.count / 3; for (let i = 0; i < f.count; i += 4) kinds.add(f.getX(i)); } });
       return (m === 'stadt' ? FAC.houses === URB.boxes.length && [0, 1, 2, 4, 5, 6].every(k => kinds.has(k)) && !!URB.skyline : kinds.has(3) && kinds.has(1)) && own.length >= 10 && tris < 60000 && FAC.q.value === 1;
     }, m), name + ': Gebäude mit echten Fenstern, Glas spiegelt Himmel und Wolken');
+    check(await page.evaluate(() => {   // solid as long as nothing is hidden behind them (a see-through wall costs the ground behind it as well), see-through only in the way
+      const m = URB.fadeable[0].mats[0], r = [URB.fadeable.filter(q => q.mats.some(k => !k.transparent)).length > URB.fadeable.length / 2];
+      m.userData.kkFade = 0.5; for (let i = 0; i < 60; i++) updateCamera(1 / 30); const solid = !m.transparent && m.opacity === 1;
+      m.userData.kkFade = 0.4; updateCamera(0.001); r.push(m.transparent && m.opacity < 0.5); m.userData.kkFade = 1; updateCamera(0.001);
+      return r.every(Boolean) && (solid || m.opacity < 1);
+    }), name + ': Gebäude werden nur durchsichtig gezeichnet, solange sie die Sicht verdecken');
   }
   check(await page.evaluate(() => URB.flyer && URB.boxes.filter(b => b.k === 'plane').length === 2 && URB.boxes.some(b => b.k === 'tower')), 'Flughafen: Flugzeuge, Tower, Flugzeug am Himmel');
   await page.evaluate(() => pause(true));

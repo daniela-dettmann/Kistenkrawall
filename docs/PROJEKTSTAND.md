@@ -96,7 +96,7 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `b26e5bb` (PR #81: Auflösu
 | #79 | Zwei Ruckler beim Rundenstart behoben, Messbericht nennt jeden Hänger mit Sekunde und Vorgeschichte (nach Danielas Hinweis vom 28. Dezember: Hänger gut fünf Sekunden nach dem Start) | gemergt |
 | #80 | Schatten ohne ständiges Kopieren: gleiche Schatten, aber je Bild nur noch rund ein Fünftel der Datenmenge (Danielas Zusage vom 28. Dezember) | gemergt |
 | #81 | „Automatisch“ bei der Auflösung entfernt, es bleiben „Voll“ und „Sparsam“ (Danielas Zusage vom 28. Dezember) | gemergt |
-| #82 | Musik im Hintergrund: Musikdateien werden nur noch im Hauptmenü umgerechnet, nie mehr während einer Runde (Danielas Zusage vom 28. Dezember) | gemergt |
+| #82 | Musikdateien werden nur noch im Hauptmenü umgerechnet, nie mehr in einer Runde. Blätter, Boden und durchsichtige Flächen kosten weniger, mit Schalter „Laub und Boden vereinfachen“ (Danielas Zusagen vom 28. Dezember) | gemergt |
 
 ## Was umgesetzt ist
 
@@ -338,6 +338,23 @@ Stand: 28. Dezember 2026 · Live-Version auf `main`: `b26e5bb` (PR #81: Auflösu
 - Boden: einfachere Ablesung der Materialien und der großen Flecken.
 - Schneespuren: genau geprüft nur dort, wo es Spuren gibt.
 - Team-Anzeigen und Kamera-Knopf: kein `backdrop-filter` mehr. Der Browser müsste ihn über dem 3D-Bild ständig neu berechnen.
+
+### Laub, Boden und Durchsichtiges günstiger (#82)
+
+Vergleich mit der Version davor im Container (ohne Grafikkarte, gleiche Ansichten): mit eingeschaltetem Schalter braucht ein Bild im Dschungel 16 bis 26 Prozent weniger Zeit, auf der Insel 10 bis 15 Prozent. Auf dem iPhone muss das der nächste Leistungstest zeigen.
+
+Immer aktiv, das Bild bleibt praktisch gleich (unter 0,7 Prozent der Bildpunkte weichen leicht ab):
+
+- Schatten lesen (`js/shadow.js`): Der Grafikchip vergleicht vier Nachbarn der Schattenkarte auf einmal und mischt sie selbst. Weiche Schatten brauchen je Bildpunkt 4 statt 16 Lesezugriffe, weiter weg und auf Laub 1 statt 4. Beim Start wird mit einer winzigen Karte geprüft, ob der Chip das richtig macht (`SHADOW.chip`); wenn nicht, bleibt der alte Weg. Ohne „Weiche Schatten“ sind es 4 statt 17 Zugriffe, der Rand kann dort minimal anders aussehen.
+- Reihenfolge (`js/gfx.js`): Erst alles Feste, dann Laub und Gras von vorn nach hinten. Zusammengefasste Landschaft und Kacheln haben ihren Nullpunkt in der Kartenmitte, deshalb war die Reihenfolge bisher Zufall. Im Dschungel werden so rund 25 Prozent weniger Blattpunkte umsonst gerechnet.
+- Gebäude und Ruinen (`js/urban.js`, `js/jungle.js`) gelten nur noch als durchsichtig, solange sie wirklich ausblenden. Vorher galten sie das immer und wurden nach dem teuren Boden gezeichnet, der dahinter umsonst gerechnet wurde.
+- Boden (`js/ground.js`, `js/gfx.js`): Muster, die am Ende nicht zu sehen sind, werden nicht mehr gelesen.
+
+Schalter „Laub und Boden vereinfachen“ (Einstellungen › Grafik › Landschaft, an; `GFX.opt.lite`), „aus“ zeichnet alles voll:
+
+- Die innersten Blätter von Laubbäumen, Dschungelkronen und Büschen fallen weg, sie sind fast immer verdeckt. Unabhängig von der Entfernung, deshalb ploppt nichts auf.
+- Der Boden geht schon ab 11 bis 20 m statt 16 bis 27 m auf das grobe Muster über (zusammen mit „Ferne vereinfachen“), Tiefe bis etwa 8,5 statt 11 m, Spuren eines dritten und vierten Materials entfallen.
+- Der Leistungstest misst den Schalter mit („Laub und Boden voll“).
 
 ### Flüssiger spielen (#66, `js/gfx.js`, `js/mirror.js`, `js/ground.js`)
 

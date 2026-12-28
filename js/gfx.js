@@ -26,10 +26,10 @@ const GFX={
 const gfxFine=()=>GFX.mode==='schoen';
 /* Extras that cost the most (settings › Grafik), each with its own switch; they only count on „Hoch“.
    mirror: water and puddles · lamps: lights at night · rays: shafts of sunlight · ground: materials of the ground, plants on the banks
-   Three that save work (Danielas Wunsch, 25 and 27 Dec 2026): lean: simpler mirror image · shade: simpler shapes throw the shadows · plain: the distance is drawn
+   Four that save work (Danielas Wunsch, 25, 27 and 28 Dec 2026): lean: simpler mirror image · shade: simpler shapes throw the shadows · lite: fewer leaves inside the crowns, simpler ground · plain: the distance is drawn
    more simply. The resolution is one choice instead of two switches (Danielas Wunsch, 27 Dec 2026), GFX.res: voll · spar. It sets
    sharp (up to 2 pixels per point instead of 1.5). „Automatisch“ is gone (28 Dec 2026): on Daniela's iPhone it was softer and slower. */
-GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,shade:true,plain:true};
+GFX.opt={mirror:true,lamps:true,rays:true,sharp:true,ground:true,lean:true,shade:true,plain:true,lite:true};
 GFX.setRes=k=>{GFX.res=k==='spar'?k:'voll';GFX.opt.sharp=GFX.res==='voll';};   // an „auto“ stored earlier becomes voll
 GFX.top=1;   // pixels per point
 GFX.far={value:0};   // 1: simpler ground in the distance (ground.js)
@@ -95,7 +95,7 @@ scene.traverse(o=>{
       `#include <map_fragment>
       ${renderer.capabilities.isWebGL2?'float kg=textureLod(map,vKkG.xz*0.021,0.7).g;float kg2=textureLod(map,vKkG.xz*0.006+0.37,0.0).r;   // so large that one plain reading is enough':'float kg=texture2D(map,vKkG.xz*0.021).g;float kg2=texture2D(map,vKkG.xz*0.006+0.37).r;'}
       ${lawn?`// sand and trodden earth: fine grit instead of blades of grass
-      {float kkS=(1.0-uGrd)*smoothstep(0.012,0.055,vColor.r-vColor.g);float kkR=texture2D(uRockT,vKkG.xz*0.55).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72+0.18*kkR),kkS);}`:''}
+      if(uGrd<0.5){float kkS=smoothstep(0.012,0.055,vColor.r-vColor.g);float kkR=texture2D(uRockT,vKkG.xz*0.55).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.72+0.18*kkR),kkS);}`:''}
       {float kkN=inverseTransformDirection(normalize(vNormal),viewMatrix).y,kkK=uSlope.w*smoothstep(0.86,0.66,kkN)*(1.0-0.65*uGrd);   // steep ground: bare rock or earth
        if(kkK>0.01){vec3 kkR=(texture2D(uRockT,vec2(vKkG.x+vKkG.z,vKkG.y*1.3)*0.23).rgb+texture2D(uRockT,vec2(vKkG.x-vKkG.z,vKkG.y)*0.071).rgb)*0.72;diffuseColor.rgb=mix(diffuseColor.rgb,kkR*uSlope.rgb/max(vColor,vec3(0.2)),kkK);}}
       diffuseColor.rgb*=0.8+0.13*kg+0.07*kg2;   // only ever darkens: bright ground (snow, sand) must not burn out
@@ -203,6 +203,18 @@ setInterval(()=>{
   renderer.info.autoReset=false;   // count the whole frame
   // Shadows: js/shadow.js keeps what stands still and draws what moves in every frame. Without WebGL 2: every second frame.
   renderer.shadowMap.autoUpdate=false;let frameNo=0;
+  /* Order of the picture: three.js goes by the origin of an object, but merged scenery and tiles all have theirs in the middle
+     of the map. So it was chance whether a leaf in front was drawn before the leaves it hides, and the hidden ones were
+     computed for nothing. Now solid things come first and leaves and grass after them, from front to back. The picture is the same. */
+  const cut=m=>m.alphaTest>0?1:0;
+  const near=o=>{const g=o.geometry;if(o.kkSeen===frameNo)return o.kkNear;o.kkSeen=frameNo;if(!g.boundingSphere)g.computeBoundingSphere();
+    const s=g.boundingSphere,e=o.matrixWorld.elements,c=s.center,p=camera.position,x=e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12]-p.x,y=e[1]*c.x+e[5]*c.y+e[9]*c.z+e[13]-p.y,z=e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14]-p.z;
+    return o.kkNear=Math.sqrt(x*x+y*y+z*z)-s.radius*0.7;};
+  renderer.setOpaqueSort((a,b)=>{
+    if(a.groupOrder!==b.groupOrder)return a.groupOrder-b.groupOrder;if(a.renderOrder!==b.renderOrder)return a.renderOrder-b.renderOrder;
+    const k=cut(a.material),j=cut(b.material);if(k!==j)return k-j;
+    if(!k){if(a.program!==b.program)return a.program.id-b.program.id;if(a.material.id!==b.material.id)return a.material.id-b.material.id;}
+    return near(a.object)-near(b.object)||a.id-b.id;});
   window.gfxRender=function(){
     renderer.info.reset();if(typeof LAMPS!=='undefined')LAMPS.mark();
     const sh=(frameNo++&1)===0,own=typeof SHADOW!=='undefined'&&SHADOW.on;renderer.shadowMap.needsUpdate=own||sh||state==='menu';
@@ -434,7 +446,7 @@ GFX.screen();
 
 /* ---------- Quality switch ---------- */
 function gfxApply(){
-  GFX.top=Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5);renderer.setPixelRatio(GFX.top);GFX.far.value=gfxOn('plain')?1:0;
+  GFX.top=Math.min(window.devicePixelRatio||1,gfxOn('sharp')?2:1.5);renderer.setPixelRatio(GFX.top);GFX.far.value=gfxOn('plain')?1:0;GFX_LITE.value=gfxOn('lite')?1:0;
   const s=gfxFine()?2048:1024;
   if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map&&!(typeof SHADOW!=='undefined'&&SHADOW.on)){sun.shadow.map.dispose();sun.shadow.map=null;}}
   if(GFX.contact)GFX.contact.visible=gfxFine();

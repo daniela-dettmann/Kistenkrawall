@@ -96,7 +96,7 @@ function makeSky(){
   }));
 }
 const sky=makeSky();scene.add(sky);
-const timeU={value:0};
+const timeU={value:0},GFX_LITE={value:0};   // GFX_LITE 1: „Laub und Boden vereinfachen“ (gfx.js)
 
 /* ---------- Procedural textures (tileable noise painted into canvases) ---------- */
 function noiseField(S,cell){
