@@ -44,8 +44,7 @@ const WARM={done:false,ms:0,keep:[]};
       if(SHADOW.reset)SHADOW.reset();
       // a tiny picture: everything is prepared, but hardly any pixels are painted
       updateCamera(0);
-      if(SHARP.warm&&gfxOn('dyn'))SHARP.warm();
-      else{const vp=renderer.getViewport(new THREE.Vector4());renderer.setViewport(0,0,48,48);try{gfxRender();}finally{renderer.setViewport(vp);}}
+      {const vp=renderer.getViewport(new THREE.Vector4());renderer.setViewport(0,0,48,48);try{gfxRender();}finally{renderer.setViewport(vp);}}
     }finally{
       for(const o of hid)o.visible=false;for(const o of cul)o.frustumCulled=true;
       undo();if(SHADOW.reset)SHADOW.reset();

@@ -175,7 +175,7 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
     <div class="pane" data-s="grafik" role="tabpanel" hidden>
       <div class="srow col"><span class="slbl">Qualität</span><div class="seg seg2" id="gfxSeg"><button data-g="schnell" aria-pressed="false">Niedrig</button><button data-g="schoen" aria-pressed="true">Hoch</button></div></div>
       <section class="sgrp" aria-label="Bild"><h3>Bild</h3>
-      <div class="srow col"><span class="slbl">Auflösung<small>Voll ist am schärfsten. Automatisch senkt sie, wenn es eng wird, und glättet Kanten; das Bild wird weicher. Sparsam bleibt immer etwas niedriger</small></span><div class="seg" id="resSeg"><button data-res="voll" aria-pressed="true">Voll</button><button data-res="auto" aria-pressed="false">Automatisch</button><button data-res="spar" aria-pressed="false">Sparsam</button></div></div>
+      <div class="srow col"><span class="slbl">Auflösung<small>Voll ist am schärfsten, Sparsam etwas weicher</small></span><div class="seg" id="resSeg"><button data-res="voll" aria-pressed="true">Voll</button><button data-res="spar" aria-pressed="false">Sparsam</button></div></div>
       <div class="srow col"><span class="slbl">Bildrate<small>Bilder pro Sekunde, höchstens. „Offen“ zeichnet so viele, wie das Gerät schafft. Das Bild selbst bleibt gleich</small><small id="capInfo" hidden></small></span><div class="seg seg4" id="capSeg"><button data-cap="30" aria-pressed="false">30</button><button data-cap="40" aria-pressed="false">40</button><button data-cap="60" aria-pressed="false">60</button><button data-cap="999" aria-pressed="true">Offen</button></div></div>
       </section>
       <section class="sgrp" aria-label="Licht und Schatten"><h3>Licht und Schatten</h3>
@@ -370,7 +370,6 @@ window.addEventListener('load',function(){setTimeout(function(){if(!window.kkRea
 <script src="js/net.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/update.js"></script>
-<script src="js/sharp.js"></script>
 <script src="js/perf.js"></script>
 <script src="js/bench.js"></script>
 <script src="js/warm.js"></script>

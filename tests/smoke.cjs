@@ -806,28 +806,26 @@ async function main() {
   await page.waitForTimeout(1200);
   await page.evaluate(() => { gameT = 290; for (let i = 0; i < 260; i++) updateMood(0.05); });
   check(await page.evaluate(() => {   // the three savers, and the groups in the settings
-    const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click(), d = GFX.dyn, top0 = d.top;
+    const r = [], sw = k => document.querySelector('[data-gopt=' + k + ']').click();
     r.push([...document.querySelectorAll('.pane[data-s=grafik] .sgrp h3')].map(h => h.textContent).join() === 'Bild,Licht und Schatten,Landschaft,Wasser,Messen' && !!document.querySelector('.pane[data-s=spiel] #xmasRow'));
     r.push(gfxOn('plain') && GFX.far.value === 1 && TX.ground.anisotropy <= 4); sw('plain'); r.push(GFX.far.value === 0 && localStorage.getItem('kk-g-plain') === '0'); sw('plain');
-    // resolution: full by default; „Automatisch“ draws fewer pixels while it is slow, more again step by step, and it stays down while the phone keeps throttling
-    const res = k => document.querySelector('[data-res=' + k + ']').click(); r.push(!gfxOn('dyn') && d.s === 1 && SHARP.rt === null); res('auto'); r.push(gfxOn('dyn') && d.s === d.hi() && SHARP.rt !== null && SHARP.how === '4-fach'); const cap0 = GFX.cap; GFX.cap = 60;
-    d.top = 2; d.reset(); r.push(d.s === 0.8 && !d.step(55) && d.step(55) && d.s < 0.8 && d.s > 0.72 && d.step(38) && d.s < 0.7 && d.s >= d.min() && Math.abs(d.ratio() - 2 * d.s) < 0.01);
-    for (let i = 0; i < 90 && d.s < 0.8; i++) d.step(60); r.push(d.s === 0.8); for (let i = 0; i < 40; i++) d.step(30 - i / 8); r.push(d.s === d.min());
-    d.top = top0; res('voll'); r.push(d.s === 1 && SHARP.rt === null); GFX.cap = cap0;
+    // resolution: full by default; „Automatisch“ is gone, whoever had stored it gets the full picture
+    const res = k => document.querySelector('[data-res=' + k + ']').click(); r.push([...document.querySelectorAll('#resSeg button')].map(b => b.dataset.res).join() === 'voll,spar' && GFX.res === 'voll' && gfxOn('sharp'));
+    GFX.setRes('auto'); r.push(GFX.res === 'voll' && GFX.opt.sharp); res('spar'); r.push(GFX.top === Math.min(devicePixelRatio, 1.5) && !gfxOn('sharp')); res('voll'); r.push(GFX.top === Math.min(devicePixelRatio, 2) && renderer.getPixelRatio() === GFX.top);
     // mirror image: small things are out while it is drawn and back afterwards
     const n = () => { let c = 0; scene.traverse(o => { if (o.visible) c++; }); return c; }, a = n(); MIRROR.water = MIRROR.water || true;
     camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld(); MIRROR.small = 0; mirrorRender(true); r.push(MIRROR.small > 20 && n() === a);
     for (const k of ['plain', 'lean']) localStorage.removeItem('kk-g-' + k);
     return r.every(Boolean) || JSON.stringify(r);
-  }) === true, 'Einstellungen › Grafik in Gruppen; Ferne und Spiegelbild vereinfachen, Zahl der Bildpunkte geht in Stufen herunter und wieder hoch');
+  }) === true, 'Einstellungen › Grafik in Gruppen; Auflösung nur „Voll“ und „Sparsam“, ein gespeichertes „Automatisch“ wird zu „Voll“; Ferne und Spiegelbild vereinfachen');
   check(await page.evaluate(async () => {   // performance test: compares the picture with and without one thing, and leaves everything as it was
     const r = [], keep = [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last, state, BENCH.PACE], cam = camera.position.clone(), masks = [], lights = [], gl = renderer.getContext(); state = 'pause'; BENCH.ROUNDS = BENCH.FRAMES = 1; BENCH.PACE = 300;
     scene.traverse(o => { masks.push(o.layers.mask); if (o.isLight) lights.push(o.visible); }); const opt = JSON.stringify(GFX.opt), W = canvas.width, seen = []; renderer.setPixelRatio(0.5);
-    GFX.dyn.top = 0.5; const fly = updateCamera; updateCamera = () => {};   // the menu's camera flight goes on meanwhile
-    const x = await BENCH.run(p => seen.push(p)); updateCamera = fly; GFX.dyn.top = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(GFX.dyn.top); state = keep[3];
-    r.push(!!x && x.rows.length >= 12 && x.rows.every(q => q[1] > 0 && isFinite(q[1])) && x.ms > 0 && seen.length === x.rows.length + 3 && seen[seen.length - 1] === 1);
+    GFX.top = 0.5; const fly = updateCamera; updateCamera = () => {};   // the menu's camera flight goes on meanwhile
+    const x = await BENCH.run(p => seen.push(p)); updateCamera = fly; GFX.top = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(GFX.top); state = keep[3];
+    r.push(!!x && x.rows.length >= 11 && x.rows.every(q => q[1] > 0 && isFinite(q[1])) && x.ms > 0 && seen.length === x.rows.length + 3 && seen[seen.length - 1] === 1);
     const at = n => x.rows.find(q => q[0] === n)[1]; r.push(at('leeres Bild') < 0.8 && at('fast keine Bildpunkte') < 1 || x.rows.join());
-    let i = 0, same = true; scene.traverse(o => { if (o.layers.mask !== masks[i++]) same = false; }); r.push(same && JSON.stringify(GFX.opt) === opt && canvas.width === W && camera.position.distanceTo(cam) < 1e-6 && !BENCH.on && !window.kkWait && SHARP.rt === null && gl.getError() === 0 || 'Rest');
+    let i = 0, same = true; scene.traverse(o => { if (o.layers.mask !== masks[i++]) same = false; }); r.push(same && JSON.stringify(GFX.opt) === opt && canvas.width === W && camera.position.distanceTo(cam) < 1e-6 && !BENCH.on && !window.kkWait && gl.getError() === 0 || 'Rest');
     const t = PERF.text(); r.push(/Leistungstest: insel/.test(t) && /ohne Spiegelbild: \d+ %/.test(t) && x.water && x.pace.length === 3 && x.pace.every(q => q.length === 6 && q.slice(1).every(v => v >= 0 && isFinite(v))) && /ohne Ruhe dazwischen: [\d,]+ → [\d,]+ ms/.test(t) && /Wasser im Bild: ja/.test(t) || 'Bericht ' + x.water + x.pace + t); BENCH.PACE = keep[4]; [BENCH.ROUNDS, BENCH.FRAMES, BENCH.last] = keep; localStorage.removeItem('kk-bench');
     return r.every(v => v === true) || JSON.stringify(r);
   }) === true, 'Leistungstest: vergleicht das Bild mit und ohne eine Sache, steht im Messbericht und lässt alles, wie es war');
@@ -855,32 +853,6 @@ async function main() {
     camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.updateMatrixWorld(); SHADOW.reset && SHADOW.reset(); gfxRender(); r.push(gl.getError() === 0);
     return r.every(v => v === true) || JSON.stringify(r);
   }) === true, 'Nichts ploppt auf: Formen gleiten vor dem Wechsel ineinander, Schatten blenden zum Rand hin aus');
-  check(await page.evaluate(() => {   // calm edges: several small pictures make one large one (sharp.js)
-    const r = [], d = GFX.dyn, gl = renderer.getContext(), W = canvas.width, H = canvas.height, was = [camera.position.clone(), camera.quaternion.clone()], dyn0 = GFX.opt.dyn, res = k => document.querySelector('[data-res=' + k + ']').click(); res('auto');
-    const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; };
-    const edge = p => { let s = 0; for (let i = 0; i < p.length - 4; i += 4) s += Math.abs(p[i + 1] - p[i + 5]); return s; };
-    const diff = (a, b) => { let s = 0; for (let i = 1; i < a.length; i += 4) s += Math.abs(a[i] - b[i]); return s / (a.length / 4); };
-    const at = (s, n) => { d.s = SHARP.s = s; for (let i = 0; i < (n || 2); i++) gfxRender(); return read(); };
-    camera.position.set(-6, 2.2, 15); camera.lookAt(3, -0.6, 0); camera.updateMatrixWorld();
-    GFX.opt.dyn = false; const f0 = SHARP.frames; gfxRender(); const full = read(); r.push(SHARP.frames === f0); GFX.opt.dyn = true;   // switched off: straight to the screen
-    gfxRender(); const n0 = renderer.info.programs.length, e = camera.projectionMatrix.elements.join(), small = at(0.7, 10);
-    r.push(SHARP.frames === f0 + 11 && renderer.info.programs.length === n0 && gl.getError() === 0 && camera.projectionMatrix.elements.join() === e);
-    renderer.setRenderTarget(SHARP.rt); const bits = [gl.DEPTH_BITS, gl.SAMPLES].map(k => gl.getParameter(k)); renderer.setRenderTarget(null);
-    r.push(bits.join() === [gl.DEPTH_BITS, gl.SAMPLES].map(k => gl.getParameter(k)).join() || bits);   // depth and edge smoothing like the screen
-    r.push(SHARP.rt.width === Math.round(W * 0.7) && canvas.width === W && renderer.getRenderTarget() === null);
-    r.push(diff(full, small) < 14 && edge(small) > 0.5 * edge(full) && edge(small) < 1.1 * edge(full) || [diff(full, small), edge(small) / edge(full)]);   // same picture, still crisp
-    // calmer: from picture to picture, a slowly moving view changes less than with the plain small picture
-    const walk = on => { SHARP.cut = true; let s = 0, last = null; for (let i = 0; i < 9; i++) { camera.position.x = -6 + i * 0.004; camera.updateMatrixWorld(); if (!on) SHARP.cut = true; const p = at(0.7, 1); if (last && i > 5) s += diff(p, last); last = p; } return s; };
-    const calm = walk(true), plain = walk(false); r.push(calm < 0.6 * plain || ['ruhig', calm, plain]);
-    const rt = SHARP.rt; at(0.8); r.push(SHARP.rt === rt);   // changing the size allocates nothing
-    SHARP.s = 0.8; d.s = 0.77; const g = []; for (let i = 0; i < 10; i++) { const s = SHARP.s; gfxRender(); g.push(s - SHARP.s); } r.push(Math.max(...g) < 0.005 && SHARP.s === 0.77);   // glides, never jumps
-    const pts = []; scene.traverse(o => { if (o.isPoints) pts.push(o.material.size); }); at(0.7); let k = 0; r.push(pts.length > 0); scene.traverse(o => { if (o.isPoints && o.material.size !== pts[k++]) r.push('Punkte'); });
-    r.push(M.bullet.every(m => m.blendDstAlpha === THREE.OneMinusSrcAlphaFactor) && WX.streakMesh.material.blendDstAlpha === THREE.OneMinusSrcAlphaFactor);   // shots and rain come from the new picture
-    // devices that do not hand out the distance of a smoothed picture draw without it
-    const how = SHARP.how; SHARP.free(); SHARP.flat = true; r.push(diff(full, at(0.7, 10)) < 14 && gl.getError() === 0); SHARP.free(); SHARP.flat = false; SHARP.how = ''; SHARP.warm(); r.push(SHARP.how === how && how === '4-fach' && gl.getError() === 0);
-    res('voll'); r.push(GFX.opt.dyn === dyn0 && SHARP.rt === null); camera.position.copy(was[0]); camera.quaternion.copy(was[1]); gfxRender();
-    return r.every(v => v === true) || JSON.stringify(r);
-  }) === true, 'Ruhige Kanten: mehrere kleine Bilder ergeben ein großes, flimmert deutlich weniger, ohne Sprung, ohne neue Shader und ohne neuen Speicher');
   }
 
   if (part(4)) {   // Tag, Nacht und Wetter
@@ -909,7 +881,7 @@ async function main() {
     sw('lamps'); updateMood(0.02); r.push(on() === 0 && !LAMPS.halo.visible && !LAMPS.cone.visible && localStorage.getItem('kk-g-lamps') === '0' && LAMPS.pool.length === n);
     sw('lamps'); updateMood(0.02); r.push(on() >= 1 && document.querySelector('[data-gopt=lamps]').getAttribute('aria-checked') === 'true');
     sw('mirror'); r.push(!gfxOn('mirror')); mirrorRender(true); r.push(MIRROR.on.value === 0); sw('mirror'); r.push(gfxOn('mirror'));
-    sw('rays'); r.push(!gfxOn('rays')); sw('rays'); const res = k => document.querySelector('[data-res=' + k + ']').click(); r.push(GFX.res === 'voll' && gfxOn('sharp') && !gfxOn('dyn')); res('spar'); r.push(renderer.getPixelRatio() <= 1.5 && localStorage.getItem('kk-res') === 'spar' && !gfxOn('sharp')); res('voll'); r.push(document.querySelector('[data-res=voll]').getAttribute('aria-pressed') === 'true');
+    sw('rays'); r.push(!gfxOn('rays')); sw('rays'); const res = k => document.querySelector('[data-res=' + k + ']').click(); r.push(GFX.res === 'voll' && gfxOn('sharp')); res('spar'); r.push(renderer.getPixelRatio() <= 1.5 && localStorage.getItem('kk-res') === 'spar' && !gfxOn('sharp')); res('voll'); r.push(document.querySelector('[data-res=voll]').getAttribute('aria-pressed') === 'true');
     const m = GFX.mode; gfxSet('schnell', false); updateMood(0.02); r.push(on() === 0 && [...document.querySelectorAll('[data-gopt]')].every(b => b.disabled)); gfxSet(m, false); updateMood(0.02); r.push([...document.querySelectorAll('[data-gopt]')].every(b => !b.disabled && b.getAttribute('aria-checked') === 'true'));
     let real = 0; scene.traverse(o => { if (o.isPointLight) real++; }); r.push(real === n + 2 && LAMPS.patched === 2 && !!LAMPS.mesh);
     return r.every(Boolean) || JSON.stringify(r);
@@ -927,8 +899,6 @@ async function main() {
     btn(40).click(); r.push(GFX.cap === 40 && localStorage.getItem('kk-cap') === '40' && btn(40).getAttribute('aria-pressed') === 'true' && btn(60).getAttribute('aria-pressed') === 'false');
     r.push(Math.abs(run(60, 9e6) - 40) < 1 && Math.abs(run(120, 5e6) - 40) < 1 && Math.abs(run(25, 7e6) - 25) < 0.5);
     GFX.cap = 30; r.push(Math.abs(run(60, 3e6) - 30) < 1);
-    // automatic sharpness measures against the limit: 40 of 40 is fine, 30 of 40 is not
-    GFX.cap = 40; const d = GFX.dyn, keep = Object.assign({}, d); d.top = 2; d.reset(); d.s = d.hi(); r.push(!d.step(40) && d.s === 0.8 && d.step(30) && d.s < 0.8); Object.assign(d, keep);
     GFX.cap = 60; r.push(Math.abs(run(60, 2e6) - 60) < 0.5 && Math.abs(run(120, 4e6) - 60) < 1);
     btn(999).click(); r.push(run(120, 6e6) === 120 && localStorage.getItem('kk-cap') === '999' && btn(999).getAttribute('aria-pressed') === 'true' && btn(60).getAttribute('aria-pressed') === 'false');   // open: nothing is left out
     // the loop itself: with a limit far below what this machine manages, frames are left out
@@ -944,7 +914,7 @@ async function main() {
     r.push(PERF.cur.rows.length === 10 && Math.abs(a.start - 60) < 1 && Math.abs(a.end - 30) < 1 && Math.abs(a.js - 4) < 0.1 || JSON.stringify(a));
     r.push(/erste 20 s 60, letzte 30 s 30/.test(t) && t.includes('Rechnen 4,0 ms') && t.includes('| 200 | 300k |') && !/\d+\.\d+\.\d+\.\d+(?! \()/.test(t.split('Neueste Runde')[1]) && !t.includes('NaN') && !t.includes('undefined') || t);
     const n = PERF.cur.rows.length; PERF.frame(5000, 4, 200, 300000); r.push(PERF.cur.rows.length === n);   // a pause is no slow frame
-    const was = GFX.opt.dyn; GFX.opt.dyn = !was; feed(301, 1000 / 60); GFX.opt.dyn = was; r.push(PERF.cur.rows.some(q => q.note && /automatisch/.test(q.note) !== was && /höchstens \d+ FPS|FPS offen/.test(q.note)));
+    const was = GFX.opt.sharp; GFX.opt.sharp = !was; feed(301, 1000 / 60); GFX.opt.sharp = was; r.push(PERF.cur.rows.some(q => q.note && /Auflösung voll/.test(q.note) !== was && /höchstens \d+ FPS|FPS offen/.test(q.note)));
     for (let i = 0; i < 4; i++) PERF.begin(); r.push(PERF.rounds.length === 3 && PERF.cur.gap !== null);
     // the newest round comes first, with time and version; a round from an older version of the game has neither
     PERF.rounds = [40, 50, 60].map((f, i) => Object.assign({ map: 'k' + f, set: 'x', gap: i ? 5 : null, end: 1e12 + i * 6e5, rows: [{ t: 5, f, p: 1, w: 1, j: 1, c: 1, k: 1, r: 1, u: 1, x: 0, z: 0, wx: '', n: 0 }] }, i ? { at: 1e12 + i * 6e5 - 3e5, v: 'v' + i } : {}));
@@ -969,7 +939,6 @@ async function main() {
     camera.position.set(x, y + 6, z + 0.1); camera.lookAt(x, y, z); camera.updateMatrixWorld();
     const lamp = () => { P.forEach(l => { l.intensity = 0; }); for (let i = 0; i < 6; i++) gfxRender(); const dark = lum(); P[4].position.set(x, y + 2, z); P[4].distance = 12; P[4].color.set(0xffffff); P[4].intensity = 2; const lit = lum(); P[4].position.x += 60; return [dark, lit, lum()]; };
     document.querySelector('[data-res=voll]').click(); const a = lamp(); r.push(a[1] > a[0] + 25 && Math.abs(a[2] - a[0]) < 12 || a);
-    document.querySelector('[data-res=auto]').click(); const b = lamp(), gain = b[1] - b[0]; r.push(gain > 0.8 * (a[1] - a[0]) && Math.abs(b[2] - b[0]) < 0.15 * gain || ['ruhige Kanten', a, b]); document.querySelector('[data-res=voll]').click();   // with calm edges, light comes and goes within one picture, too (muzzle flash)
     P.forEach((l, i) => { l.intensity = old[i][0]; l.distance = Math.abs(old[i][1]); l.position.copy(old[i][2]); }); DN.fixed = null;
     // cheaper shadows on leaves and in the distance, no blur behind the team cards
     r.push(renderer.kkSoft4 === true && 'KK_SOFT4' in NAT.leafMat.defines && THREE.ShaderChunk.shadowmap_pars_fragment.includes('gl_FragCoord.w'));

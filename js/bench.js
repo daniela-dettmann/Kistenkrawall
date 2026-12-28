@@ -12,11 +12,9 @@ const BENCH={on:false,last:null,ROUNDS:3,FRAMES:4,PACE:8000,water:false,run:null
   // hiding: layers instead of visible, because children and lights must stay (their number may never change)
   const hide=test=>()=>{const m=[];scene.traverse(o=>{if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.layers.mask&&test(o)){m.push([o,o.layers.mask]);o.layers.mask=0;}});return ()=>{for(const [o,k] of m)o.layers.mask=k;};};
   const mats=o=>[].concat(o.material||[]),inUnit=new Set();
-  const size=k=>()=>{renderer.setPixelRatio(GFX.dyn.top*k);return ()=>renderer.setPixelRatio(GFX.dyn.top);};
-  const calm=s=>()=>{const d=GFX.opt.dyn,s0=GFX.dyn.s;GFX.opt.dyn=true;GFX.dyn.s=SHARP.s=s;SHARP.cut=true;return ()=>{GFX.opt.dyn=d;GFX.dyn.s=s0;SHARP.s=d?s0:1;SHARP.cut=true;};};
+  const size=k=>()=>{renderer.setPixelRatio(GFX.top*k);return ()=>renderer.setPixelRatio(GFX.top);};
   const LIST=()=>[
     ['halb so viele Bildpunkte',size(0.707)],['fast keine Bildpunkte',size(0.15)],
-    ...(SHARP.warm&&gfxFine()?[['Auflösung automatisch, 80 %',calm(0.8)],['Auflösung automatisch, 60 %',calm(0.6)]]:[]),
     ['ohne Spiegelbild',()=>{const m=GFX.opt.mirror;GFX.opt.mirror=false;return ()=>{GFX.opt.mirror=m;};}],
     ['ohne Schattenkarte',()=>{const M=renderer.shadowMap,r=M.render;M.render=()=>{};return ()=>{M.render=r;};}],
     ['ohne Blätter',hide(o=>mats(o).some(m=>m.userData.kkLeaf))],
@@ -52,10 +50,9 @@ const BENCH={on:false,last:null,ROUNDS:3,FRAMES:4,PACE:8000,water:false,run:null
   // progress(0…1); gives the result, or null when it was interrupted
   BENCH.run=async progress=>{
     if(BENCH.on||glLost)return null;BENCH.on=true;const hold=window.kkWait;window.kkWait=true;   // the game itself does not draw meanwhile
-    const list=LIST(),rel=list.map(()=>[]),base=[],js=[];let done=0,stop=false;const all=BENCH.ROUNDS*list.length,had=!!SHARP.rt;
+    const list=LIST(),rel=list.map(()=>[]),base=[],js=[];let done=0,stop=false;const all=BENCH.ROUNDS*list.length;
     let pace=null;const p0=camera.position.clone(),q0=camera.quaternion.clone();BENCH.water=!!turn();camera.position.copy(p0);camera.quaternion.copy(q0);camera.updateMatrixWorld();
     try{
-      if(SHARP.warm&&gfxFine()&&!had){const d=GFX.opt.dyn;GFX.opt.dyn=true;try{SHARP.warm();}finally{GFX.opt.dyn=d;}}
       shot();
       for(let r=0;r<BENCH.ROUNDS&&!stop;r++)for(let i=0;i<list.length;i++){
         const k=r%2?list.length-1-i:i,a=shot();js.push(own/BENCH.FRAMES);const v=shot(list[k][1]),b=shot();
@@ -63,7 +60,7 @@ const BENCH={on:false,last:null,ROUNDS:3,FRAMES:4,PACE:8000,water:false,run:null
         await wait(20);if(document.hidden||state==='play'){stop=true;break;}
       }
       if(!stop){pace=[];for(const [n,g,b] of [['so schnell es geht',0,false],['40 je Sekunde',24,false],['40 je Sekunde ohne Ruhe dazwischen',24,true]]){const v=await paced(g,b);if(!v){stop=true;break;}pace.push([n,...v]);if(progress)progress(0.7+0.1*pace.length);}}
-    }finally{if(!had&&!GFX.opt.dyn&&SHARP.free)SHARP.free();if(typeof resize==='function')resize();if(SHADOW.reset)SHADOW.reset();window.kkWait=hold;BENCH.on=false;}
+    }finally{if(typeof resize==='function')resize();if(SHADOW.reset)SHADOW.reset();window.kkWait=hold;BENCH.on=false;}
     if(stop)return null;
     const n=Math.max(1,Math.round(base.length/6));
     BENCH.last={at:Date.now(),v:appVersion(),map:MAP,xmas:!!XMAS,w:canvas.width,h:canvas.height,look:PERF.look(),ms:mid(base),from:mid(base.slice(0,n)),to:mid(base.slice(-n)),js:mid(js),pace,water:BENCH.water,rows:list.map((l,i)=>[l[0],+mid(rel[i]).toFixed(3)])};
