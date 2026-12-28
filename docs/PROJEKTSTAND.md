@@ -1,6 +1,6 @@
 # Kistenkrawall – Projektstand
 
-Stand: 27. Dezember 2026 · Live-Version auf `main`: `314aafd` (PR #78: Tests auf GitHub schneller, das Spiel wie in #77)
+Stand: 28. Dezember 2026 · Live-Version auf `main`: `902f356` (PR #79: Rundenstart ohne Ruckler, Hänger im Messbericht)
 
 ## Links
 
